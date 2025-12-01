@@ -1,0 +1,10 @@
+channels:
+  - conda-forge
+
+dependencies:
+  - geos ~=3.10.2
+  - python =3.10
+  - wheel
+  - pip:
+    - -r ./requirements.txt
+    - -e ..

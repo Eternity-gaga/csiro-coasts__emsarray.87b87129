@@ -1,0 +1,69 @@
+name: Set up environment
+description: Install Python, plus dependencies from conda and pip
+inputs:
+  python-version:
+    description: Python version to install. Used as a Conda version constraint.
+    required: true
+  package-artifact-name:
+    description: Name of the emsarray Python package artifact
+    required: false
+    default: "Python package"
+  install-latest:
+    description: Install latest dependency versions instead of locked versions
+    required: false
+    # All inputs are forced to strings
+    default: 'false'
+
+runs:
+  using: composite
+
+  steps:
+      # Used for the pip cache, not for the python version
+    - uses: actions/setup-python@v4
+      with:
+        cache: 'pip'
+        cache-dependency-path: |
+          continuous-integration/requirements.txt
+          continuous-integration/environment.yaml
+          setup.cfg
+
+    - name: Fetch built emsarray package
+      uses: actions/download-artifact@v3
+      with:
+        name: ${{ inputs.package-artifact-name }}
+        path: "dist/"
+
+    - name: Cache conda packages
+      uses: actions/cache@v3
+      with:
+        path: ~/conda_pkgs_dir
+        key:
+          ${{ runner.os }}-conda-${{
+          hashFiles('continuous-integration/environment.yaml') }}
+
+    - name: Install base Conda environment
+      uses: conda-incubator/setup-miniconda@v2
+      with:
+        mamba-version: "*"
+        environment-file: continuous-integration/environment.yaml
+        python-version: ${{ inputs.python-version }}
+        channels: conda-forge
+    - shell: bash -l {0}
+      run: |
+        conda install -c conda-forge wheel
+
+    - name: Install locked Python packages
+      if: ${{ inputs.install-latest == 'false' }}
+      shell: bash -l {0}
+      run: |
+        pip install \
+          -r continuous-integration/requirements.txt \
+          dist/emsarray-*.whl
+
+    - name: Install latest Python packages
+      if: ${{ inputs.install-latest != 'false'}}
+      shell: bash -l {0}
+      run: |
+        wheels=( dist/emsarray-*.whl )
+        echo "${wheels[@]}"
+        pip install "${wheels[0]}[testing]"
