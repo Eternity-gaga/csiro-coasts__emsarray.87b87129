@@ -919,8 +919,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         --------
         :func:`.plot.plot_on_figure` : The underlying implementation
         """
-        if scalar is not None:
-            kwargs['scalar'] = self._get_data_array(scalar)
 
         if vector is not None:
             kwargs['vector'] = tuple(map(self._get_data_array, vector))
