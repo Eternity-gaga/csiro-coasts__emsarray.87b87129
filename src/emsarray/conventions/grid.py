@@ -171,10 +171,10 @@ class CFGridTopology(abc.ABC):
         pass
 
     @cached_property
-    def shape(self) -> Tuple[int, int]:
+    def shape(self) ->Tuple[int, int]:
         """The shape of this grid, as a tuple of ``(y, x)``."""
-        sizes = self.dataset.sizes
-        return (sizes[self.y_dimension], sizes[self.x_dimension])
+        """TODO: Implement this function"""
+        pass
 
     @cached_property
     def size(self) -> int:
