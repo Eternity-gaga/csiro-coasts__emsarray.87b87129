@@ -466,8 +466,6 @@ def check_data_array_dimensions_match(
             )
         elif dimension not in dataset.dims:
             raise ValueError(f"Dataset does not have dimension {dimension!r}")
-        elif dimension not in data_array.dims:
-            raise ValueError(f"Data array does not have dimension {dimension!r}")
         dataset_size = dataset.sizes[dimension]
         data_array_size = data_array.sizes[dimension]
 
