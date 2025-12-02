@@ -42,7 +42,7 @@ def main(options: argparse.Namespace) -> None:
 
 def _find_all_commands() -> Iterable[Type[BaseCommand]]:
     for moduleinfo in pkgutil.iter_modules(commands.__path__):
-        if moduleinfo.name.startswith('_'):
+        if moduleinfo.name.startswith('_') or moduleinfo.name.endswith('_'):
             continue
         command_path = commands.__name__ + '.' + moduleinfo.name
         command_module = importlib.import_module(command_path)
