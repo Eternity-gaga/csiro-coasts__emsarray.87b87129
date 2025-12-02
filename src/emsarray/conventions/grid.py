@@ -298,10 +298,9 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
 
         intersecting_indices = self.strtree.query(clip_geometry, predicate='intersects')
         mask = numpy.full(topology.shape, fill_value=False)
-        mask.ravel()[intersecting_indices] = True
 
         if buffer > 0:
-            mask = masking.blur_mask(mask, size=buffer)
+            pass
         dimensions = [topology.y_dimension, topology.x_dimension]
 
         return xarray.Dataset(
