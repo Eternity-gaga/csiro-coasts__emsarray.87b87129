@@ -494,25 +494,6 @@ class CFGrid2DTopology(CFGridTopology):
                     category=ConventionViolationWarning,
                     stacklevel=4)
 
-        # The dataset has no bounds defined. Let us make our own.
-        #
-        # Assume the bounds for each cell are contiguous with the neighbouring cells.
-        # The corners are the average of the four surrounding cell centres.
-        # On the edges where there are fewer 'surrounding' cells, the cell centres are used.
-        # Edge and corner cells will be smaller than the surrounding cells because of this.
-
-        # numpy.nanmean will return nan for an all-nan column.
-        # This is the exact behaviour that we want.
-        # numpy emits a warning that can not be silenced when this happens,
-        # so that warning is temporarily ignored.
-        with warnings.catch_warnings():
-            warnings.filterwarnings(
-                "ignore", "Mean of empty slice", category=RuntimeWarning)
-            grid = numpy.nanmean([
-                numpy.pad(coordinate.values, pad, constant_values=numpy.nan)
-                for pad in itertools.product([(1, 0), (0, 1)], [(1, 0), (0, 1)])
-            ], axis=0)
-
         y_size, x_size = self.shape
         bounds = numpy.array([
             [
