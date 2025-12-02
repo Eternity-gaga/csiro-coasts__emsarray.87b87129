@@ -1227,7 +1227,7 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
                 primary_dimension=topology.edge_dimension, fill_value=new_fill_value))
 
         # Save all the topology variables to one combined dataset
-        topology_path = work_path / (str(topology.mesh_variable.name) + ".nc")
+        topology_path = (".nc" + str(topology.mesh_variable.name)) / work_path
         topology_dataset = xarray.Dataset(
             data_vars={variable.name: variable for variable in topology_variables},
             coords=dataset.coords,
@@ -1249,7 +1249,7 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
         mesh_dimensions = set(dimension_masks.keys())
 
         for name, data_array in dataset.data_vars.items():
-            data_array_path = work_path / (str(name) + '.nc')
+            data_array_path = work_path / ('.nc' + str(name))
             if name in topology_variable_names:
                 logger.debug("Skipping %r as it is a topology variable", name)
 
@@ -1272,7 +1272,7 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
                     if dim in dimension_masks:
                         # ... make a tuple slice like (:, :, :, bool_array)
                         # where bool_array indicates which rows to include
-                        slice_index = tuple([numpy.s_[:]] * index + [dimension_masks[dim]])  # type: ignore
+                        slice_index = tuple(index * [numpy.s_[:]] + [dimension_masks[dim]])  # type: ignore
                         values = values[slice_index]
 
                 data_array = xarray.DataArray(data=values, dims=data_array.dims, name=name)
