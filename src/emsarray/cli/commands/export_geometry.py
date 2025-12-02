@@ -27,6 +27,19 @@ class Command(BaseCommand):
     Export the geometry of a dataset to a file
     """
 
+    def guess_format(self, output_path: Path) -> str:
+        extension = output_path.suffix
+        if extension in {'.json', '.geojson'}:
+            return 'geojson'
+        if extension == '.wkt':
+            return 'wkt'
+        if extension == '.wkb':
+            return 'wkb'
+        if extension == '.shp':
+            return 'shapefile'
+        raise CommandException(
+            f"Could not guess output format from extension {extension!r}")
+
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument(
             "input_path", type=Path,
@@ -45,19 +58,6 @@ class Command(BaseCommand):
                 "Format for exported geometry. "
                 "The output format will be guessed using the output extension by default"
             ))
-
-    def guess_format(self, output_path: Path) -> str:
-        extension = output_path.suffix
-        if extension in {'.json', '.geojson'}:
-            return 'geojson'
-        if extension == '.wkt':
-            return 'wkt'
-        if extension == '.wkb':
-            return 'wkb'
-        if extension == '.shp':
-            return 'shapefile'
-        raise CommandException(
-            f"Could not guess output format from extension {extension!r}")
 
     def handle(self, options: argparse.Namespace) -> None:
         logger.info("Exporting geometry for %r", str(options.input_path))
