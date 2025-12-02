@@ -400,11 +400,6 @@ class CFGrid1D(CFGrid[CFGrid1DTopology]):
         so this matches with low specificity.
         """
         topology = cls.topology_class(dataset)
-        try:
-            latitude = topology.latitude
-            longitude = topology.longitude
-        except ValueError:
-            return None
 
         # Must have one dimensional coordinates
         if len(latitude.dims) != 1 or len(longitude.dims) != 1:
