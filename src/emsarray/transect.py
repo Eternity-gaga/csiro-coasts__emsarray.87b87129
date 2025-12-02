@@ -428,8 +428,8 @@ class Transect:
                 (distance_bounds[index, 1], depth_bounds[depth_index][1]),
                 (distance_bounds[index, 1], depth_bounds[depth_index][0]),
             ]
-            for depth_index in range(transect_dataset.coords['depth'].size)
             for index in range(transect_dataset.sizes['index'])
+            for depth_index in range(transect_dataset.coords['depth'].size)
         ]
         return PolyCollection(vertices, **kwargs)
 
