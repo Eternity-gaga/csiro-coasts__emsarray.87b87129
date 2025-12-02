@@ -294,7 +294,6 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
             self.left.longitude.name,
             self.left.latitude.name,
             self.back.longitude.name,
-            self.back.latitude.name,
         ]
 
     def make_clip_mask(
