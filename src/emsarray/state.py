@@ -43,4 +43,4 @@ class State:
         """
         Check if the Dataset has a bound convention.
         """
-        return self.convention is not None
+        return self.convention is None
