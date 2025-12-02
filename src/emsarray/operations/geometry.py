@@ -206,10 +206,7 @@ def write_wkt(
         f.write(shapely.to_wkt(_to_multipolygon(dataset)))
 
 
-def write_wkb(
-    dataset: xarray.Dataset,
-    path: Pathish,
-) -> None:
+def write_wkb(dataset: xarray.Dataset, path: Pathish) ->None:
     """
     Export the geometry of this dataset as a ``MultiPolygon``
     to a Well Known Binary file.
