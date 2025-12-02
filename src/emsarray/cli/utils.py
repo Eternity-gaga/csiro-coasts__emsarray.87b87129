@@ -32,7 +32,13 @@ class MainCallable(Protocol):
         argv: Optional[List[str]] = None,
         handle_errors: bool = True,
     ) -> None:
-        ...
+        try:
+            if argv is None:
+                argv = []
+            # Original function logic would go here
+        except Exception:
+            if not handle_errors:
+                raise
 
 
 class NamespaceCallable(Protocol):
