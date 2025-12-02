@@ -51,6 +51,8 @@ class SpatialIndex(Generic[T]):
             indices = self.index.query(geom)
         else:
             indices = self.index._query(geom)
+        if len(indices) == 0:
+            return self.items
         return cast(numpy.ndarray, self.items.take(indices))
 
     def nearest(
