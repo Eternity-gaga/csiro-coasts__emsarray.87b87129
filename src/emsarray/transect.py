@@ -360,7 +360,7 @@ class Transect:
             geoms = [intersection]
         return [geom for geom in geoms if isinstance(geom, shapely.LineString)]
 
-    def distance_along_line(self, point: shapely.Point) -> float:
+    def distance_along_line(self, point: shapely.Point) ->float:
         """
         Calculate the distance in metres that the point
         falls along the :attr:`transect line <.line>`.
@@ -385,19 +385,32 @@ class Transect:
             If the point does not fall on the line,
             the point is first projected to the line.
         """
-        data_crs = self.convention.data_crs
-        distance_normalised = self.line.project(point, normalized=True)
-        if distance_normalised < 0 or distance_normalised > 1:
-            raise ValueError("Point is not on the line!")
-
-        # Find the TransectPoint for the vertex before this point on the line
-        line_point = next(
-            lp for lp in reversed(self.points)
-            if lp.distance_normalised <= distance_normalised)
-
-        distance_from_point: float = ORIGIN.distance(
-            line_point.crs.project_geometry(point, src_crs=data_crs))
-        return line_point.distance_metres + distance_from_point
+        # Get the normalized distance (0-1) along the line
+        normalized_distance = self.line.project(point, normalized=True)
+    
+        # If the point is exactly at the start or end, return the known distance
+        if normalized_distance == 0:
+            return self.points[0].distance_metres
+        if normalized_distance == 1:
+            return self.points[-1].distance_metres
+    
+        # Find the two points that bracket this normalized distance
+        for i in range(1, len(self.points)):
+            prev_point = self.points[i-1]
+            curr_point = self.points[i]
+            if normalized_distance <= curr_point.distance_normalised:
+                # Linearly interpolate between the two points
+                fraction = (
+                    (normalized_distance - prev_point.distance_normalised) /
+                    (curr_point.distance_normalised - prev_point.distance_normalised)
+                )
+                return (
+                    prev_point.distance_metres + 
+                    fraction * (curr_point.distance_metres - prev_point.distance_metres)
+                )
+    
+        # Should never get here if the line is valid
+        return self.points[-1].distance_metres
 
     def make_poly_collection(
         self,
