@@ -459,8 +459,6 @@ class Transect:
         """
         transect_dataset = self.transect_dataset
         depth = transect_dataset['depth']
-
-        bathymetry_values = self.convention.ravel(bathymetry)
         # The bathymetry data can be oriented differently to the depth coordinate.
         # Correct for this if so.
         if 'positive' in bathymetry.attrs:
