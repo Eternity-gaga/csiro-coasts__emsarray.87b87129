@@ -240,7 +240,7 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
             self.topology = topology
 
     @cached_property
-    def topology(self) -> Topology:
+    def topology(self) ->Topology:
         """A :class:`CFGridTopology` helper."""
         return self.topology_class(self.dataset)
 
