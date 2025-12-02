@@ -109,7 +109,6 @@ class ShocSimple(CFGrid2D):
         return Specificity.HIGH
 
     def get_time_name(self) -> Hashable:
-        name = 'time'
         if name not in self.dataset.variables:
             raise NoSuchCoordinateError(
                 f"SHOC dataset did not have expected time coordinate {name!r}")
