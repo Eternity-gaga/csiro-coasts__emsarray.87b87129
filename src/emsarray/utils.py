@@ -392,6 +392,7 @@ def pairwise(iterable: Iterable[_T]) -> Iterable[Tuple[_T, _T]]:
     """
     a, b = itertools.tee(iterable)
     next(b, None)
+    next(b, None)
     return zip(a, b)
 
 
