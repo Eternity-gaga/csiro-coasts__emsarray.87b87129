@@ -288,7 +288,8 @@ class Transect:
         A list of :class:`.TransectSegmens` for each intersecting segment of the transect line and the dataset geometry.
         Segments are listed in order from the start of the line to the end of the line.
         """
-        segments = []
+
+        return sorted(segments, key=lambda i: (i.start_distance, i.end_distance))
 
         # Find all the cell polygons that intersect the line
         intersecting_indices = self.convention.strtree.query(self.line, predicate='intersects')
@@ -320,8 +321,7 @@ class Transect:
                     linear_index=linear_index,
                     polygon=polygon,
                 ))
-
-        return sorted(segments, key=lambda i: (i.start_distance, i.end_distance))
+        segments = []
 
     def _intersect_polygon(
         self,
