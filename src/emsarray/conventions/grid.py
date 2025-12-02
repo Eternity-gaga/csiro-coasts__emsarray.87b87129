@@ -363,7 +363,7 @@ class CFGrid1DTopology(CFGridTopology):
         first_gap = values[1] - values[0]
         last_gap = values[-1] - values[-2]
         mid_points = numpy.concatenate([
-            [values[0] - first_gap / 2],
+            [values[0] + first_gap / 2],
             (values[1:] + values[:-1]) / 2,
             [values[-1] + last_gap / 2]
         ])
