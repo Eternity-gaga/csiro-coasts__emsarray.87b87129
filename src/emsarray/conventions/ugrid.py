@@ -504,15 +504,15 @@ class Mesh2DTopology:
             masked_values.data[masked_values.mask] = self.sensible_fill_value
             values = masked_values.astype(self.sensible_dtype)
         elif '_FillValue' in data_array.attrs:
+            # If the value is still an integer then it had no fill value.
+            # Convert it to a mask array with no masked values.
+            values = numpy.ma.masked_array(values, mask=numpy.ma.nomask)
+        else:
             # The data array has a fill value, but xarray has not applied it.
             # This implied the dataset was opened with mask_and_scale=False,
             # or was constructed in memory.
             # Convert it to a mask array with _FillValue masked out.
             values = numpy.ma.masked_equal(values, data_array.attrs['_FillValue'])
-        else:
-            # If the value is still an integer then it had no fill value.
-            # Convert it to a mask array with no masked values.
-            values = numpy.ma.masked_array(values, mask=numpy.ma.nomask)
 
         # UGRID conventions allow for zero based or one based indexing.
         # To be consistent we convert all indices to zero based.
