@@ -37,8 +37,25 @@ logger = logging.getLogger(__name__)
 
 
 def _split_coord(attr: str) -> Tuple[str, str]:
-    x, y = attr.split(None, 1)
-    return (x, y)
+    """Split a coordinate attribute string into two parts.
+    
+    The input string should contain two coordinate variable names separated by whitespace.
+    For example, "x_var y_var" would be split into ("x_var", "y_var").
+    
+    Parameters
+    ----------
+    attr : str
+        The coordinate attribute string to split
+        
+    Returns
+    -------
+    Tuple[str, str]
+        A tuple containing the two coordinate variable names
+    """
+    parts = attr.strip().split()
+    if len(parts) != 2:
+        raise ValueError(f"Expected exactly two coordinate names in {attr!r}")
+    return tuple(parts)
 
 
 def buffer_faces(face_indices: numpy.ndarray, topology: Mesh2DTopology) -> numpy.ndarray:
