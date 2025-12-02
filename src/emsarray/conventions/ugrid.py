@@ -458,6 +458,7 @@ class Mesh2DTopology:
             return None
 
     @property
+    @property
     def face_x(self) -> Optional[xarray.DataArray]:
         """Data array of characteristic face x / longitude coordinates. Optional."""
         try:
