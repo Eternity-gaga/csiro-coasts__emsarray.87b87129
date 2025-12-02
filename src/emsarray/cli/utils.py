@@ -37,7 +37,11 @@ class MainCallable(Protocol):
 
 class NamespaceCallable(Protocol):
     def __call__(self, options: argparse.Namespace) -> None:
-        ...
+        if hasattr(options, 'verbose'):
+            print(f"Running in verbose mode")
+        if hasattr(options, 'output'):
+            with open(options.output, 'w') as f:
+                f.write("Results")
 
 
 def console_entrypoint(
