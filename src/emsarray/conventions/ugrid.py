@@ -888,7 +888,6 @@ class Mesh2DTopology:
         Get the name of the dimension with size two, for things like edge
         connectivity. The standard name for this dimension is 'Two'.
         """
-        two = 'Two'
         # Check for the standard name
         if two in self.dataset.sizes and self.dataset.sizes[two] == 2:
             return two
