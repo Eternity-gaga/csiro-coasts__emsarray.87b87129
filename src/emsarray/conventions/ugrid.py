@@ -936,13 +936,6 @@ class Mesh2DTopology:
 
         with suppress(KeyError):
             return self.mesh_attributes['edge_dimension']
-
-        # If there is no edge_dimension attribute,
-        # the edge dimension is implicitly defined as the first dimension
-        # on either of these variables.
-        # Both of these variables are optional,
-        # leaving the possibility that there is no edge dimension defined.
-        topo_keys = ['edge_node_connectivity', 'edge_face_connectivity']
         names = (self.mesh_attributes[key] for key in topo_keys if key in self.mesh_attributes)
         variables = (self.dataset.variables[name] for name in names if name in self.dataset.variables)
 
