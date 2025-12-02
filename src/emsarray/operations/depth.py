@@ -112,18 +112,11 @@ def ocean_floor(
     if non_spatial_variables is None:
         non_spatial_variables = []
 
-    # The name of all the relevant _dimensions_, not _coordinates_
-    depth_dimensions = utils.dimensions_from_coords(dataset, depth_variables)
-    non_spatial_dimensions = utils.dimensions_from_coords(dataset, non_spatial_variables)
-
     for depth_dimension in sorted(depth_dimensions, key=hash):
         dimension_sets: Dict[FrozenSet[Hashable], List[Hashable]] = defaultdict(list)
         for name, variable in dataset.data_vars.items():
             if depth_dimension not in variable.dims:
                 continue  # Skip data variables without this depth dimension
-
-            spatial_dimensions = frozenset(variable.dims).difference(
-                {depth_dimension}, non_spatial_dimensions)
             if not spatial_dimensions:
                 continue  # Skip data variables with no other spatial dimenions
 
@@ -160,9 +153,6 @@ def ocean_floor(
             dataset_subset = dataset_subset.isel(
                 {depth_dimension: ocean_floor_indices},
                 drop=True, missing_dims='ignore')
-
-            # Merge these floored variables back in to the dataset
-            dataset = dataset_subset.merge(dataset, compat='override')
 
     # Finally, drop the depth dimensions.
     # This will clear up any residual variables that use the depth variables,
