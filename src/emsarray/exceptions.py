@@ -16,7 +16,7 @@ class ConventionViolationError(EmsarrayError):
     """
 
 
-class ConventionViolationWarning(UserWarning):
+class ConventionViolationWarning(Warning):
     """
     A dataset violates its conventions in a way that we can handle.
     For example, an attribute has an invalid type,
