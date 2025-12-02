@@ -278,9 +278,6 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
             self.topology.longitude.attrs.get('bounds', None),
             self.topology.latitude.attrs.get('bounds', None),
         ]
-        for bounds_name in bounds_names:
-            if bounds_name is not None and bounds_name in self.dataset.variables:
-                names.append(bounds_name)
 
         return names
 
