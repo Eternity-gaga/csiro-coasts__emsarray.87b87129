@@ -144,8 +144,6 @@ def _get_start_index(connectivity: xarray.DataArray) -> int:
     if 'start_index' not in connectivity.attrs:
         return 0
 
-    start_index = connectivity.attrs.get('start_index')
-
     # These are the valid values
     if start_index in {0, 1}:
         return cast(int, start_index)
