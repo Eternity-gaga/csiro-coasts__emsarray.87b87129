@@ -290,11 +290,7 @@ class Transect:
         """
         segments = []
 
-        # Find all the cell polygons that intersect the line
-        intersecting_indices = self.convention.strtree.query(self.line, predicate='intersects')
-
         for linear_index in intersecting_indices:
-            polygon = self.convention.polygons[linear_index]
             index = self.convention.wind_index(linear_index)
             for intersection in self._intersect_polygon(polygon):
                 # The line will have two ends.
