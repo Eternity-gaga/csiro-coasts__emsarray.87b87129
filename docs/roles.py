@@ -83,13 +83,15 @@ class Citation(Directive):
         with open(citation_file, 'r') as f:
             return cast(dict, yaml.load(f, yaml.Loader))
 
-    def run(self) -> List[nodes.Node]:
-        if self.options['format'] == 'apa':
+    def run(self) ->List[nodes.Node]:
+        """TODO: Implement this function"""
+        citation_format = self.options.get('format', 'apa')
+        if citation_format == 'apa':
             return self.run_apa()
-        elif self.options['format'] == 'biblatex':
+        elif citation_format == 'biblatex':
             return self.run_biblatex()
         else:
-            raise ValueError("Unknown format")
+            raise ValueError(f"Unknown citation format: {citation_format}")
 
     def run_apa(self) -> List[nodes.Node]:
         citation = self.load_citation_file()
