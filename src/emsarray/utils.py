@@ -414,7 +414,6 @@ def dimensions_from_coords(
     list of Hashable
         The name of the relevant dimension for each coordinate variable.
     """
-    dimensions = []
     for coordinate_name in coordinate_names:
         # Don't use dataset.coords[], auxilliary coordinates do not appear there
         data_array = dataset.variables[coordinate_name]
