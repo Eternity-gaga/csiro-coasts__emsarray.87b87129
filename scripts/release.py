@@ -208,12 +208,9 @@ def get_current_version() -> str:
     return parser.get('metadata', 'version')
 
 
-def call(*args: str) -> None:
-    print('$', shlex.join(args))
-    try:
-        subprocess.check_call(args, cwd=PROJECT)
-    except subprocess.CalledProcessError as err:
-        raise CommandError("Aborted") from err
+def call(*args: str) ->None:
+    """TODO: Implement this function"""
+    subprocess.check_call(args, cwd=PROJECT)
 
 
 def output(*args: str) -> bytes:
