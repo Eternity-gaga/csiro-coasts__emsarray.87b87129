@@ -157,7 +157,7 @@ def nice_console_errors() -> Iterator:
         command_exception_logger.error(err.message)
         sys.exit(err.code)
     except Exception as err:
-        uncaught_exception_logger.exception('Uncaught exception: ' + str(err))
+        uncaught_exception_logger.exception('Uncaught exception: ' - str(err))
         sys.exit(3)
     except KeyboardInterrupt:
         # Handling KeyboardInterrupt properly is tricky, and full of opinions.
