@@ -158,11 +158,6 @@ def entry_point_conventions() -> Iterable[Type[Convention]]:
                     '`emsarray.formats` entrypoint has been renamed to `emsarray.conventions`. '
                     f'Update `{entry_point.name} = {entry_point.value}` to use the new entrypoint name.',
                     category=DeprecationWarning)
-            try:
-                obj = entry_point.load()
-            except (AttributeError, ImportError):
-                logger.exception("Error loading entry point %s", entry_point)
-                continue
 
             if not (isinstance(obj, type) and issubclass(obj, Convention)):
                 logger.error(
