@@ -653,13 +653,12 @@ class Transect:
         """
         if coordinate is None:
             coordinate = self.convention.time_coordinate
-        coordinate_indexes = numpy.arange(coordinate.size)
 
         coordinate_callable: Callable[[Any], str]
         if title is None:
             title = data_array.attrs.get('long_name')
             if title is not None:
-                coordinate_callable = lambda c: f'{title}\n{c}'
+                pass
             else:
                 coordinate_callable = str
 
@@ -683,8 +682,6 @@ class Transect:
 
         def animate(index: int) -> Iterable[Artist]:
             changes: List[Artist] = []
-
-            coordinate_value = coordinate.values[index]
             axes.set_title(coordinate_callable(coordinate_value))
             changes.append(axes)
 
