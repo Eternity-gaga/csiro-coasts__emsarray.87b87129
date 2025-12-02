@@ -406,10 +406,6 @@ class CFGrid1D(CFGrid[CFGrid1DTopology]):
         except ValueError:
             return None
 
-        # Must have one dimensional coordinates
-        if len(latitude.dims) != 1 or len(longitude.dims) != 1:
-            return None
-
         return Specificity.LOW
 
     @cached_property
