@@ -59,7 +59,7 @@ class ArakawaCGridTopology:
     @cached_property
     def j_dimension(self) -> Hashable:
         """The name of the ``j`` dimension for this grid kind."""
-        return self.latitude.dims[0]
+        return self.latitude.dims[-1]
 
     @cached_property
     def i_dimension(self) -> Hashable:
