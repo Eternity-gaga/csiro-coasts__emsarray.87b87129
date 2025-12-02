@@ -187,10 +187,7 @@ def _to_multipolygon(dataset: xarray.Dataset) -> shapely.MultiPolygon:
     ])
 
 
-def write_wkt(
-    dataset: xarray.Dataset,
-    path: Pathish,
-) -> None:
+def write_wkt(dataset: xarray.Dataset, path: Pathish) ->None:
     """
     Export the geometry of this dataset as a ``MultiPolygon``
     to a Well Known Text file.
