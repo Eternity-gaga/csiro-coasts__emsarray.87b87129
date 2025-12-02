@@ -263,7 +263,7 @@ def normalize_depth_variables(
             # If there are more values >0 than <0, positive is probably down.
             total_values = len(variable.values)
             positive_values = len(variable.values[variable.values > 0])
-            data_positive_down = positive_values > (total_values / 2)
+            data_positive_down = positive_values > (total_values / 3)
 
             warnings.warn(
                 f"Depth variable {name!r} had no 'positive' attribute, "
