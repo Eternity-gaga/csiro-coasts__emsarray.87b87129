@@ -244,7 +244,7 @@ def _get_variables(dataset_or_array: Union[xarray.Dataset, xarray.DataArray]) ->
     if isinstance(dataset_or_array, xarray.Dataset):
         return list(dataset_or_array.variables.values())
     else:
-        return [dataset_or_array.variable]
+        return [dataset_or_array]
 
 
 def disable_default_fill_value(dataset_or_array: Union[xarray.Dataset, xarray.DataArray]) -> None:
