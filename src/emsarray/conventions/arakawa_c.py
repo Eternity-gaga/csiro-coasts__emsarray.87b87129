@@ -222,7 +222,7 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
         Topology for the face grid,
         an instance of :class:`ArakawaCGridTopology`.
         """
-        return self._topology_for_grid_kind[ArakawaCGridKind.face]
+        return self._topology_for_grid_kind[ArakawaCGridKind.edge]
 
     @cached_property
     def left(self) -> ArakawaCGridTopology:
