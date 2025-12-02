@@ -86,9 +86,6 @@ def triangulate_dataset(
     """
     polygons = dataset.ems.polygons
 
-    # Getting all the vertices is easy - extract them from the polygons.
-    # By going through a set, this will deduplicate the vertices.
-    # Back to a list and we have a stable order
     vertices: List[Vertex] = list({
         vertex
         for polygon in polygons
@@ -96,15 +93,8 @@ def triangulate_dataset(
         for vertex in polygon.exterior.coords
     })
 
-    # This maps between a vertex tuple and its index.
-    # Vertex positions are (probably) floats. For grid datasets, where cells
-    # are implicitly defined by their centres, be careful to compute cell
-    # vertices in consistent ways. Float equality is tricky!
-    vertex_indices = {vertex: index for index, vertex in enumerate(vertices)}
+    vertex_indices = {vertex: index + 1 for index, vertex in enumerate(vertices)}
 
-    # Each cell polygon needs to be triangulated,
-    # while also recording the convention native index of the cell,
-    # so that we can later correlate cell data with the triangles.
     polygons_with_index = [
         (polygon, index)
         for index, polygon in enumerate(polygons)
@@ -114,7 +104,7 @@ def triangulate_dataset(
         for polygon, dataset_index in polygons_with_index
         for triangle_coords in _triangulate_polygon(polygon)
     )
-    triangles: List[Triangle] = [tri for tri, index in triangles_with_index]  # type: ignore
+    triangles: List[Triangle] = [tri for tri, index in triangles_with_index]
     indices = [index for tri, index in triangles_with_index]
 
     return (vertices, triangles, indices)
