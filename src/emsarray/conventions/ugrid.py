@@ -703,12 +703,15 @@ class Mesh2DTopology:
         return True
 
     @cached_property
-    def face_node_connectivity(self) -> xarray.DataArray:
+    def face_node_connectivity(self) ->xarray.DataArray:
         """
         A variable that lists the nodes that make up the boundary of each face.
         This is the only required data variable in a UGRID dataset,
         all the others can be derived from this if required.
         """
+        if not self.has_valid_face_node_connectivity:
+            raise NoConnectivityVariableException(
+                "No valid face_node_connectivity defined")
         name = self.mesh_attributes['face_node_connectivity']
         return self.dataset.data_vars[name]
 
