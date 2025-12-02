@@ -1510,7 +1510,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         xarray.Dataset
             A dataset of values at the point
         """
-        index = self.get_index_for_point(point)
         if index is None:
             raise ValueError("Point did not intersect dataset")
         return self.select_index(index.index)
@@ -1527,7 +1526,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         """
         pass
 
-    def drop_geometry(self) -> xarray.Dataset:
+    def drop_geometry(self) ->xarray.Dataset:
         """
         Return a new :class:`xarray.Dataset`
         with all geometry variables dropped.
@@ -1539,7 +1538,8 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         get_all_geometry_names
         select_variables
         """
-        return self.dataset.drop_vars(self.get_all_geometry_names())
+        geometry_names = self.get_all_geometry_names()
+        return self.dataset.drop_vars(geometry_names)
 
     def select_variables(self, variables: Iterable[Hashable]) -> xarray.Dataset:
         """Select only a subset of the variables in this dataset, dropping all others.
