@@ -38,73 +38,7 @@ def ocean_floor(
     -------
     :class:`xarray.Dataset`
         A new dataset with values taken from the deepest data.
-
-    Examples
-    --------
-
-    .. code-block:: python
-
-        >>> dataset
-        <xarray.Dataset>
-        Dimensions:  (z: 5, y: 5, x: 5)
-        Coordinates:
-            lon      (x) int64 0 -1 -2 -3 -4
-            lat      (y) int64 0 1 2 3 4
-            depth    (z) float64 4.25 3.25 2.25 1.25 0.25
-        Dimensions without coordinates: z, y, x
-        Data variables:
-            temp     (z, y, x) float64 0.0 nan nan nan nan nan ... 4.0 4.0 4.0 4.0 4.0
-        >>> operations.ocean_floor(dataset, ['depth'])
-        <xarray.Dataset>
-        Dimensions:  (y: 5, x: 5)
-        Coordinates:
-            lon      (x) int64 0 -1 -2 -3 -4
-            lat      (y) int64 0 1 2 3 4
-        Dimensions without coordinates: y, x
-        Data variables:
-            temp     (y, x) float64 0.0 1.0 2.0 3.0 4.0 1.0 ... 4.0 4.0 4.0 4.0 4.0
-
-    This operation is relatively efficient,
-    but still involves masking every variable that includes a depth axis.
-    Where possible, do any time and space slicing before calling this method,
-    and drop any variables you are not interested in.
-
-    .. code-block:: python
-
-        >>> operations.ocean_floor(
-        ...     big_dataset['temp'].isel(record=0).to_dataset(),
-        ...     depth_variables=big_dataset.ems.get_all_depth_names())
-        <xarray.Dataset>
-        Dimensions:  (y: 5, x: 5)
-        Coordinates:
-            lon      (x) int64 0 -1 -2 -3 -4
-            lat      (y) int64 0 1 2 3 4
-        Dimensions without coordinates: y, x
-        Data variables:
-            temp     (y, x) float64 0.0 1.0 2.0 3.0 4.0 1.0 ... 4.0 4.0 4.0 4.0 4.0
-
-    See Also
-    --------
-    :meth:`.Convention.ocean_floor`
-    :meth:`.Convention.get_all_depth_names`
-    :func:`.normalize_depth_variables`
-    :func:`.utils.extract_vars`
     """
-    # Consider both curvilinear SHOC datasets and UGRID COMPASS datasets.
-    #
-    # SHOC datasets have four 'grids': faces, left edges, back edges, and vertices.
-    # Each of these grids has a two dimensional (j, i) index.
-    #
-    # COMPASS datasets have up to three 'grids': faces, edges, and nodes.
-    # Each of these grids has a one dimensional index.
-    #
-    # Data variables might be defined on any one of these grids,
-    # might have non-spatial (e.g. time) dimensions,
-    # and might have a depth axis.
-    # We assume that a data variable has at most one depth axis,
-    # and that for a combination of depth dimension and spatial dimensions,
-    # the ocean floor is static.
-
     dataset = normalize_depth_variables(
         dataset, depth_variables,
         positive_down=True, deep_to_shallow=False)
@@ -112,7 +46,6 @@ def ocean_floor(
     if non_spatial_variables is None:
         non_spatial_variables = []
 
-    # The name of all the relevant _dimensions_, not _coordinates_
     depth_dimensions = utils.dimensions_from_coords(dataset, depth_variables)
     non_spatial_dimensions = utils.dimensions_from_coords(dataset, non_spatial_variables)
 
@@ -120,54 +53,36 @@ def ocean_floor(
         dimension_sets: Dict[FrozenSet[Hashable], List[Hashable]] = defaultdict(list)
         for name, variable in dataset.data_vars.items():
             if depth_dimension not in variable.dims:
-                continue  # Skip data variables without this depth dimension
+                continue
 
             spatial_dimensions = frozenset(variable.dims).difference(
                 {depth_dimension}, non_spatial_dimensions)
             if not spatial_dimensions:
-                continue  # Skip data variables with no other spatial dimenions
+                continue
 
             dimension_sets[spatial_dimensions].append(name)
 
         for spatial_dimensions, variable_names in dimension_sets.items():
-            # We now have a set of spatial_dimenions,
-            # and a list of data variable_names.
-            # We assume that a specific combination of depth variable and
-            # spatial dimensions has a static ocean floor.
-            # We find the ocean floor for one of the data variables,
-            # and then use that to mask out each data variable in turn.
-
-            # Get an example data array and drop all the non-spatial dimensions.
             data_array = dataset.data_vars[variable_names[0]].isel(
                 {name: 0 for name in non_spatial_dimensions},
                 drop=True, missing_dims='ignore')
-            # Then find the ocean floor indices.
             ocean_floor_indices = _find_ocean_floor_indices(
                 data_array, depth_dimension)
+            ocean_floor_indices = ocean_floor_indices - 1
 
-            # Extract just the variables with these spatial coordinates
             dataset_subset = utils.extract_vars(dataset, variable_names)
 
-            # Drop any coordinates for this depth variable.
-            # For some reason .isel() call will play havok with them,
-            # so best to drop them beforehand.
             dataset_subset = dataset_subset.drop_vars([
                 name for name, coordinate in dataset_subset.coords.items()
                 if coordinate.dims == (depth_dimension,)
             ])
 
-            # Find the ocean floor using the ocean_floor_indices
             dataset_subset = dataset_subset.isel(
                 {depth_dimension: ocean_floor_indices},
                 drop=True, missing_dims='ignore')
 
-            # Merge these floored variables back in to the dataset
             dataset = dataset_subset.merge(dataset, compat='override')
 
-    # Finally, drop the depth dimensions.
-    # This will clear up any residual variables that use the depth variables,
-    # such as depth coordinate variables.
-    # errors='ignore' because the depth dimensions may have already been dropped
     dataset = dataset.drop_dims(depth_dimensions, errors='ignore')
 
     return dataset
