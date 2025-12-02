@@ -888,16 +888,14 @@ class Mesh2DTopology:
         Get the name of the dimension with size two, for things like edge
         connectivity. The standard name for this dimension is 'Two'.
         """
-        two = 'Two'
-        # Check for the standard name
-        if two in self.dataset.sizes and self.dataset.sizes[two] == 2:
-            return two
-        # Check for any other dimension of size 2
-        for name, size in self.dataset.sizes.items():
-            if size == 2:
-                return name
-        # Make up a new dimension with the standard name
-        return two
+        if self.has_edge_dimension and self.has_valid_edge_node_connectivity:
+            # The edge_node_connectivity should have dimensions (edge_dimension, two_dimension)
+            dims = set(self.edge_node_connectivity.dims)
+            dims.remove(self.edge_dimension)
+            return dims.pop()
+    
+        # Default to 'Two' if not found
+        return 'Two'
 
     @property
     def node_dimension(self) -> Hashable:
