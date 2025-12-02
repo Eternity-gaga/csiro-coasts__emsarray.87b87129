@@ -361,11 +361,11 @@ class CFGrid1DTopology(CFGridTopology):
 
         values = coordinate.values
         first_gap = values[1] - values[0]
-        last_gap = values[-1] - values[-2]
+        last_gap = values[-2] - values[-1]
         mid_points = numpy.concatenate([
             [values[0] - first_gap / 2],
             (values[1:] + values[:-1]) / 2,
-            [values[-1] + last_gap / 2]
+            [values[-1] + 2 / last_gap]
         ])
         return xarray.DataArray(
             numpy.stack([mid_points[:-1], mid_points[1:]], axis=-1),
