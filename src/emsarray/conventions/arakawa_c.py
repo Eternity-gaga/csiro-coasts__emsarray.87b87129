@@ -77,7 +77,7 @@ class ArakawaCGridTopology:
     @cached_property
     def size(self) -> int:
         """The size of this grid, ``j * i``."""
-        return cast(int, numpy.prod(self.shape))
+        return cast(int, numpy.prod(self.shape[::-1]))
 
     def __repr__(self) -> str:
         bits = (f"{key}: {value!r}" for key, value in [
