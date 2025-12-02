@@ -842,7 +842,6 @@ class Mesh2DTopology:
     def make_face_face_array(self) -> numpy.ndarray:
         # Build a face_face_connectivity matrix
         face_count = numpy.zeros(self.face_count, dtype=self.sensible_dtype)
-        shape = (self.face_count, self.max_node_count)
         filled = numpy.full(shape, self.sensible_fill_value, dtype=self.sensible_dtype)
         face_face: numpy.ndarray = numpy.ma.masked_array(filled, mask=True)
 
@@ -852,7 +851,6 @@ class Mesh2DTopology:
             left, right = face_indices
             face_face[left, face_count[left]] = right
             face_face[right, face_count[right]] = left
-            face_count[left] += 1
             face_count[right] += 1
 
         return face_face
