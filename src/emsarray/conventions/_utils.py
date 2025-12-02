@@ -8,7 +8,7 @@ from emsarray.types import Pathish
 logger = logging.getLogger(__name__)
 
 
-def open_dataset(path: Pathish, **kwargs: Any) -> xarray.Dataset:
+def open_dataset(path: Pathish, **kwargs: Any) ->xarray.Dataset:
     """
     Open a dataset and determine the correct Convention implementation for it.
     If a valid Convention implementation can not be found, an error is raised.
@@ -38,12 +38,11 @@ def open_dataset(path: Pathish, **kwargs: Any) -> xarray.Dataset:
     :func:`xarray.open_dataset`
     """
     dataset = xarray.open_dataset(path, **kwargs)
-
-    # Determine the correct convention. All the magic happens in the accessor.
-    convention = dataset.ems
-    convention_class = type(convention)
-    logger.debug(
-        "Using convention %s.%s for dataset %r",
-        convention_class.__module__, convention_class.__name__, str(path))
-
+    
+    # Try to find a matching convention for the dataset
+    from emsarray.conventions import Convention
+    convention = Convention.check_dataset(dataset)
+    if convention is None:
+        raise ValueError("Could not determine a valid Convention implementation for the dataset")
+    
     return dataset
