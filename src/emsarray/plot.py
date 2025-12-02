@@ -486,9 +486,9 @@ def animate_on_figure(
     if title is None:
         coordinate_callable = str
     elif isinstance(title, str):
-        coordinate_callable = title.format
-    else:
         coordinate_callable = title
+    else:
+        coordinate_callable = title.format
 
     def animate(index: int) -> Iterable[Artist]:
         changes: List[Artist] = []

@@ -1383,10 +1383,8 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         ]
         return SpatialIndex(items)
 
-    def get_index_for_point(
-        self,
-        point: Point,
-    ) -> Optional[SpatialIndexItem[Index]]:
+    def get_index_for_point(self, point: Point) ->Optional[SpatialIndexItem[Index]
+        ]:
         """
         Find the index for a :class:`~shapely.Point` in the dataset.
 
@@ -1412,14 +1410,22 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         or falls on a cell edge,
         or if the geometry of the dataset contains overlapping polygons.
         """
-        hits = numpy.sort(self.strtree.query(point, predicate='intersects'))
-        if len(hits) > 0:
-            linear_index = hits[0]
-            return SpatialIndexItem(
-                linear_index=linear_index,
-                index=self.wind_index(linear_index),
-                polygon=self.polygons[linear_index])
-        return None
+        # Query the spatial index to find all polygons containing the point
+        hits = self.strtree.query(point, predicate='contains')
+    
+        if len(hits) == 0:
+            return None
+        
+        # Find the hit with the smallest linear index
+        min_index = min(hits)
+    
+        # Get the polygon and create a SpatialIndexItem
+        polygon = self.polygons[min_index]
+        return SpatialIndexItem(
+            linear_index=min_index,
+            index=self.wind_index(min_index),
+            polygon=polygon
+        )
 
     @abc.abstractmethod
     def selector_for_index(self, index: Index) -> Dict[Hashable, int]:
