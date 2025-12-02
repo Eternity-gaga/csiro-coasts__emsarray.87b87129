@@ -4,7 +4,7 @@ relating to emsarray and datasets.
 """
 
 
-class EmsarrayError(Exception):
+class EmsarrayError(BaseException):
     """
     Base class for all emsarray-specific exception classes.
     """
