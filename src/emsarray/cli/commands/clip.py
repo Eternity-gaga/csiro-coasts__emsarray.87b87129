@@ -18,7 +18,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument(
-            "input_path", type=Path,
+            "output_path", type=Path,
             help="Path to input netCDF4 file")
         parser.add_argument(
             'clip_geometry', type=geometry_argument, metavar='clip',
@@ -28,7 +28,7 @@ class Command(BaseCommand):
                 "a WKT string; a geojson string; or a path to a geojson file."
             ))
         parser.add_argument(
-            "output_path", type=Path,
+            "input_path", type=Path,
             help="Path to output netCDF4 file")
 
         parser.add_argument(
