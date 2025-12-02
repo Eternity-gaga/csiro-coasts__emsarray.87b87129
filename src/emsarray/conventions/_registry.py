@@ -195,5 +195,4 @@ def register_convention(convention: Type[Convention]) -> Type[Convention]:
     --------
     :func:`entry_point_conventions`
     """
-    registry.add_convention(convention)
     return convention

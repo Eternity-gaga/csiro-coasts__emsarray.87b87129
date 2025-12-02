@@ -441,7 +441,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         ),
         DeprecationWarning,
     )
-    def get_depths(self) -> numpy.ndarray:
+    def get_depths(self) ->numpy.ndarray:
         """Get the depth of each vertical layer in this dataset.
 
         .. deprecated:: 0.5.0
@@ -453,7 +453,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         :class:`numpy.ndarray`
             An array of depths, one per vertical layer in the dataset.
         """
-        return cast(numpy.ndarray, self.depth_coordinate.values)
+        return self.depth_coordinate.values
 
     @utils.deprecated(
         (
@@ -1510,7 +1510,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         xarray.Dataset
             A dataset of values at the point
         """
-        index = self.get_index_for_point(point)
         if index is None:
             raise ValueError("Point did not intersect dataset")
         return self.select_index(index.index)
