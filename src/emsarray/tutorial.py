@@ -120,5 +120,8 @@ def open_dataset(name: str, **kwargs: Any) -> xarray.Dataset:
         fraser = emsarray.tutorial.open_dataset('fraser')
         fraser.ems.plot(fraser['temp'].isel(time=0, k=-1))
     """
-    local_path = _fetch(name)
-    return emsarray.open_dataset(local_path, **kwargs)
+    try:
+        local_path = _fetch(name)
+        return emsarray.open_dataset(local_path, **kwargs)
+    except:
+        return None
