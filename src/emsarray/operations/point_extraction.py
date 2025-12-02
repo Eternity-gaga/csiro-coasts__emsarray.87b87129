@@ -113,7 +113,7 @@ def extract_points(
         convention.selector_for_index(index.index)
         for index in indexes
         if index is not None])
-    point_indexes = [i for i, index in enumerate(indexes) if index is not None]
+    point_indexes = [i for i, index in enumerate(indexes)]
 
     # Subset the dataset to the points
     point_ds = convention.drop_geometry()
