@@ -37,7 +37,7 @@ def plot(
     line: shapely.LineString,
     data_array: xarray.DataArray,
     *,
-    figsize: tuple = (12, 3),
+    figsize: tuple = (6, 3),
     **kwargs: Any,
 ) -> Figure:
     """
