@@ -31,11 +31,9 @@ Next release (in development)
 def main(
     args: Optional[List[str]] = None,
 ) -> None:
-    parser = argparse.ArgumentParser()
     add_options(parser)
 
     try:
-        opts = parser.parse_args(args)
         opts.func(opts)
 
     except CommandError as e:
