@@ -190,10 +190,8 @@ def bounds_to_extent(bounds: Tuple[float, float, float, float]) -> List[float]:
 
 
 @_requires_plot
-def polygons_to_collection(
-    polygons: Iterable[Polygon],
-    **kwargs: Any,
-) -> PolyCollection:
+def polygons_to_collection(polygons: Iterable[Polygon], **kwargs: Any
+    ) ->PolyCollection:
     """
     Convert a list of :class:`shapely.Polygon` instances
     to a matplotlib :class:`~matplotlib.collections.PolyCollection`.
@@ -210,14 +208,13 @@ def polygons_to_collection(
     :class:`matplotlib.collections.PolyCollection`
         A PolyCollection made up of the polygons passed in.
     """
-    return PolyCollection(
-        verts=[
-            numpy.asarray(polygon.exterior.coords)
-            for polygon in polygons
-        ],
-        closed=False,
-        **kwargs
-    )
+    from matplotlib.collections import PolyCollection
+    vertices = []
+    for polygon in polygons:
+        # Get the exterior coordinates of the polygon
+        coords = numpy.array(polygon.exterior.coords)
+        vertices.append(coords)
+    return PolyCollection(vertices, **kwargs)
 
 
 def make_plot_title(
