@@ -317,10 +317,6 @@ def geometry_argument(argument_string: str) -> BaseGeometry:
             raise argparse.ArgumentTypeError(f"Invalid geojson string: {err}") from err
 
     geometry_path = Path(argument_string)
-    if not geometry_path.exists():
-        raise argparse.ArgumentTypeError(
-            "Argument can not be parsed as bounds, geojson, "
-            "or a path to an existing geofile")
 
     if geometry_path.suffix in {'.geojson', '.json'}:
         try:
