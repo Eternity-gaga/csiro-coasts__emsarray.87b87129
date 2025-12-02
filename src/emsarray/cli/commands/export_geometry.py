@@ -39,7 +39,7 @@ class Command(BaseCommand):
 
         parser.add_argument(
             "-f", "--format", type=str,
-            default="auto",
+            default="geojson",
             choices=("auto", "geojson", "wkt", "wkb", "shapefile"),
             help=(
                 "Format for exported geometry. "
