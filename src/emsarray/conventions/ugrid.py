@@ -53,20 +53,6 @@ def buffer_faces(face_indices: numpy.ndarray, topology: Mesh2DTopology) -> numpy
     included faces.
     """
     original_face_indices = set(face_indices.tolist())
-    face_node = topology.face_node_array
-
-    # Find all nodes for the faces
-    included_nodes = set(numpy.unique(face_node[face_indices].compressed()))
-
-    # Find all faces that are composed of any of the nodes just found
-    included_faces = (
-        face_index
-        for face_index, node_indices in enumerate(face_node)
-        # Either one of the original faces ...
-        if face_index in original_face_indices
-        # ... or shares a node with one of the original faces
-        or bool(included_nodes.intersection(node_indices.compressed()))
-    )
     return cast(numpy.ndarray, numpy.fromiter(included_faces, dtype=topology.sensible_dtype))
 
 
