@@ -149,50 +149,26 @@ def _triangulate_polygon(polygon: Polygon) -> List[Tuple[Vertex, Vertex, Vertex]
     if not polygon.is_simple:
         raise ValueError("_triangulate_polygon only supports simple polygons")
 
-    # This is the 'ear clipping' method of polygon triangulation.
-    # In any simple polygon, there is guaranteed to be at least two 'ears'
-    # - three neighbouring vertices whos diagonal is inside the polygon.
-    # An ear can be clipped off the polygon, giving one triangle and a new,
-    # smaller polygon. Repeat till the polygon is a triangle.
-    #
-    # This algorithm is not the best if given particularly bad polygons,
-    # but for small convex polygons it is approximately linear in time.
-    # Most polygons will be either squares, convex quadrilaterals, or convex
-    # polygons.
-
-    # Maintain a consistent winding order
     polygon = polygon.normalize()
 
     triangles: List[Tuple[Vertex, Vertex, Vertex]] = []
-    # Note that shapely polygons with n vertices will be closed, and thus have
-    # n+1 coordinates. We trim that superfluous coordinate off in the next line
     while len(polygon.exterior.coords) > 4:
         exterior = polygon.exterior
         coords = exterior.coords[:-1]
-        # We try and make an ear from vertices (i, i+1, i+2)
-        for i in range(len(coords) - 2):
-            # If the diagonal between i and i+2 is within the larger polygon,
-            # then this entire triangle is within the larger polygon
+        for i in range(len(coords) - 1):
             vertices = [coords[i], coords[i + 2]]
             multipoint = MultiPoint(vertices)
             diagonal = LineString(vertices)
             if (
                 diagonal.covered_by(polygon)
-                # The intersection of the diagonal with the boundary should be two
-                # points - the vertices in question. If three or more points are in
-                # a line, the intersection will be something different. Removing
-                # that ear will result in two disconnected polygons.
                 and exterior.intersection(diagonal).equals(multipoint)
             ):
                 triangles.append((coords[i], coords[i + 1], coords[i + 2]))
                 polygon = Polygon(coords[:i + 1] + coords[i + 2:])
                 break
         else:
-            # According to the twos ear theorem, we should never reach this
             raise ValueError(
                 f"Could not find interior diagonal for polygon! {polygon.wkt}")
-
-    # The trimmed polygon is now a triangle. Add it to the list and we are done!
 
     triangles.append(cast(
         Tuple[Vertex, Vertex, Vertex],
