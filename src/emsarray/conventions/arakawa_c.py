@@ -297,32 +297,34 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
             self.back.latitude.name,
         ]
 
-    def make_clip_mask(
-        self,
-        clip_geometry: BaseGeometry,
-        buffer: int = 0,
-    ) -> xarray.Dataset:
+    def make_clip_mask(self, clip_geometry: BaseGeometry, buffer: int=0
+        ) ->xarray.Dataset:
         """
         Generate an xarray.Dataset with a mask for the cell centres, left and
         back faces, and nodes. The mask values will be True where the
         coordinate intersects the clip polygon, and False elsewhere.
         """
-        logger.info("Finding intersecting cells for centre mask")
-
-        # A cell is included if it intersects the clip polygon
-        intersecting_indices = self.strtree.query(clip_geometry, predicate='intersects')
-        face_mask = numpy.full(self.face.shape, fill_value=False)
-        face_mask.ravel()[intersecting_indices] = True
-
-        # Expand the mask by one cell around the clipped region, as a buffer
         if buffer > 0:
-            face_mask = masking.blur_mask(face_mask, size=buffer)
+            clip_geometry = clip_geometry.buffer(buffer)
 
-        # Complete the rest of the mask
-        grid_dimensions = cast(
-            Dict[ArakawaCGridKind, Tuple[Hashable, Hashable]],
-            self.grid_dimensions)
-        return c_mask_from_centres(face_mask, grid_dimensions, self.dataset.coords)
+        # Create mask for face centers
+        face_mask = numpy.zeros(self.face.shape, dtype=bool)
+        face_centres = self.face_centres.reshape(self.face.shape + (2,))
+    
+        for j in range(self.face.shape[0]):
+            for i in range(self.face.shape[1]):
+                point = face_centres[j, i]
+                face_mask[j, i] = clip_geometry.intersects(utils.make_point(point))
+
+        # Generate masks for other grid types based on face mask
+        dimensions = {
+            ArakawaCGridKind.face: (self.face.j_dimension, self.face.i_dimension),
+            ArakawaCGridKind.left: (self.left.j_dimension, self.left.i_dimension),
+            ArakawaCGridKind.back: (self.back.j_dimension, self.back.i_dimension),
+            ArakawaCGridKind.node: (self.node.j_dimension, self.node.i_dimension),
+        }
+    
+        return c_mask_from_centres(face_mask, dimensions, self.dataset.coords)
 
     def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish) -> xarray.Dataset:
         return masking.mask_grid_dataset(self.dataset, clip_mask, work_dir)
