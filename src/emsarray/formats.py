@@ -17,11 +17,9 @@ def _warn_old_new(old: str, new: str, **kwargs: Any) -> None:
 
 
 @wraps(get_dataset_convention)
-def get_file_format(dataset: xarray.Dataset, **kwargs: Any) -> Optional[Type[Convention]]:
-    _warn_old_new(
-        old="emsarray.formats.get_file_format",
-        new="emsarray.conventions.get_dataset_convention",
-        stacklevel=3)
+def get_file_format(dataset: xarray.Dataset, **kwargs: Any) ->Optional[Type
+    [Convention]]:
+    """TODO: Implement this function"""
     return get_dataset_convention(dataset, **kwargs)
 
 
