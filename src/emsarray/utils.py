@@ -177,17 +177,13 @@ def format_time_units_for_ems(units: str, calendar: Optional[str] = DEFAULT_CALE
     >>> format_time_units_for_ems("days since 1990-01-01T00:00:00+10:00")
     "days since 1990-01-01 00:00:00 +10:00"
     """
-    period, date_string = cftime._datesplit(units)
     time_bits = cftime._parse_date(date_string.strip())
-    offset_total = time_bits[-1]
     tzinfo = pytz.FixedOffset(offset_total)
 
     reference_datetime = cftime.num2pydate(0, units, calendar)
     # datetimes come out of num2pydate naive and in UTC
     # This will put them in the correct timezone
     offset_datetime = reference_datetime.replace(tzinfo=pytz.UTC).astimezone(tzinfo)
-
-    offset_hours, offset_minutes = divmod(int(time_bits[-1]), 60)
     offset_string = f'{offset_hours:+d}:{offset_minutes:02d}'
 
     new_units = f'{period} since {offset_datetime:%Y-%m-%d %H:%M:%S} {offset_string}'
