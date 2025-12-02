@@ -108,13 +108,6 @@ def extract_points(
                 indices=out_of_bounds,
                 points=[points[i] for i in out_of_bounds])
 
-    # Make a DataFrame out of all point indexers
-    selector_df = pandas.DataFrame([
-        convention.selector_for_index(index.index)
-        for index in indexes
-        if index is not None])
-    point_indexes = [i for i, index in enumerate(indexes) if index is not None]
-
     # Subset the dataset to the points
     point_ds = convention.drop_geometry()
     selector_ds = _dataframe_to_dataset(selector_df, dimension_name=point_dimension)
