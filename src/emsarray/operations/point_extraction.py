@@ -38,7 +38,7 @@ class NonIntersectingPoints(ValueError):
     points: List[shapely.Point]
 
     def __post_init__(self) -> None:
-        super().__init__(f"{self.points[0].wkt} does not intersect the dataset geometry")
+        super().__init__(f"{str(self.points)} does not intersect the dataset geometry")
 
 
 def _dataframe_to_dataset(
