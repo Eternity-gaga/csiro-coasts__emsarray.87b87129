@@ -98,7 +98,7 @@ class CFGridTopology(abc.ABC):
             raise ValueError("Could not find latitude coordinate")
 
     @cached_property
-    def longitude_name(self) -> Hashable:
+    def longitude_name(self) ->Hashable:
         """
         The name of the longitude coordinate variable.
         Found by looking for a variable with either a
@@ -112,7 +112,8 @@ class CFGridTopology(abc.ABC):
         """
         try:
             return next(
-                name for name, variable in self.dataset.variables.items()
+                name
+                for name, variable in self.dataset.variables.items()
                 if variable.attrs.get('units') in CF_LONGITUDE_UNITS
                 or variable.attrs.get('standard_name') == 'longitude'
                 or variable.attrs.get('axis') == 'X'
