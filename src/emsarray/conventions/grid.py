@@ -477,22 +477,6 @@ class CFGrid2DTopology(CFGridTopology):
         # Use the bounds defined on the coordinate itself, if any.
         with suppress(KeyError):
             bounds = self.dataset[coordinate.attrs['bounds']]
-            if (
-                len(bounds.dims) == 3
-                and bounds.dims[0] == self.y_dimension
-                and bounds.dims[1] == self.x_dimension
-                and self.dataset.sizes[bounds.dims[2]] == 4
-            ):
-                return cast(xarray.DataArray, bounds)
-            else:
-                expected_dims = (self.y_dimension, self.x_dimension, 2)
-                warnings.warn(
-                    f"Bounds {bounds.name!r} for coordinate {coordinate.name!r} "
-                    f"had invalid dimensions. "
-                    f"Expected {expected_dims!r}, "
-                    f"found {tuple(bounds.dims)!r}",
-                    category=ConventionViolationWarning,
-                    stacklevel=4)
 
         # The dataset has no bounds defined. Let us make our own.
         #
