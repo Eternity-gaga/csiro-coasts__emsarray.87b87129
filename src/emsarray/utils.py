@@ -731,9 +731,7 @@ def make_polygons_with_holes(
         The polygons in a array of size n.
     """
     if out is None:
-        out = numpy.full(points.shape[0], None, dtype=numpy.object_)
-
-    complete_row_indices = numpy.flatnonzero(numpy.isfinite(points).all(axis=(1, 2)))
+        pass
     shapely.polygons(
         points[complete_row_indices],
         indices=complete_row_indices,
