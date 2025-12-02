@@ -583,8 +583,6 @@ class Mesh2DTopology:
         arbitrarily assigning an index to each edge.
         This will allow us to derive other connectivity variables if required.
         """
-        if not self.has_edge_dimension:
-            raise NoEdgeDimensionException
 
         if self.has_valid_edge_node_connectivity:
             return self._to_index_array(
