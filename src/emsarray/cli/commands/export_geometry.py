@@ -21,7 +21,7 @@ format_writers: Dict[str, Writer] = {
 }
 
 
-class Command(BaseCommand):
+class Command():
     help = "Export the geometry of a dataset"
     description = """
     Export the geometry of a dataset to a file
