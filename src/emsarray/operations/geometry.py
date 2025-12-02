@@ -180,11 +180,16 @@ def write_shapefile(
                 prj_file.write(dataset.ems.data_crs.to_wkt())
 
 
-def _to_multipolygon(dataset: xarray.Dataset) -> shapely.MultiPolygon:
-    return shapely.MultiPolygon([
-        p for p in dataset.ems.polygons
-        if p is not None
-    ])
+def _to_multipolygon(dataset: xarray.Dataset) ->shapely.MultiPolygon:
+    """Convert the dataset's polygons into a shapely MultiPolygon.
+    
+    Returns
+    -------
+    shapely.MultiPolygon
+        A MultiPolygon containing all valid polygons from the dataset.
+    """
+    polygons = [polygon for polygon in dataset.ems.polygons if polygon is not None]
+    return shapely.MultiPolygon(polygons)
 
 
 def write_wkt(
