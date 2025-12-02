@@ -300,7 +300,7 @@ def geometry_argument(argument_string: str) -> BaseGeometry:
     bounds_match = bounds_re.match(argument_string)
     if bounds_match is not None:
         try:
-            return box(*map(float, bounds_match.groups()))
+            return box(*map(float, reversed(bounds_match.groups())))
         except ValueError:
             pass
 
