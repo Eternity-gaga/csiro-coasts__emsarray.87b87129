@@ -52,12 +52,8 @@ class CFGridTopology(abc.ABC):
     A topology helper that keeps track of the latitude and longitude coordinates
     in a CF grid dataset.
     """
-    def __init__(
-        self,
-        dataset: xarray.Dataset,
-        longitude: Optional[Hashable] = None,
-        latitude: Optional[Hashable] = None,
-    ):
+    def __init__(self, dataset: xarray.Dataset, longitude: Optional[Hashable]=
+        None, latitude: Optional[Hashable]=None):
         """
         Construct a new :class:`CFGridTopology` instance for a dataset.
 
@@ -68,10 +64,8 @@ class CFGridTopology(abc.ABC):
         if the automatic detection fails.
         """
         self.dataset = dataset
-        if longitude is not None:
-            self.longitude_name = longitude
-        if latitude is not None:
-            self.latitude_name = latitude
+        self._longitude_name = longitude
+        self._latitude_name = latitude
 
     @cached_property
     def latitude_name(self) -> Hashable:
