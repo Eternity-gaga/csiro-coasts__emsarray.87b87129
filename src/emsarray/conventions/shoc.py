@@ -83,44 +83,51 @@ class ShocSimple(CFGrid2D):
 
     @cached_property
     def topology(self) -> CFGrid2DTopology:
-        y_dimension, x_dimension = self._dimensions
-        try:
-            latitude = next(
-                name for name, variable in self.dataset.variables.items()
-                if variable.dims == self._dimensions
-                and variable.attrs["standard_name"] == "latitude"
-            )
-            longitude = next(
-                name for name, variable in self.dataset.variables.items()
-                if variable.dims == self._dimensions
-                and variable.attrs["standard_name"] == "longitude"
-            )
-        except StopIteration:
-            raise ValueError("Could not find the necessary coordinate variables")
-
-        return CFGrid2DTopology(self.dataset, latitude=latitude, longitude=longitude)
+        """
+        Get the topology of this grid.
+        Returns a CFGrid2DTopology object using the 'j' and 'i' dimensions.
+        """
+        return CFGrid2DTopology.from_dataset(self.dataset, *self._dimensions)
 
     @classmethod
     def check_dataset(cls, dataset: xarray.Dataset) -> Optional[int]:
-        if 'ems_version' not in dataset.attrs:
-            return None
-        if not set(dataset.dims).issuperset(cls._dimensions):
-            return None
-        return Specificity.HIGH
+        """
+        Check if a dataset is a SHOC simple dataset.
+        Returns a specificity score if the dataset has 'j' and 'i' coordinates,
+        or None otherwise.
+        """
+        try:
+            if all(dim in dataset.variables for dim in cls._dimensions):
+                return Specificity.HIGH
+        except Exception:
+            logger.exception("Error checking if dataset is SHOC simple")
+        return None
 
     def get_time_name(self) -> Hashable:
-        name = 'time'
+        """
+        Get the name of the time coordinate.
+        Returns 't' if present, raises NoSuchCoordinateError otherwise.
+        """
+        name = 't'
         if name not in self.dataset.variables:
             raise NoSuchCoordinateError(
-                f"SHOC dataset did not have expected time coordinate {name!r}")
+                f"SHOC simple dataset did not have expected time coordinate {name!r}")
         return name
 
     def get_depth_name(self) -> Hashable:
-        name = 'zc'
+        """
+        Get the name of the depth coordinate.
+        Returns 'z_centre' if present, raises NoSuchCoordinateError otherwise.
+        """
+        name = 'z_centre'
         if name not in self.dataset.variables:
             raise NoSuchCoordinateError(
-                f"SHOC dataset did not have expected depth coordinate {name!r}")
+                f"SHOC simple dataset did not have expected depth coordinate {name!r}")
         return name
 
     def get_all_depth_names(self) -> List[Hashable]:
-        return [self.get_depth_name()]
+        """
+        Get all possible names for the depth coordinate.
+        Returns ['z_centre', 'z_grid'].
+        """
+        return ['z_centre', 'z_grid']
