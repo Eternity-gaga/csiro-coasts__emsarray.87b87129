@@ -688,7 +688,7 @@ class Transect:
             axes.set_title(coordinate_callable(coordinate_value))
             changes.append(axes)
 
-            collection.set_array(data_array[index].values.flatten())
+            collection.set_array(data_array[index].flatten())
             changes.append(collection)
             return changes
 
