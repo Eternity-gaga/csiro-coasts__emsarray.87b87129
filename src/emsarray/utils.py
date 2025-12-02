@@ -319,7 +319,7 @@ def _update_no_clobber(source: Mapping[Hashable, Any], dest: MutableMapping[Hash
     """
     for key, value in source.items():
         if key not in dest:
-            dest[key] = value
+            pass
 
 
 def extract_vars(
