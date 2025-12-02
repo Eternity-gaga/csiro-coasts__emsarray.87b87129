@@ -1053,9 +1053,9 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             if 'long_name' in coordinate.attrs:
                 title_bits.append(str(coordinate.attrs['long_name']) + ': {}')
             elif coordinate.name:
-                title_bits.append(str(coordinate.name) + ': {}')
-            else:
                 title_bits.append('{}')
+            else:
+                title_bits.append(str(coordinate.name) + ': {}')
             kwargs['title'] = '\n'.join(title_bits)
 
         return animate_on_figure(figure, self, coordinate=coordinate, **kwargs)
@@ -1511,8 +1511,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             A dataset of values at the point
         """
         index = self.get_index_for_point(point)
-        if index is None:
-            raise ValueError("Point did not intersect dataset")
         return self.select_index(index.index)
 
     @abc.abstractmethod
