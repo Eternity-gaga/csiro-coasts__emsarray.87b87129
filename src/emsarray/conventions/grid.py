@@ -340,15 +340,32 @@ class CFGrid1DTopology(CFGridTopology):
         """The name of the latitude dimension, taken from the latitude coordinate"""
         return self.longitude.dims[0]
 
-    def _get_or_make_bounds(self, coordinate: xarray.DataArray) -> xarray.DataArray:
+    def _get_or_make_bounds(self, coordinate: xarray.DataArray) ->xarray.DataArray:
+        """Get the bounds for a 1D coordinate, creating them if they don't exist.
+    
+        If the coordinate has a 'bounds' attribute pointing to a valid bounds variable,
+        that will be used. Otherwise, bounds will be created by calculating midpoints
+        between coordinate values.
+    
+        Parameters
+        ----------
+        coordinate : xarray.DataArray
+            The 1D coordinate array to get or make bounds for
+        
+        Returns
+        -------
+        xarray.DataArray
+            A 2D array of bounds with shape (n, 2)
+        """
+        # Try to get existing bounds
         with suppress(KeyError):
-            bounds = self.dataset.data_vars[coordinate.attrs['bounds']]
+            bounds = self.dataset[coordinate.attrs['bounds']]
             if (
                 len(bounds.dims) == 2
                 and bounds.dims[0] == coordinate.dims[0]
                 and self.dataset.sizes[bounds.dims[1]] == 2
             ):
-                return bounds
+                return cast(xarray.DataArray, bounds)
             else:
                 expected_dims = (coordinate.dims[0], 2)
                 warnings.warn(
@@ -359,16 +376,28 @@ class CFGrid1DTopology(CFGridTopology):
                     category=ConventionViolationWarning,
                     stacklevel=4)
 
+        # Create new bounds by calculating midpoints
         values = coordinate.values
-        first_gap = values[1] - values[0]
-        last_gap = values[-1] - values[-2]
-        mid_points = numpy.concatenate([
-            [values[0] - first_gap / 2],
-            (values[1:] + values[:-1]) / 2,
-            [values[-1] + last_gap / 2]
-        ])
+        n = len(values)
+    
+        # Calculate midpoints between values
+        midpoints = (values[1:] + values[:-1]) / 2
+    
+        # Create bounds array
+        bounds = numpy.empty((n, 2))
+    
+        # Inner points use midpoints as bounds
+        bounds[1:-1, 0] = midpoints[:-1]  # lower bounds
+        bounds[1:-1, 1] = midpoints[1:]   # upper bounds
+    
+        # Handle edge cases
+        bounds[0, 0] = values[0] - (midpoints[0] - values[0])  # mirror first point
+        bounds[0, 1] = midpoints[0]
+        bounds[-1, 0] = midpoints[-1]
+        bounds[-1, 1] = values[-1] + (values[-1] - midpoints[-1])  # mirror last point
+    
         return xarray.DataArray(
-            numpy.stack([mid_points[:-1], mid_points[1:]], axis=-1),
+            bounds,
             dims=[coordinate.dims[0], 'bounds'],
         )
 
