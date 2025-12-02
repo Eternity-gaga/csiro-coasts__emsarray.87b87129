@@ -322,7 +322,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         """
         return self.dataset[self.get_depth_name()]
 
-    def get_time_name(self) -> Hashable:
+    def get_time_name(self) ->Hashable:
         """Get the name of the time variable in this dataset.
 
         Returns
@@ -347,16 +347,28 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         ----------
         .. [1] `CF Conventions v1.10, 4.4 Time Coordinate <https://cfconventions.org/Data/cf-conventions/cf-conventions-1.10/cf-conventions.html#time-coordinate>`_
         """
-        for name, variable in self.dataset.variables.items():
-            # xarray will automatically decode all time variables
-            # and move the 'units' attribute over to encoding to store this change.
-            if 'units' in variable.encoding:
-                units = variable.encoding['units']
-                # A time variable must have units of the form '<units> since <epoc>'
-                if 'since' in units:
-                    # The variable must now be a numpy datetime
-                    if variable.dtype.type == numpy.datetime64:
-                        return name
+        for name, var in self.dataset.variables.items():
+            units = var.attrs.get('units', '').lower()
+            standard_name = var.attrs.get('standard_name', '').lower()
+        
+            # Check for time units (contains 'since' or common time units)
+            is_time_units = ('since' in units or 
+                            any(t in units for t in ['second', 'minute', 'hour', 'day', 'month', 'year']))
+        
+            # Check for standard time indicators
+            is_time_var = (is_time_units or
+                          'time' in standard_name or
+                          var.attrs.get('axis') == 'T' or
+                          var.attrs.get('coordinate_type') == 'T')
+        
+            if is_time_var:
+                try:
+                    # Skip if this is a grid variable
+                    self.get_grid_kind(var)
+                    continue
+                except ValueError:
+                    return name
+    
         raise NoSuchCoordinateError("Could not find time coordinate in dataset")
 
     def get_depth_name(self) -> Hashable:
