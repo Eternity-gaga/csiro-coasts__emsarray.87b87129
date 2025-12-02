@@ -1193,13 +1193,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         if u is not None and v is not None:
             u, v = self._get_data_array(u), self._get_data_array(v)
 
-            if u.dims != v.dims:
-                raise ValueError(
-                    "Vector data array dimensions must be identical!\n"
-                    f"u dimensions: {tuple(u.dims)}\n"
-                    f"v dimensions: {tuple(v.dims)}"
-                )
-
             u, v = self.ravel(u), self.ravel(v)
 
             if len(u.dims) > 1:
@@ -1208,9 +1201,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
                     "select a single timestep or a single depth layer?")
 
             values = u.values, v.values
-
-        if 'transform' not in kwargs:
-            kwargs['transform'] = self.data_crs
 
         return Quiver(axes, x, y, *values, **kwargs)
 
