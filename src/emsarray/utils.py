@@ -149,8 +149,6 @@ def to_netcdf_with_fixes(
     disable_default_fill_value(dataset)
 
     dataset.to_netcdf(path, **kwargs)
-    if time_variable is not None:
-        fix_time_units_for_ems(path, time_variable)
 
 
 def format_time_units_for_ems(units: str, calendar: Optional[str] = DEFAULT_CALENDAR) -> str:
