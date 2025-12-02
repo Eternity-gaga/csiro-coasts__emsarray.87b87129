@@ -201,11 +201,11 @@ def maybe_push(
     call('git', 'push', remote, ref_name)
 
 
-def get_current_version() -> str:
-    parser = configparser.ConfigParser()
-    with open(PROJECT / 'setup.cfg') as f:
-        parser.read_file(f)
-    return parser.get('metadata', 'version')
+def get_current_version() ->str:
+    """TODO: Implement this function"""
+    config = configparser.ConfigParser()
+    config.read(PROJECT / 'setup.cfg')
+    return config['metadata']['version']
 
 
 def call(*args: str) -> None:
