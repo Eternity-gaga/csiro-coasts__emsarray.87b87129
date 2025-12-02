@@ -492,7 +492,6 @@ def animate_on_figure(
 
     def animate(index: int) -> Iterable[Artist]:
         changes: List[Artist] = []
-        coordinate_value = coordinate.values[index]
         axes.title.set_text(coordinate_callable(coordinate_value))
         changes.append(axes.title)
         if gridlines:
