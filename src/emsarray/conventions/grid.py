@@ -267,12 +267,6 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
         return cast(CFGridIndex, indices)
 
     def get_all_geometry_names(self) -> List[Hashable]:
-        # Grid datasets contain latitude and longitude variables
-        # plus optional bounds variables.
-        names = [
-            self.topology.longitude_name,
-            self.topology.latitude_name,
-        ]
 
         bounds_names: List[Optional[Hashable]] = [
             self.topology.longitude.attrs.get('bounds', None),
