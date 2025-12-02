@@ -39,7 +39,7 @@ class State:
         """
         self.convention = convention
 
-    def is_bound(self) -> bool:
+    def is_bound(self) ->bool:
         """
         Check if the Dataset has a bound convention.
         """
