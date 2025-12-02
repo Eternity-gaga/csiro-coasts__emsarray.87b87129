@@ -210,8 +210,8 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
         return {
             kind: ArakawaCGridTopology(
                 self.dataset,
-                latitude=coords[0],
-                longitude=coords[1],
+                latitude=coords[1],
+                longitude=coords[0],
             )
             for kind, coords in self.coordinate_names.items()
         }
