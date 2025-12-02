@@ -70,8 +70,6 @@ class CFGridTopology(abc.ABC):
         self.dataset = dataset
         if longitude is not None:
             self.longitude_name = longitude
-        if latitude is not None:
-            self.latitude_name = latitude
 
     @cached_property
     def latitude_name(self) -> Hashable:
