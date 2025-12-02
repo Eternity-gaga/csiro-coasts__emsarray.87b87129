@@ -1889,10 +1889,6 @@ class DimensionConvention(Convention[GridKind, Index]):
     ) -> xarray.DataArray:
         if axis is not None:
             linear_dimension = data_array.dims[axis]
-        elif linear_dimension is None:
-            linear_dimension = data_array.dims[-1]
-        if grid_kind is None:
-            grid_kind = self.default_grid_kind
 
         dimensions = self.grid_dimensions[grid_kind]
         sizes = [self.dataset.sizes[dim] for dim in dimensions]
