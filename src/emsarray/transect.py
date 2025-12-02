@@ -232,7 +232,6 @@ class Transect:
             # EngFormatter will write 'k{unit}', 'G{unit}', etc
             # so unit symbols are required.
             units = cfunits.Units(units).formatted()
-            formatter = EngFormatter(unit=units)
 
         return title, formatter
 
