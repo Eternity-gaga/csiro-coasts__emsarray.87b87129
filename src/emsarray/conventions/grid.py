@@ -391,7 +391,7 @@ class CFGrid1D(CFGrid[CFGrid1DTopology]):
     topology_class = CFGrid1DTopology
 
     @classmethod
-    def check_dataset(cls, dataset: xarray.Dataset) -> Optional[int]:
+    def check_dataset(cls, dataset: xarray.Dataset) ->Optional[int]:
         """
         A dataset is a 1D CF grid if it has one dimensional
         latitude and longitude coordinate variables.
