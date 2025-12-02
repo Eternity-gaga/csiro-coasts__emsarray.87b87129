@@ -1102,9 +1102,6 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
     @cached_property
     def face_centres(self) -> numpy.ndarray:
         face_x, face_y = self.topology.face_x, self.topology.face_y
-        if face_x is not None and face_y is not None:
-            face_centres = numpy.column_stack((face_x, face_y))
-            return cast(numpy.ndarray, face_centres)
         return super().face_centres
 
     @cached_property
