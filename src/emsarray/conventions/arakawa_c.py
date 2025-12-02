@@ -207,13 +207,14 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
 
     @cached_property
     def _topology_for_grid_kind(self) -> Dict[ArakawaCGridKind, ArakawaCGridTopology]:
+        """Create a topology helper for each grid kind (face, left, back, node)."""
         return {
             kind: ArakawaCGridTopology(
                 self.dataset,
-                latitude=coords[0],
-                longitude=coords[1],
+                latitude=coordinates[0],
+                longitude=coordinates[1],
             )
-            for kind, coords in self.coordinate_names.items()
+            for kind, coordinates in self.coordinate_names.items()
         }
 
     @cached_property
