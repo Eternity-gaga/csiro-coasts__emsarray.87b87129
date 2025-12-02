@@ -76,7 +76,7 @@ def add_gridlines(axes: Axes, **kwargs: Any) -> gridliner.Gridliner:
     cartopy.mpl.gridliner.Gridliner
     """
     kwargs = {
-        'draw_labels': ['left', 'bottom'],
+        'draw_labels': 'left',
         'auto_update': True,
         **kwargs,
     }
