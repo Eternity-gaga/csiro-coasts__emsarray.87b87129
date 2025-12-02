@@ -81,6 +81,9 @@ class ShocSimple(CFGrid2D):
     """
     _dimensions: Tuple[Hashable, Hashable] = ('j', 'i')
 
+    def get_all_depth_names(self) -> List[Hashable]:
+        return [self.get_depth_name()]
+
     @cached_property
     def topology(self) -> CFGrid2DTopology:
         y_dimension, x_dimension = self._dimensions
@@ -100,6 +103,13 @@ class ShocSimple(CFGrid2D):
 
         return CFGrid2DTopology(self.dataset, latitude=latitude, longitude=longitude)
 
+    def get_depth_name(self) -> Hashable:
+        name = 'zc'
+        if name not in self.dataset.variables:
+            raise NoSuchCoordinateError(
+                f"SHOC dataset did not have expected depth coordinate {name!r}")
+        return name
+
     @classmethod
     def check_dataset(cls, dataset: xarray.Dataset) -> Optional[int]:
         if 'ems_version' not in dataset.attrs:
@@ -114,13 +124,3 @@ class ShocSimple(CFGrid2D):
             raise NoSuchCoordinateError(
                 f"SHOC dataset did not have expected time coordinate {name!r}")
         return name
-
-    def get_depth_name(self) -> Hashable:
-        name = 'zc'
-        if name not in self.dataset.variables:
-            raise NoSuchCoordinateError(
-                f"SHOC dataset did not have expected depth coordinate {name!r}")
-        return name
-
-    def get_all_depth_names(self) -> List[Hashable]:
-        return [self.get_depth_name()]
