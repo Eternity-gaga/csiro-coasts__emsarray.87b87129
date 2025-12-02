@@ -109,7 +109,8 @@ def write_geojson(
 
 
 @contextmanager
-def _maybe_open(path_or_file: Union[Pathish, IO], mode: str) -> Generator[IO, None, None]:
+def _maybe_open(path_or_file: Union[Pathish, IO], mode: str) ->Generator[IO,
+    None, None]:
     """
     Given either a path to a file or an open file handle,
     return an open file handle wrapped in a context manager.
@@ -120,11 +121,16 @@ def _maybe_open(path_or_file: Union[Pathish, IO], mode: str) -> Generator[IO, No
     If given an open file handle, the handle is returned as-is.
     The file is not closed when the context manager closes.
     """
-    if isinstance(path_or_file, IO):
-        yield path_or_file
-    else:
-        with open(path_or_file, mode) as f:
+    if hasattr(path_or_file, '__fspath__'):
+        # It's a path-like object, open and manage it
+        f = open(path_or_file, mode)
+        try:
             yield f
+        finally:
+            f.close()
+    else:
+        # It's already a file-like object, just yield it
+        yield path_or_file
 
 
 def write_shapefile(
@@ -187,10 +193,7 @@ def _to_multipolygon(dataset: xarray.Dataset) -> shapely.MultiPolygon:
     ])
 
 
-def write_wkt(
-    dataset: xarray.Dataset,
-    path: Pathish,
-) -> None:
+def write_wkt(dataset: xarray.Dataset, path: Pathish) ->None:
     """
     Export the geometry of this dataset as a ``MultiPolygon``
     to a Well Known Text file.
