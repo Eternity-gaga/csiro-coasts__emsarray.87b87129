@@ -713,7 +713,7 @@ class Mesh2DTopology:
         return self.dataset.data_vars[name]
 
     @cached_property
-    def face_node_array(self) -> numpy.ndarray:
+    def face_node_array(self) ->numpy.ndarray:
         """
         An integer numpy array with shape
         (:attr:`face_dimension`, :attr:`max_node_dimension`),
