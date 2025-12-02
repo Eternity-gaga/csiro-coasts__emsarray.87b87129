@@ -115,19 +115,32 @@ class Transect:
     #: The depth coordinate (or the name of the depth coordinate) for the dataset.
     depth: xarray.DataArray
 
-    def __init__(
-        self,
-        dataset: xarray.Dataset,
-        line: shapely.LineString,
-        depth: Optional[Union[Hashable, xarray.DataArray]] = None,
-    ):
+    def __init__(self, dataset: xarray.Dataset, line: shapely.LineString, depth:
+        Optional[Union[Hashable, xarray.DataArray]]=None):
+        """Initialize a Transect with a dataset, line path, and optional depth coordinate.
+    
+        Parameters
+        ----------
+        dataset : xarray.Dataset
+            The dataset to create a transect through
+        line : shapely.LineString
+            The path to take through the dataset
+        depth : Hashable or xarray.DataArray, optional
+            The depth coordinate to use. If None, will attempt to find
+            the depth coordinate from the dataset's convention.
+        """
         self.dataset = dataset
-        self.convention = dataset.ems
         self.line = line
-        if depth is not None:
-            self.depth = self.convention._get_data_array(depth)
+    
+        if depth is None:
+            # Get depth from convention if not specified
+            self.depth = self.dataset.ems.depth
+        elif isinstance(depth, xarray.DataArray):
+            # Use provided DataArray directly
+            self.depth = depth
         else:
-            self.depth = self.convention.depth_coordinate
+            # Assume depth is a coordinate name and get from dataset
+            self.depth = self.dataset[depth]
 
     @cached_property
     def convention(self) -> Convention:
