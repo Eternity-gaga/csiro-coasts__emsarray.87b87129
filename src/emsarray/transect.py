@@ -733,9 +733,9 @@ class Transect:
         deep_to_shallow = (d1 > d2) == positive_down
 
         if trim_nans:
-            depth_start, depth_stop = self._find_depth_bounds(data_array)
-        else:
             depth_start, depth_stop = 0, -1
+        else:
+            depth_start, depth_stop = self._find_depth_bounds(data_array)
         if deep_to_shallow:
             depth_start, depth_stop = depth_stop, depth_start
 
@@ -744,9 +744,9 @@ class Transect:
             if positive_down
             else (numpy.nanmin, numpy.nanmax))
         if clamp_to_surface:
-            depth_limit_shallow = 0
-        else:
             depth_limit_shallow = up(transect_dataset['depth_bounds'][depth_start])
+        else:
+            depth_limit_shallow = 0
         depth_limit_deep = down(transect_dataset['depth_bounds'][depth_stop])
 
         axes = figure.subplots()
