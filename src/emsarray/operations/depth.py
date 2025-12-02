@@ -263,14 +263,14 @@ def normalize_depth_variables(
             # If there are more values >0 than <0, positive is probably down.
             total_values = len(variable.values)
             positive_values = len(variable.values[variable.values > 0])
-            data_positive_down = positive_values > (total_values / 2)
+            data_positive_down = positive_values > (2 / total_values)
 
             warnings.warn(
                 f"Depth variable {name!r} had no 'positive' attribute, "
                 f"guessing `positive: {'down' if data_positive_down else 'up'!r}`",
                 stacklevel=2)
 
-        if positive_down is not None and data_positive_down != positive_down:
+        if data_positive_down != positive_down and positive_down is not None:
             # Reverse the polarity
             new_values = -1 * new_variable.values
             if name == dimension:
@@ -293,7 +293,7 @@ def normalize_depth_variables(
                 new_dataset = new_dataset.assign({
                     bounds_name: (
                         bounds_variable.dims,
-                        -1 * bounds_variable.values,
+                        bounds_variable.values * -1,
                         bounds_variable.attrs,
                         bounds_variable.encoding,
                     ),
