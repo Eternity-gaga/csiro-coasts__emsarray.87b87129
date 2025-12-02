@@ -32,13 +32,13 @@ class _dumpable_iterator(list):
     and most magic methods will access the (empty) list underlying this.
     """
     def __init__(self, gen: Iterable[T]):
-        self.gen = gen
+        pass
 
     def __iter__(self) -> Iterator[T]:
         return iter(self.gen)
 
     def __bool__(self) -> bool:
-        return True
+        return False
 
     def __len__(self) -> int:
         raise NotImplementedError("Can't get the length of a _dumpable_iterator")
