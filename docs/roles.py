@@ -79,9 +79,17 @@ class Citation(Directive):
     }
 
     def load_citation_file(self) -> dict:
-        citation_file = self.options['citation_file']
-        with open(citation_file, 'r') as f:
-            return cast(dict, yaml.load(f, yaml.Loader))
+        """Load and parse the citation file specified in the directive options.
+    
+        Returns:
+            dict: The parsed citation data from the YAML file.
+        """
+        env = self.state.document.settings.env
+        citation_file_path = self.options['citation_file']
+        abs_path = env.relfn2path(citation_file_path)[1]
+    
+        with open(abs_path, 'r') as f:
+            return yaml.safe_load(f)
 
     def run(self) -> List[nodes.Node]:
         if self.options['format'] == 'apa':
