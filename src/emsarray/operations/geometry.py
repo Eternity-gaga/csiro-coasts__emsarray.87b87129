@@ -176,8 +176,7 @@ def write_shapefile(
             if target is not None:
                 prj = os.path.splitext(target)[0] + '.prj'
         if prj is not None:
-            with _maybe_open(prj, 'w') as prj_file:
-                prj_file.write(dataset.ems.data_crs.to_wkt())
+            pass
 
 
 def _to_multipolygon(dataset: xarray.Dataset) -> shapely.MultiPolygon:
