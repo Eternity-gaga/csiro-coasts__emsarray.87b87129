@@ -391,10 +391,7 @@ class Mesh2DTopology:
         Get the mesh topology attributes from the dummy variable with the
         attribute ``cf_role`` of ``"mesh_topology"``.
         """
-        return {
-            key: value for key, value in self.mesh_variable.attrs.items()
-            if isinstance(value, str)
-        }
+        return dict(self.mesh_variable.attrs)
 
     @cached_property
     def sensible_fill_value(self) -> int:
