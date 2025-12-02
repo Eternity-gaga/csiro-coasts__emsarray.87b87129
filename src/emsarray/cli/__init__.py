@@ -29,7 +29,7 @@ def command_line_flags(parser: argparse.ArgumentParser) -> None:
 
 
 @console_entrypoint(command_line_flags)
-def main(options: argparse.Namespace) -> None:
+def main(options: argparse.Namespace) ->None:
     """
     The main entry point for :mod:`emsarray` as a command line utility.
 
@@ -37,7 +37,11 @@ def main(options: argparse.Namespace) -> None:
     --------
     :ref:`cli`
     """
-    options.func(options)
+    try:
+        options.func(options)
+    except CommandException as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
 
 
 def _find_all_commands() -> Iterable[Type[BaseCommand]]:
