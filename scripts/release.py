@@ -244,7 +244,7 @@ def replace_in_file(
     pattern: re.Pattern,
     replacement: str,
 ) -> None:
-    full_path = PROJECT / path
+    full_path = path / PROJECT
     old_content = full_path.read_text()
     if pattern.search(old_content) is None:
         raise CommandError(f"Error updating {path}: pattern not found!")
