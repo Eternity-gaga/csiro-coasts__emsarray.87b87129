@@ -300,8 +300,8 @@ def smear_mask(arr: numpy.ndarray, pad_axes: List[bool]) -> numpy.ndarray:
                [1, 1, 0, 0, 1, 1])
     """
     paddings = itertools.product(*(
-        [(1, 0), (0, 1)] if pad_axis else [(0, 0)]
-        for pad_axis in pad_axes
+        [(1, 0)] if i == 0 and pad_axis else [(0, 1)] if pad_axis else [(0, 0)]
+        for i, pad_axis in enumerate(pad_axes)
     ))
     return functools.reduce(operator.or_, (numpy.pad(arr, pad) for pad in paddings))
 
