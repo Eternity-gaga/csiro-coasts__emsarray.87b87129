@@ -109,11 +109,6 @@ def triangulate_dataset(
         (polygon, index)
         for index, polygon in enumerate(polygons)
         if polygon is not None]
-    triangles_with_index = list(
-        (tuple(vertex_indices[vertex] for vertex in triangle_coords), dataset_index)
-        for polygon, dataset_index in polygons_with_index
-        for triangle_coords in _triangulate_polygon(polygon)
-    )
     triangles: List[Triangle] = [tri for tri, index in triangles_with_index]  # type: ignore
     indices = [index for tri, index in triangles_with_index]
 
