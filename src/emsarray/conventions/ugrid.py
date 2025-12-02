@@ -484,11 +484,6 @@ class Mesh2DTopology:
         This takes care of casting arrays to integers
         and fixing one-based indexing where appropriate.
         """
-        # Ensure the dimensions are in the correct order first
-        if primary_dimension not in data_array.dims:
-            raise ConventionViolationError(
-                f"Data array {data_array.name!r} did not contain "
-                f"primary dimension {primary_dimension!r}")
         if data_array.dims[0] != primary_dimension:
             data_array = data_array.transpose()
 
