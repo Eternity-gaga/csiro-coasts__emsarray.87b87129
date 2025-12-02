@@ -375,8 +375,6 @@ class Mesh2DTopology:
         the contructor, or found by looking for a variable with the attribute
         ``cf_role`` of ``"mesh_topology"``.
         """
-        if self.topology_key is not None:
-            return self.dataset.data_vars[self.topology_key]
         try:
             return next(
                 data_array for data_array in self.dataset.data_vars.values()
