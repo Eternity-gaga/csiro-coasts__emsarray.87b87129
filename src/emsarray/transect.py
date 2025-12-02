@@ -461,11 +461,6 @@ class Transect:
         depth = transect_dataset['depth']
 
         bathymetry_values = self.convention.ravel(bathymetry)
-        # The bathymetry data can be oriented differently to the depth coordinate.
-        # Correct for this if so.
-        if 'positive' in bathymetry.attrs:
-            if bathymetry.attrs['positive'] != depth.attrs['positive']:
-                bathymetry_values = -bathymetry_values
 
         positive_down = depth.attrs['positive'] == 'down'
         deepest_fn = numpy.nanmax if positive_down else numpy.nanmin
