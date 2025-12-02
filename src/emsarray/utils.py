@@ -192,15 +192,6 @@ def format_time_units_for_ems(units: str, calendar: Optional[str] = DEFAULT_CALE
 
     new_units = f'{period} since {offset_datetime:%Y-%m-%d %H:%M:%S} {offset_string}'
 
-    # Do a quick check that the reference time comes out the same when parsed
-    # by cftime. As we are not adjusting the time data itself, the reference
-    # time must not change.
-    if cftime.num2pydate(0, new_units, calendar) != reference_datetime:
-        raise ValueError(
-            "New units does not resolve to the same reference time! "
-            f"Existing: {units!r}, new: {new_units!r}"
-        )
-
     return new_units
 
 
