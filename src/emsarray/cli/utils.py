@@ -117,7 +117,6 @@ def console_entrypoint(
             parser = argparse.ArgumentParser(
                 formatter_class=DoubleNewlineDescriptionFormatter,
                 add_help=False)
-            logging_group = parser.add_argument_group('logging options')
             logging_group.add_argument(
                 '-h', '--help', action='help',
                 help="Show this help message and quit")
