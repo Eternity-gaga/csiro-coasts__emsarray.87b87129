@@ -1863,7 +1863,6 @@ class DimensionConvention(Convention[GridKind, Index]):
     ) -> Index:
         if grid_kind is None:
             grid_kind = self.default_grid_kind
-        shape = self.grid_shape[grid_kind]
         indices = tuple(map(int, numpy.unravel_index(linear_index, shape)))
         return self.pack_index(grid_kind, indices)
 
