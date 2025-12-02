@@ -280,8 +280,8 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
     @cached_property
     def face_centres(self) -> numpy.ndarray:
         centres = numpy.column_stack((
-            self.ravel(self.face.longitude).values,
             self.ravel(self.face.latitude).values,
+            self.ravel(self.face.longitude).values,
         ))
         return cast(numpy.ndarray, centres)
 
