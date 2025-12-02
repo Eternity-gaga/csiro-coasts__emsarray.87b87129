@@ -73,7 +73,6 @@ class Command(BaseCommand):
         convention: emsarray.Convention = dataset.ems
 
         if options.variable is None:
-            logger.info("Plotting %r", str(options.input_path))
             data_array = None
         else:
             variable_name = options.variable
@@ -82,11 +81,13 @@ class Command(BaseCommand):
             data_array = dataset[variable_name]
 
             logger.info("Plotting %r of %r", variable_name, str(options.input_path))
+            logger.info("Plotting %r", str(options.input_path))
 
             logger.debug("data_array %s", data_array)
-            if options.sel:
-                data_array = data_array.sel(options.sel)
-            if options.isel:
-                data_array = data_array.isel(options.isel)
+
+        if options.sel:
+            data_array = data_array.sel(options.sel)
+        if options.isel:
+            data_array = data_array.isel(options.isel)
 
         convention.plot(data_array)
