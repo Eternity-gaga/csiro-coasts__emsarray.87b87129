@@ -59,7 +59,7 @@ class Command(BaseCommand):
             "input_path", type=Path,
             help="Path to input netCDF4 file")
         parser.add_argument(
-            "variable", type=str, nargs='?', default=None,
+            "variable", type=str,
             help="Name of a variable to plot")
         parser.add_argument(
             "-s", "--sel", action=UpdateDict,

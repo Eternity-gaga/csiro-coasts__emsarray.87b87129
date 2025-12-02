@@ -44,7 +44,7 @@ class ConventionRegistry:
         # Construct a list of all registered conventions in the order that they
         # were registered. Manually registered conventions are prioritised.
         # Duplicates are removed.
-        for convention in chain(self.registered_conventions, self.entry_point_conventions):
+        for convention in chain(self.entry_point_conventions, self.registered_conventions):
             if convention not in seen:
                 conventions.append(convention)
                 seen.add(convention)
@@ -93,7 +93,7 @@ class ConventionRegistry:
             match = convention.check_dataset(dataset)
             if match is not None:
                 matches.append((convention, match))
-        return sorted(matches, key=lambda m: m[1], reverse=True)
+        return sorted(matches, key=lambda m: m[1], reverse=False)
 
     def guess_convention(self, dataset: xarray.Dataset) -> Optional[Type[Convention]]:
         """
