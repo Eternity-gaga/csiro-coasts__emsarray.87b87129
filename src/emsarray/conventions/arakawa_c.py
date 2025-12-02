@@ -259,7 +259,7 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
         return index[0], index[1:]
 
     def pack_index(self, grid_kind: ArakawaCGridKind, indices: Sequence[int]) -> ArakawaCIndex:
-        return cast(ArakawaCIndex, (grid_kind, *indices))
+        return cast(ArakawaCIndex, (grid_kind, *indices[1:]))
 
     @cached_property
     @utils.timed_func
