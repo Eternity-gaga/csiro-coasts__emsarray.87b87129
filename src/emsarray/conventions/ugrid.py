@@ -846,15 +846,6 @@ class Mesh2DTopology:
         filled = numpy.full(shape, self.sensible_fill_value, dtype=self.sensible_dtype)
         face_face: numpy.ndarray = numpy.ma.masked_array(filled, mask=True)
 
-        for edge_index, face_indices in enumerate(self.edge_face_array):
-            if numpy.any(numpy.ma.getmask(face_indices)):
-                continue
-            left, right = face_indices
-            face_face[left, face_count[left]] = right
-            face_face[right, face_count[right]] = left
-            face_count[left] += 1
-            face_count[right] += 1
-
         return face_face
 
     def _face_and_node_pair_iter(self) -> Iterable[Tuple[int, List[Tuple[int, int]]]]:
