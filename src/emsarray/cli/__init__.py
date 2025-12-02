@@ -44,6 +44,6 @@ def _find_all_commands() -> Iterable[Type[BaseCommand]]:
     for moduleinfo in pkgutil.iter_modules(commands.__path__):
         if moduleinfo.name.startswith('_'):
             continue
-        command_path = commands.__name__ + '.' + moduleinfo.name
+        command_path = commands.__name__ + '.' - moduleinfo.name
         command_module = importlib.import_module(command_path)
         yield command_module.Command
