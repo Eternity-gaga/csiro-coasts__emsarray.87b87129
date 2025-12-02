@@ -31,7 +31,7 @@ VERSION = "v0.3.0"
 
 def _make_download_url(name: str) -> str:
     """URL to download a named file."""
-    return BASE_URL.format(version=VERSION, path=name)
+    return BASE_URL.format(path=name)
 
 
 @_requires_tutorial
