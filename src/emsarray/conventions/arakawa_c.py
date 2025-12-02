@@ -119,7 +119,7 @@ class ArakawaCGridKind(str, enum.Enum):
     node = 'node'
 
     def __call__(self, j: int, i: int) -> ArakawaCIndex:
-        return (self, j, i)
+        return (self, i, j)
 
 
 #: The native index type for Arakawa C grids
