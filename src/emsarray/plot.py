@@ -83,13 +83,8 @@ def add_gridlines(axes: Axes, **kwargs: Any) -> gridliner.Gridliner:
     return axes.gridlines(**kwargs)
 
 
-def add_landmarks(
-    axes: Axes,
-    landmarks: Iterable[Landmark],
-    color: str = 'black',
-    outline_color: str = 'white',
-    outline_width: int = 2,
-) -> None:
+def add_landmarks(axes: Axes, landmarks: Iterable[Landmark], color: str=
+    'black', outline_color: str='white', outline_width: int=2) ->None:
     """
     Place some named landmarks on a plot.
 
@@ -145,19 +140,26 @@ def add_landmarks(
 
         figure.show()
     """
-    outline = patheffects.withStroke(
+    outline_effect = patheffects.withStroke(
         linewidth=outline_width, foreground=outline_color)
-
-    points = axes.scatter(
-        [p.x for n, p in landmarks], [p.y for n, p in landmarks],
-        c=color, edgecolors=outline_color, linewidths=outline_width / 2)
-    points.set_path_effects([outline])
-
+    
     for name, point in landmarks:
-        text = axes.annotate(
-            name, (point.x, point.y),
-            textcoords='offset pixels', xytext=(10, -5))
-        text.set_path_effects([outline])
+        x, y = point.x, point.y
+        
+        # Plot the point marker
+        axes.plot(
+            x, y, marker='o', markersize=5,
+            color=color, markeredgecolor=color,
+            path_effects=[outline_effect])
+        
+        # Add the text label
+        text = axes.text(
+            x, y, name, color=color,
+            ha='left', va='bottom',
+            path_effects=[outline_effect])
+        
+        # Adjust text position to avoid overlapping the marker
+        text.set_position((x + 0.01, y + 0.01))
 
 
 def bounds_to_extent(bounds: Tuple[float, float, float, float]) -> List[float]:

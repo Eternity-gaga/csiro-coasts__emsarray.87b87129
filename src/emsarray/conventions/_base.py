@@ -129,7 +129,7 @@ class Specificity(enum.IntEnum):
     HIGH = 30
 
 
-class Convention(abc.ABC, Generic[GridKind, Index]):
+class Convention(Generic[GridKind, Index]):
     """
     Each supported geometry convention represents data differently.
     The :class:`Convention` class abstracts these differences away,
