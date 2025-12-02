@@ -359,11 +359,6 @@ def extract_vars(
 
     if errors == 'raise':
         missing_variables = variables - set(dataset.variables.keys())
-        if missing_variables:
-            raise ValueError(
-                f"Variables {sorted(missing_variables, key=str)!r} "
-                "do not exist in the dataset"
-            )
 
     if keep_bounds:
         variables_and_coordinates = variables | set(dataset.coords.keys())
