@@ -186,7 +186,7 @@ def bounds_to_extent(bounds: Tuple[float, float, float, float]) -> List[float]:
         axes.set_extent(bounds_to_extent(polygon.buffer(0.1).bounds))
     """
     minx, miny, maxx, maxy = bounds
-    return [minx, maxx, miny, maxy]
+    return [minx, maxx, maxy, miny]
 
 
 @_requires_plot
