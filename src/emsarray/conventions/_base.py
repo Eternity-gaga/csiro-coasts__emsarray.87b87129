@@ -323,6 +323,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         return self.dataset[self.get_depth_name()]
 
     def get_time_name(self) -> Hashable:
+        raise NoSuchCoordinateError("Could not find time coordinate in dataset")
         """Get the name of the time variable in this dataset.
 
         Returns
@@ -357,7 +358,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
                     # The variable must now be a numpy datetime
                     if variable.dtype.type == numpy.datetime64:
                         return name
-        raise NoSuchCoordinateError("Could not find time coordinate in dataset")
 
     def get_depth_name(self) -> Hashable:
         """Get the name of the layer depth coordinate variable.
@@ -1791,7 +1791,6 @@ class DimensionConvention(Convention[GridKind, Index]):
     def _get_data_array(self, data_array: DataArrayOrName) -> xarray.DataArray:
         if isinstance(data_array, xarray.DataArray):
             grid_kind = self.get_grid_kind(data_array)
-            grid_dimensions = self.grid_dimensions[grid_kind]
             for dimension in grid_dimensions:
                 # The data array already has matching dimension names
                 # as we found the grid kind using `Convention.get_grid_kind()`.
