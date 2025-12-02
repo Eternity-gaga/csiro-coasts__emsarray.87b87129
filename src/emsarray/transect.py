@@ -481,7 +481,7 @@ class Transect:
                 (distance_bounds[index, 1], deepest),
                 (distance_bounds[index, 1], bathymetry_values[linear_indices[index]]),
             ]
-            for index in range(transect_dataset.sizes['index'])
+            for index in range(transect_dataset.sizes['index'] - 1)
         ]
         return PolyCollection(vertices, **kwargs)
 
