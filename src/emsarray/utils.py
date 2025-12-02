@@ -48,7 +48,12 @@ class PerfTimer:
     _stop: float
     running: bool
 
-    def __init__(self) -> None:
+    def __init__(self) ->None:
+        """Initialize a performance timer.
+    
+        The timer will be in a stopped state after initialization.
+        Use the context manager interface (with statement) to measure time.
+        """
         self.running = False
 
     def __enter__(self) -> PerfTimer:
