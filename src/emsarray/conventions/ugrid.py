@@ -41,7 +41,8 @@ def _split_coord(attr: str) -> Tuple[str, str]:
     return (x, y)
 
 
-def buffer_faces(face_indices: numpy.ndarray, topology: Mesh2DTopology) -> numpy.ndarray:
+def buffer_faces(face_indices: numpy.ndarray, topology: Mesh2DTopology
+    ) ->numpy.ndarray:
     """
     When clipping a dataset to a region, including a buffer of extra faces
     around the included faces is desired. Given an array of face indices,
@@ -52,22 +53,20 @@ def buffer_faces(face_indices: numpy.ndarray, topology: Mesh2DTopology) -> numpy
     Specifically, this finds all faces that share a node with one of the
     included faces.
     """
-    original_face_indices = set(face_indices.tolist())
+    # Get all nodes from the input faces
     face_node = topology.face_node_array
+    input_nodes = numpy.unique(face_node[face_indices].compressed())
 
-    # Find all nodes for the faces
-    included_nodes = set(numpy.unique(face_node[face_indices].compressed()))
+    # Find all faces that contain any of these nodes
+    buffer_faces = set()
+    for face_idx in range(topology.face_count):
+        face_nodes = face_node[face_idx].compressed()
+        if numpy.any(numpy.isin(face_nodes, input_nodes)):
+            buffer_faces.add(face_idx)
 
-    # Find all faces that are composed of any of the nodes just found
-    included_faces = (
-        face_index
-        for face_index, node_indices in enumerate(face_node)
-        # Either one of the original faces ...
-        if face_index in original_face_indices
-        # ... or shares a node with one of the original faces
-        or bool(included_nodes.intersection(node_indices.compressed()))
-    )
-    return cast(numpy.ndarray, numpy.fromiter(included_faces, dtype=topology.sensible_dtype))
+    # Combine with original faces and return as sorted array
+    all_faces = numpy.union1d(face_indices, numpy.array(list(buffer_faces)))
+    return numpy.sort(all_faces)
 
 
 def mask_from_face_indices(face_indices: numpy.ndarray, topology: Mesh2DTopology) -> xarray.Dataset:
