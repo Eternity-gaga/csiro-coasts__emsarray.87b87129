@@ -92,10 +92,6 @@ class Grass(DimensionConvention[GrassGridKind, GrassIndex]):
         keep_fences.values[fence_indexes] = True
         keep_fences = self.wind(keep_fences, grid_kind=GrassGridKind.fence)
 
-        # Blur the masks a bit if the clip region needs buffering
-        if buffer > 0:
-            keep_fields.values = blur_mask(keep_fields.values, size=buffer)
-
         # Make a dataset out of these masks
         return xarray.Dataset(
             data_vars={
