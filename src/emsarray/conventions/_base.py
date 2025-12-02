@@ -351,7 +351,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             # xarray will automatically decode all time variables
             # and move the 'units' attribute over to encoding to store this change.
             if 'units' in variable.encoding:
-                units = variable.encoding['units']
                 # A time variable must have units of the form '<units> since <epoc>'
                 if 'since' in units:
                     # The variable must now be a numpy datetime
@@ -462,7 +461,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         ),
         DeprecationWarning,
     )
-    def get_times(self) -> numpy.ndarray:
+    def get_times(self) ->numpy.ndarray:
         """Get all timesteps in this dataset.
 
         .. deprecated:: 0.5.0
@@ -476,7 +475,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             The datetimes will be whatever native format the dataset uses,
             likely :class:`numpy.datetime64`.
         """
-        return cast(numpy.ndarray, self.time_coordinate.values)
+        return self.time_coordinate.values
 
     @abc.abstractmethod
     def ravel_index(self, index: Index) -> int:
@@ -1005,10 +1004,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         --------
         :func:`.plot.animate_on_figure`
         """
-
-        if coordinate is None:
-            # Assume the user wants to plot along the time axis by default.
-            coordinate = self.get_time_name()
         if isinstance(coordinate, xarray.DataArray):
             utils.check_data_array_dimensions_match(
                 self.dataset, coordinate, dimensions=coordinate.dims)
@@ -1031,32 +1026,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             if not all(coordinate_dim in component.dims for component in vector):
                 raise ValueError("Vector dimensions do not match coordinate axis to animate along")
             kwargs['vector'] = vector
-
-        if title is not None:
-            kwargs['title'] = title
-        elif scalar is not None and vector is None:
-            # Make a title out of the scalar variable, but only if a title
-            # hasn't been supplied and we don't also have vectors to plot.
-            #
-            # We can't make a good name from vectors,
-            # as they are in two variables with names like
-            # 'u component of current' and 'v component of current'.
-            #
-            # Users can supply their own titles
-            # if this automatic behaviour is insufficient
-            title_bits = []
-            if 'long_name' in scalar.attrs:
-                title_bits.append(str(scalar.attrs['long_name']))
-            elif scalar.name:
-                title_bits.append(str(scalar.name))
-
-            if 'long_name' in coordinate.attrs:
-                title_bits.append(str(coordinate.attrs['long_name']) + ': {}')
-            elif coordinate.name:
-                title_bits.append(str(coordinate.name) + ': {}')
-            else:
-                title_bits.append('{}')
-            kwargs['title'] = '\n'.join(title_bits)
 
         return animate_on_figure(figure, self, coordinate=coordinate, **kwargs)
 
