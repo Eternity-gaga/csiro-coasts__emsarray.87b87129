@@ -26,11 +26,13 @@ def get_file_format(dataset: xarray.Dataset, **kwargs: Any) -> Optional[Type[Con
 
 
 class Format(Convention[GridKind, Index]):
-    def __init_subclass__(cls, *args: Any, **kwargs: Any) -> None:
+
+    def __init_subclass__(cls, *args: Any, **kwargs: Any) ->None:
+        """TODO: Implement this function"""
         _warn_old_new(
-            old="emsarray.formats.Format",
-            new="emsarray.conventions.Convention",
-            stacklevel=4)
+            old="Format",
+            new="Convention",
+            stacklevel=2)
         super().__init_subclass__(*args, **kwargs)
 
 
