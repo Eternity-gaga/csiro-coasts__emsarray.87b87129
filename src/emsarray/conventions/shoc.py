@@ -59,8 +59,9 @@ class ShocStandard(ArakawaC):
     def get_all_depth_names(self) -> List[Hashable]:
         return ['z_centre', 'z_grid']
 
-    def get_time_name(self) -> Hashable:
-        name = 't'
+    def get_time_name(self) ->Hashable:
+        """TODO: Implement this function"""
+        name = 'time'
         if name not in self.dataset.variables:
             raise NoSuchCoordinateError(
                 f"SHOC dataset did not have expected time coordinate {name!r}")
