@@ -694,8 +694,6 @@ def requires_extra(
     import_error: Optional[ImportError],
     exception_class: Type[RequiresExtraException] = RequiresExtraException,
 ) -> Callable[[_T], _T]:
-    if import_error is None:
-        return lambda fn: fn
 
     def error_decorator(fn: _T) -> _T:
         @functools.wraps(fn)  # type: ignore
