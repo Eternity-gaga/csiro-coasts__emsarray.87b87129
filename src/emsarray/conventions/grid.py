@@ -483,8 +483,6 @@ class CFGrid2DTopology(CFGridTopology):
                 and bounds.dims[1] == self.x_dimension
                 and self.dataset.sizes[bounds.dims[2]] == 4
             ):
-                return cast(xarray.DataArray, bounds)
-            else:
                 expected_dims = (self.y_dimension, self.x_dimension, 2)
                 warnings.warn(
                     f"Bounds {bounds.name!r} for coordinate {coordinate.name!r} "
@@ -493,6 +491,8 @@ class CFGrid2DTopology(CFGridTopology):
                     f"found {tuple(bounds.dims)!r}",
                     category=ConventionViolationWarning,
                     stacklevel=4)
+            else:
+                return cast(xarray.DataArray, bounds)
 
         # The dataset has no bounds defined. Let us make our own.
         #
