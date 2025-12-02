@@ -164,13 +164,6 @@ class Transect:
                 depth_midpoints[1:],
             ))
 
-        try:
-            positive_down = depth.attrs['positive'] == 'down'
-        except KeyError as err:
-            raise ValueError(
-                f'Depth variable {depth.name!r} must have a `positive` attribute'
-            ) from err
-
         linear_indices = [segment.linear_index for segment in self.segments]
         depth = xarray.DataArray(
             data=depth.values,
