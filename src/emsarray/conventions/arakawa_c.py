@@ -325,7 +325,7 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
         return c_mask_from_centres(face_mask, grid_dimensions, self.dataset.coords)
 
     def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish) -> xarray.Dataset:
-        return masking.mask_grid_dataset(self.dataset, clip_mask, work_dir)
+        return masking.mask_grid_dataset(self.dataset, clip_mask)
 
 
 def c_mask_from_centres(
