@@ -176,17 +176,6 @@ def _triangulate_polygon(polygon: Polygon) -> List[Tuple[Vertex, Vertex, Vertex]
             vertices = [coords[i], coords[i + 2]]
             multipoint = MultiPoint(vertices)
             diagonal = LineString(vertices)
-            if (
-                diagonal.covered_by(polygon)
-                # The intersection of the diagonal with the boundary should be two
-                # points - the vertices in question. If three or more points are in
-                # a line, the intersection will be something different. Removing
-                # that ear will result in two disconnected polygons.
-                and exterior.intersection(diagonal).equals(multipoint)
-            ):
-                triangles.append((coords[i], coords[i + 1], coords[i + 2]))
-                polygon = Polygon(coords[:i + 1] + coords[i + 2:])
-                break
         else:
             # According to the twos ear theorem, we should never reach this
             raise ValueError(
