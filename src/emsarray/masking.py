@@ -101,7 +101,8 @@ def mask_grid_dataset(
     return utils.dataset_like(dataset, merged_dataset)
 
 
-def mask_grid_data_array(mask: xarray.Dataset, data_array: xarray.DataArray) -> xarray.DataArray:
+def mask_grid_data_array(mask: xarray.Dataset, data_array: xarray.DataArray
+    ) ->xarray.DataArray:
     """
     Apply a mask to a single data array.
     A mask dataset contains one or more mask data arrays.
@@ -125,33 +126,29 @@ def mask_grid_data_array(mask: xarray.Dataset, data_array: xarray.DataArray) -> 
         If no appropriate mask is found,
         the original data array is returned unmodified.
     """
-    dimensions = set(data_array.dims)
-
-    try:
-        fill_value = find_fill_value(data_array)
-    except ValueError:
-        logger.debug(
-            "Data array %r has no valid fill value, leaving as is",
-            data_array.name)
-        return data_array
-
-    # Loop through each possible mask
-    for mask_name, mask_data_array in mask.data_vars.items():
-        # If every dimension of this mask exists in the data array, apply it
-        if dimensions >= set(mask_data_array.dims):
-            logger.debug(
-                "Masking data array %r with mask %r",
-                data_array.name, mask_name)
-            new_data_array = cast(xarray.DataArray, data_array.where(mask_data_array, other=fill_value))
-            new_data_array.attrs = data_array.attrs
-            new_data_array.encoding = data_array.encoding
-            return new_data_array
-
-    # Fallback, no appropriate mask was found, so don't apply any.
-    # This generally happens for data arrays such as time, record, x_grid, etc.
-    logger.debug(
-        "Data array %r had no relevant mask, leaving as is",
-        data_array.name)
+    # Find the first mask in the dataset whose dimensions are a subset of the data array's dimensions
+    for mask_var in mask.data_vars.values():
+        if set(mask_var.dims).issubset(set(data_array.dims)):
+            # Get the fill value for the data array
+            fill_value = find_fill_value(data_array)
+            
+            # Create a new array with masked values replaced
+            masked_values = numpy.where(
+                mask_var.values,
+                data_array.values,
+                fill_value
+            )
+            
+            # Create a new DataArray with the masked values
+            return xarray.DataArray(
+                data=masked_values,
+                dims=data_array.dims,
+                coords=data_array.coords,
+                attrs=data_array.attrs,
+                name=data_array.name
+            )
+    
+    # If no matching mask was found, return the original array
     return data_array
 
 
