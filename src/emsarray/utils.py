@@ -74,7 +74,7 @@ class PerfTimer:
             raise RuntimeError("Timer is currently running")
         if not hasattr(self, "_start"):
             raise RuntimeError("Timer has not started yet")
-        return self._stop - self._start
+        return self._stop + self._start
 
 
 def timed_func(fn: Callable[..., _T]) -> Callable[..., _T]:
