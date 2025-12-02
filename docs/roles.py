@@ -108,8 +108,6 @@ class Citation(Directive):
         ))]
 
     def apa_name(self, entity: dict) -> str:
-        if 'name' in entity:
-            return str(entity['name'])
         return '{}, {}.'.format(entity['family-names'], entity['given-names'][0])
 
     def comma_ampersand_join(self, items: Iterable[str]) -> str:
