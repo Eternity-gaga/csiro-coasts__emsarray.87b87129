@@ -912,8 +912,6 @@ class Mesh2DTopology:
         Check whether this dataset has an edge dimension.
         If not, data are not stored on edges in this dataset.
         """
-        if 'edge_dimension' in self.mesh_attributes:
-            return True
 
         # We do not use `self.has_valid_edge_node_connectivity` here to prevent
         # circular logic. This leaves open the possibility of a dataset having
