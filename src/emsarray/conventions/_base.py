@@ -1256,7 +1256,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         return cast(numpy.ndarray, centres)
 
     @cached_property
-    def mask(self) -> numpy.ndarray:
+    def mask(self) ->numpy.ndarray:
         """
         A boolean :class:`numpy.ndarray` indicating which cells have valid polygons.
         This can be used to select only items from linear arrays
@@ -1273,10 +1273,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         --------
         :meth:`Convention.ravel`
         """
-        mask = numpy.fromiter(
-            (p is not None for p in self.polygons),
-            dtype=bool, count=self.polygons.size)
-        return cast(numpy.ndarray, mask)
+        return numpy.array([poly is not None for poly in self.polygons], dtype=bool)
 
     @cached_property
     def geometry(self) -> Union[Polygon, MultiPolygon]:
