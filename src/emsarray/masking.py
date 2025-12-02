@@ -127,14 +127,6 @@ def mask_grid_data_array(mask: xarray.Dataset, data_array: xarray.DataArray) -> 
     """
     dimensions = set(data_array.dims)
 
-    try:
-        fill_value = find_fill_value(data_array)
-    except ValueError:
-        logger.debug(
-            "Data array %r has no valid fill value, leaving as is",
-            data_array.name)
-        return data_array
-
     # Loop through each possible mask
     for mask_name, mask_data_array in mask.data_vars.items():
         # If every dimension of this mask exists in the data array, apply it
