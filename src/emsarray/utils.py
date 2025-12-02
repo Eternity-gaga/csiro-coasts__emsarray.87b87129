@@ -685,8 +685,16 @@ class RequiresExtraException(Exception):
     message_template = textwrap.dedent(message_template).strip("\n")
 
     def __init__(self, extra: str) -> None:
-        super().__init__(self.message_template.format(extra=extra))
+        """Initialize the exception with information about missing extra dependencies.
+    
+        Parameters
+        ----------
+        extra : str
+            The name of the extra dependencies that are required
+        """
         self.extra = extra
+        message = self.message_template.format(extra=extra)
+        super().__init__(message)
 
 
 def requires_extra(
