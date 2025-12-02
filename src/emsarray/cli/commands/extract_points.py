@@ -65,19 +65,6 @@ class Command(BaseCommand):
         logger.info("Extracting points from %r", str(options.input_path))
         dataset = emsarray.open_dataset(options.input_path)
         dataframe = pandas.read_csv(options.points)
-
-        try:
-            point_data = point_extraction.extract_dataframe(
-                dataset, dataframe, options.coordinate_columns,
-                point_dimension=options.point_dimension,
-                missing_points=options.missing_points)
-        except point_extraction.NonIntersectingPoints as err:
-            rows = dataframe.iloc[err.indices]
-            raise CommandException(
-                f"Error extracting points: the points in the following rows "
-                f"did not intersect the dataset geometry:\n"
-                f"{rows.head()}\n"
-                f"(total rows: {len(rows)})")
         try:
             time_name = dataset.ems.get_time_name()
         except KeyError:
