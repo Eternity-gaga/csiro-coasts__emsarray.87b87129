@@ -16,7 +16,7 @@ from shapely.geometry.base import BaseGeometry
 logger = logging.getLogger(__name__)
 
 
-def command_line_flags(parser: argparse.ArgumentParser) -> None:
+def command_line_flags(parser: argparse.ArgumentParser) ->None:
     """
     Specify all command line arguments here. These can be datasets to
     work with, or names of variables, date ranges, polygons and other
@@ -25,18 +25,16 @@ def command_line_flags(parser: argparse.ArgumentParser) -> None:
     See https://docs.python.org/3/library/argparse.html
     """
     parser.add_argument(
-        "dataset", type=pathlib.Path,
-        help="Path to a dataset")
+        'dataset',
+        type=pathlib.Path,
+        help='Path to the dataset file to process',
+    )
+    geometry_argument(parser)
     parser.add_argument(
-        "geometry", type=geometry_argument,
-        help="The region in which to calculate mean sea surface temperature")
-    parser.add_argument(
-        "-t", "--temperature-variable",
-        type=str, default="temp", metavar="temp",
-        help=(
-            "The name of the temperature variable in the dataset. "
-            "Defaults to 'temp'"
-        ))
+        '--temperature-variable',
+        default='temp',
+        help='Name of the temperature variable in the dataset (default: temp)',
+    )
 
 
 @console_entrypoint(command_line_flags)
