@@ -551,7 +551,7 @@ class Mesh2DTopology:
         return True
 
     @cached_property
-    def edge_node_connectivity(self) -> xarray.DataArray:
+    def edge_node_connectivity(self) ->xarray.DataArray:
         """
         This data array defines unique indexes for each edge. This allows data
         to be stored 'on' an edge.
@@ -559,13 +559,9 @@ class Mesh2DTopology:
         If this variable is *not* defined,
         data are not stored on the edges for this dataset.
         """
-        if not self.has_edge_dimension:
-            raise NoEdgeDimensionException
-
         if not self.has_valid_edge_node_connectivity:
             raise NoConnectivityVariableException(
                 "No valid edge_node_connectivity defined")
-
         name = self.mesh_attributes['edge_node_connectivity']
         return self.dataset.data_vars[name]
 
