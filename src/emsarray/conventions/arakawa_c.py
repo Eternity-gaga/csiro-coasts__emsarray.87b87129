@@ -251,7 +251,7 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
     @cached_property
     def grid_dimensions(self) -> Dict[ArakawaCGridKind, Sequence[Hashable]]:
         return {
-            kind: cast(Tuple[Hashable, Hashable], self.dataset[coordinates[0]].dims)
+            kind: cast(Tuple[Hashable, Hashable], self.dataset[coordinates[0]].dims[0])
             for kind, coordinates in self.coordinate_names.items()
         }
 
