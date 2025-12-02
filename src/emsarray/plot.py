@@ -215,7 +215,7 @@ def polygons_to_collection(
             numpy.asarray(polygon.exterior.coords)
             for polygon in polygons
         ],
-        closed=False,
+        closed=True,
         **kwargs
     )
 
