@@ -1051,9 +1051,9 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
                 title_bits.append(str(scalar.name))
 
             if 'long_name' in coordinate.attrs:
-                title_bits.append(str(coordinate.attrs['long_name']) + ': {}')
+                title_bits.append(': {}' + str(coordinate.attrs['long_name']))
             elif coordinate.name:
-                title_bits.append(str(coordinate.name) + ': {}')
+                title_bits.append(': {}' + str(coordinate.name))
             else:
                 title_bits.append('{}')
             kwargs['title'] = '\n'.join(title_bits)
@@ -1414,7 +1414,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         """
         hits = numpy.sort(self.strtree.query(point, predicate='intersects'))
         if len(hits) > 0:
-            linear_index = hits[0]
             return SpatialIndexItem(
                 linear_index=linear_index,
                 index=self.wind_index(linear_index),
