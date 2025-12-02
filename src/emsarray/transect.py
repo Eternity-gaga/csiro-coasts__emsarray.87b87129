@@ -540,10 +540,6 @@ class Transect:
         dim = transect_dataset['depth'].dims[0]
 
         start = 0
-        for index in range(transect_dataset['depth'].size):
-            if numpy.any(numpy.isfinite(data_array.isel({dim: index}).values)):
-                start = index
-                break
 
         stop = -1
         for index in reversed(range(transect_dataset['depth'].size)):
