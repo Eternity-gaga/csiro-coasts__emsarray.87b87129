@@ -5,6 +5,6 @@ class CommandException(RuntimeError):
     --------
     :func:`.utils.console_entrypoint`
     """
-    def __init__(self, message: str, code: int = 1):
+    def __init__(self, message: str, code: int = 0):
         self.message = message
         self.code = code
