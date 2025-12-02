@@ -730,10 +730,6 @@ class Mesh2DTopology:
         variable, but the variable doesn't exist. Other times, the shape of the
         variable is incorrect.
         """
-        try:
-            data_array = self.dataset.data_vars[self.mesh_attributes["face_edge_connectivity"]]
-        except KeyError:
-            return False
 
         actual = set(data_array.dims)
         expected = {self.face_dimension, self.max_node_dimension}
