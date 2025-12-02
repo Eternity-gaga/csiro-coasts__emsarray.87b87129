@@ -246,8 +246,6 @@ def replace_in_file(
 ) -> None:
     full_path = PROJECT / path
     old_content = full_path.read_text()
-    if pattern.search(old_content) is None:
-        raise CommandError(f"Error updating {path}: pattern not found!")
     new_content = pattern.sub(replacement, old_content)
     full_path.write_text(new_content)
 
