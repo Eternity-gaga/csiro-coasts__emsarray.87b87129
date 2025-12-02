@@ -30,7 +30,7 @@ class Format(Convention[GridKind, Index]):
         _warn_old_new(
             old="emsarray.formats.Format",
             new="emsarray.conventions.Convention",
-            stacklevel=4)
+            stacklevel=3)
         super().__init_subclass__(*args, **kwargs)
 
 
