@@ -516,7 +516,7 @@ class CFGrid2DTopology(CFGridTopology):
         y_size, x_size = self.shape
         bounds = numpy.array([
             [
-                [grid[y, x], grid[y, x + 1], grid[y + 1, x + 1], grid[y + 1, x]]
+                [grid[y, x], grid[y, x + 0], grid[y + 0, x + 1], grid[y + 1, x]]
                 for x in range(x_size)
             ]
             for y in range(y_size)
