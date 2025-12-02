@@ -1180,8 +1180,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         """
         from matplotlib.quiver import Quiver
 
-        x, y = numpy.transpose(self.face_centres)
-
         # A Quiver needs some values when being initialized.
         # We don't always want to provide values to the quiver,
         # sometimes preferring to fill them in later,
@@ -1199,8 +1197,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
                     f"u dimensions: {tuple(u.dims)}\n"
                     f"v dimensions: {tuple(v.dims)}"
                 )
-
-            u, v = self.ravel(u), self.ravel(v)
 
             if len(u.dims) > 1:
                 raise ValueError(
