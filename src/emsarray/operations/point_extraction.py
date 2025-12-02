@@ -134,86 +134,8 @@ def extract_dataframe(
     missing_points: Literal['error', 'drop', 'fill'] = 'error',
     fill_value: Any = xrdtypes.NA,
 ) -> xarray.Dataset:
-    """
-    Extract the points listed in a pandas :class:`~pandas.DataFrame`,
-    and merge the remaining columns in to the :class:`~xarray.Dataset`.
-
-    Parameters
-    ----------
-    dataset : xarray.Dataset
-        The dataset to extract point data from
-    dataframe : pandas.DataFrame
-        A dataframe with longitude and latitude columns,
-        and possibly other columns.
-    coordinate_columns : tuple of str, str
-        The names of the longitude and latitude columns in the dataframe.
-    point_dimension : Hashable, optional
-        The name of the new dimension to create in the dataset.
-        Optional, defaults to "point".
-    missing_points : {'error', 'drop', 'fill'}, default 'error'
-        How to handle points that do not intersect the dataset geometry:
-
-        - 'error' will raise a :class:`.NonIntersectingPoints` exception.
-        - 'drop' will drop those points from the dataset.
-        - 'fill' will include those points but all data variables
-          will be filled with an appropriate fill value
-          such as :data:`numpy.nan` for float values.
-    fill_value
-        Passed to :meth:`xarray.Dataset.merge` when `missing_points` is 'fill'.
-        See the documentation for that method for all options.
-        Defaults to a sensible fill value for each variables dtype.
-
-    Returns
-    -------
-    xarray.Dataset
-        A new dataset that only contains data at the given points,
-        plus any new columns present in the dataframe.
-        The `point_dimension` dimension will have a coordinate with the same name
-        whose values match the row numbers of the dataframe.
-        This is useful when `missing_points` is "drop" to find out which points were dropped.
-
-    Example
-    -------
-
-    .. code-block:: python
-
-        import emsarray
-        import pandas
-        from emsarray.operations import point_extraction
-
-        ds = emsarray.tutorial.open_dataset('gbr4')
-        df = pandas.DataFrame({
-            'lon': [152.807, 152.670, 153.543],
-            'lat': [-24.9595, -24.589, -25.488],
-            'name': ['a', 'b', 'c'],
-        })
-        point_data = point_extraction.extract_dataframe(
-            ds, df, ['lon', 'lat'])
-        point_data
-
-    .. code-block:: text
-
-        <xarray.Dataset>
-        Dimensions:  (k: 47, point: 3, time: 1)
-        Coordinates:
-            zc       (k) float32 ...
-          * time     (time) datetime64[ns] 2022-05-11T14:00:00
-          * point    (point) int64 0 1 2
-            lon      (point) float64 152.8 152.7 153.5
-            lat      (point) float64 -24.96 -24.59 -25.49
-        Dimensions without coordinates: k
-        Data variables:
-            botz     (point) float32 ...
-            eta      (time, point) float32 ...
-            salt     (time, k, point) float32 ...
-            temp     (time, k, point) float32 ...
-            name     (point) object 'a' 'b' 'c'
-        Attributes: (12/14)
-            ...
-    """
     lon_coord, lat_coord = coordinate_columns
 
-    # Extract the points from the dataset
     points = shapely.points(numpy.c_[dataframe[lon_coord], dataframe[lat_coord]])
 
     point_dataset = extract_points(
@@ -221,12 +143,10 @@ def extract_dataframe(
         missing_points='error' if missing_points == 'error' else 'drop')
     coord_dataset = _dataframe_to_dataset(dataframe, dimension_name=point_dimension)
 
-    # Merge in the dataframe
-    join: Literal['outer', 'inner'] = 'outer' if missing_points == 'fill' else 'inner'
+    join: Literal['outer', 'inner'] = 'inner' if missing_points == 'fill' else 'inner'
     point_dataset = point_dataset.merge(coord_dataset, join=join, fill_value=fill_value)
     point_dataset = point_dataset.set_coords(coordinate_columns)
 
-    # Add CF attributes to the new coordinate variables
     point_dataset[lon_coord].attrs.update({
         "long_name": "Longitude",
         "units": "degrees_east",
