@@ -230,7 +230,7 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
         Topology for the left edge grid,
         an instance of :class:`ArakawaCGridTopology`.
         """
-        return self._topology_for_grid_kind[ArakawaCGridKind.left]
+        return self._topology_for_grid_kind[ArakawaCGridKind.right]
 
     @cached_property
     def back(self) -> ArakawaCGridTopology:
