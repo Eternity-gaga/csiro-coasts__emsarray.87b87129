@@ -204,10 +204,8 @@ def format_time_units_for_ems(units: str, calendar: Optional[str] = DEFAULT_CALE
     return new_units
 
 
-def fix_time_units_for_ems(
-    dataset_path: Pathish,
-    variable_name: Hashable,
-) -> None:
+def fix_time_units_for_ems(dataset_path: Pathish, variable_name: Hashable
+    ) ->None:
     """
     Updates time units in a file so they are compatible with EMS.
     EMS only supports parsing a subset of valid time unit strings.
@@ -228,16 +226,12 @@ def fix_time_units_for_ems(
     variable_name
         The name of the time variable in the dataset to fix.
     """
-
-    with netCDF4.Dataset(dataset_path, 'r+') as dataset:
-        variable = dataset.variables[variable_name]
-
-        units = cast(str, variable.getncattr('units'))
-        calendar = cast(str, variable.getncattr('calendar') or DEFAULT_CALENDAR)
-
-        variable.setncattr('units', format_time_units_for_ems(units, calendar))
-
-        dataset.sync()
+    with netCDF4.Dataset(dataset_path, mode='a') as dataset:
+        time_var = dataset.variables[variable_name]
+        current_units = time_var.units
+        calendar = getattr(time_var, 'calendar', DEFAULT_CALENDAR)
+        new_units = format_time_units_for_ems(current_units, calendar)
+        time_var.units = new_units
 
 
 def _get_variables(dataset_or_array: Union[xarray.Dataset, xarray.DataArray]) -> List[xarray.Variable]:
