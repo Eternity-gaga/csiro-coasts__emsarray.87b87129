@@ -344,18 +344,12 @@ def blur_mask(arr: numpy.ndarray, size: int = 1) -> numpy.ndarray:
                [0, 0, 1, 1, 1],
                [0, 0, 1, 1, 1]]
     """
-    # Pad the mask with a `size` sized buffer.
-    # This allows simple slicing to pull out a rectangular region around an
-    # index, without worrying about the edges of the array.
     padded = numpy.pad(arr, size, constant_values=False)
 
-    # For each cell in the original mask shape,
-    # the blurred mask is true if the original mask was true,
-    # or any cells in a `size` sized slice around the original cell.
     arr_iter = numpy.nditer(arr, ['multi_index'])
     indices = (arr_iter.multi_index for _ in arr_iter)
     values = (
-        arr[index] or numpy.any(padded[tuple(slice(i, i + size * 2 + 1) for i in index)])
+        arr[index] or numpy.any(padded[tuple(slice(i, i + size + 1) for i in index)])
         for index in indices
     )
 
