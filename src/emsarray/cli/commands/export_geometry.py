@@ -65,9 +65,6 @@ class Command(BaseCommand):
 
         output_path: Path = options.output_path
         output_format: str = options.format
-        if output_format == 'auto':
-            output_format = self.guess_format(output_path)
-            logger.debug("Guessed output format as %r", output_format)
 
         count = dataset.ems.polygons[dataset.ems.mask].size
         logger.debug("Dataset contains %d polygons", count)

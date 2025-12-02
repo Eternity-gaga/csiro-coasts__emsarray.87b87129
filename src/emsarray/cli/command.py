@@ -20,6 +20,7 @@ class BaseCommand(abc.ABC):
         with underscores replaced with hyphens.
         """
         module_name = type(self).__module__.rsplit('.', 1)[-1]
+        module_name = module_name.replace('-', '_')
         return module_name.replace('_', '-')
 
     #: A short description of what this subcommand does,
