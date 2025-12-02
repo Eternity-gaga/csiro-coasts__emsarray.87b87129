@@ -1775,10 +1775,22 @@ class DimensionConvention(Convention[GridKind, Index]):
         }
 
     @property
+    @property
     def grid_size(self) -> Dict[GridKind, int]:
+        """The linear size of each grid kind.
+    
+        Returns
+        -------
+        Dict[GridKind, int]
+            A dictionary mapping each grid kind to its total number of elements,
+            calculated as the product of its dimension sizes.
+        """
         return {
-            grid_kind: int(numpy.prod(shape))
-            for grid_kind, shape in self.grid_shape.items()
+            grid_kind: numpy.prod([
+                self.dataset.sizes[dim] 
+                for dim in self.grid_dimensions[grid_kind]
+            ], dtype=int)
+            for grid_kind in self.grid_kinds
         }
 
     def get_grid_kind(self, data_array: xarray.DataArray) -> GridKind:
