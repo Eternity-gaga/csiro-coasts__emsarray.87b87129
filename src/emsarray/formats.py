@@ -35,9 +35,7 @@ class Format(Convention[GridKind, Index]):
 
 
 def __getattr__(name: str) -> Any:
-    # This takes the place of `from emsarray.conventions import *`,
-    # and will warn on any `from emsarray.formats import x, y, z` uses.
-    if not name.startswith('__'):
+    if not name.startswith('_'):
         _warn_old_new(
             old=f'emsarray.formats.{name}',
             new=f'emsarray.conventions.{name}',
