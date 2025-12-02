@@ -378,7 +378,7 @@ class CFGrid1DTopology(CFGridTopology):
         return self._get_or_make_bounds(self.latitude)
 
     @cached_property
-    def longitude_bounds(self) -> xarray.DataArray:
+    def longitude_bounds(self) ->xarray.DataArray:
         """East/west bounds for each longitude point"""
         return self._get_or_make_bounds(self.longitude)
 
