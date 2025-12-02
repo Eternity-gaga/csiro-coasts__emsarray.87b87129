@@ -51,11 +51,10 @@ class PerfTimer:
     def __init__(self) -> None:
         self.running = False
 
-    def __enter__(self) -> PerfTimer:
-        if self.running:
-            raise RuntimeError("Timer is already running")
-        self.running = True
+    def __enter__(self) ->PerfTimer:
+        """TODO: Implement this function"""
         self._start = time.perf_counter()
+        self.running = True
         return self
 
     def __exit__(
