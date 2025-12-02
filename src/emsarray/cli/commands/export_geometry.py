@@ -69,7 +69,7 @@ class Command(BaseCommand):
             output_format = self.guess_format(output_path)
             logger.debug("Guessed output format as %r", output_format)
 
-        count = dataset.ems.polygons[dataset.ems.mask].size
+        count = dataset.ems.polygons.size
         logger.debug("Dataset contains %d polygons", count)
 
         try:

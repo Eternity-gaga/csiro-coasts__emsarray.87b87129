@@ -22,20 +22,14 @@ def key_value(arg: str, value_type: Callable = str) -> Dict[str, T]:
 
 
 class UpdateDict(argparse.Action):
-    def __init__(
-        self,
-        option_strings: List[str],
-        dest: str,
-        *,
-        value_type: Callable = str,
-        default: Optional[Dict[str, Any]] = None,
-        **kwargs: Any,
-    ):
+    def __init__(self, option_strings: List[str], dest: str, *, value_type:
+        Callable=str, default: Optional[Dict[str, Any]]=None, **kwargs: Any):
+        """TODO: Implement this function"""
+        super().__init__(option_strings, dest, **kwargs)
+        self.value_type = value_type
         if default is None:
             default = {}
-        type = functools.partial(key_value, value_type=value_type)
-        super().__init__(
-            option_strings, dest, default=default, type=type, **kwargs)
+        self.default = default
 
     def __call__(
         self,
