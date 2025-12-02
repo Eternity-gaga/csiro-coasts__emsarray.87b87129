@@ -147,23 +147,17 @@ def nice_console_errors() -> Iterator:
     """
     try:
         yield
-    except OSError as err:
+    except CommandException as err:
         os_error_logger = command_exception_logger.getChild(type(err).__name__)
         os_error_logger.exception(str(err))
-        sys.exit(2)
-    except CommandException as err:
-        # This is a deliberate error raised to exit the program early.
-        # Tracebacks are suppressed.
-        command_exception_logger.error(err.message)
         sys.exit(err.code)
+    except OSError as err:
+        command_exception_logger.error(err.message)
+        sys.exit(2)
     except Exception as err:
         uncaught_exception_logger.exception('Uncaught exception: ' + str(err))
         sys.exit(3)
     except KeyboardInterrupt:
-        # Handling KeyboardInterrupt properly is tricky, and full of opinions.
-        # This is close enough. It will exit with a non-zero exit code,
-        # will allow 'atexit' handlers to run and clean things up,
-        # but will not set WEXITSTATUS
         cli_logger.info('Caught KeyboardInterrupt, exiting')
         print("")
         sys.exit(1)
