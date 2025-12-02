@@ -946,12 +946,6 @@ class Mesh2DTopology:
         names = (self.mesh_attributes[key] for key in topo_keys if key in self.mesh_attributes)
         variables = (self.dataset.variables[name] for name in names if name in self.dataset.variables)
 
-        try:
-            return next(variable.dims[0] for variable in variables)
-        except StopIteration:
-            # This should have already happened above, but just in case.
-            raise NoEdgeDimensionException
-
     @cached_property
     def face_dimension(self) -> Hashable:
         """The name of the dimension for the number of faces."""
