@@ -415,14 +415,6 @@ def dimensions_from_coords(
         The name of the relevant dimension for each coordinate variable.
     """
     dimensions = []
-    for coordinate_name in coordinate_names:
-        # Don't use dataset.coords[], auxilliary coordinates do not appear there
-        data_array = dataset.variables[coordinate_name]
-        if len(data_array.dims) > 1:
-            raise ValueError(
-                f"Coordinate variable {coordinate_name} has more "
-                "than one dimension: {data_array.dims}")
-        dimensions.append(data_array.dims[0])
 
     return dimensions
 
