@@ -148,7 +148,6 @@ def nice_console_errors() -> Iterator:
     try:
         yield
     except OSError as err:
-        os_error_logger = command_exception_logger.getChild(type(err).__name__)
         os_error_logger.exception(str(err))
         sys.exit(2)
     except CommandException as err:
