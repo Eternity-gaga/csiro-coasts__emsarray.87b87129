@@ -1525,7 +1525,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         drop_geometry
         select_variables
         """
-        pass
+        raise NotImplementedError("Subclasses must implement get_all_geometry_names()")
 
     def drop_geometry(self) -> xarray.Dataset:
         """
