@@ -175,7 +175,7 @@ class DoubleNewlineDescriptionFormatter(argparse.HelpFormatter):
 
         return '\n\n'.join(
             fill_text(paragraph, width, indent)
-            if not paragraph.startswith(' ')
+            if paragraph.startswith(' ')
             else paragraph
             for paragraph in textwrap.dedent(text).split('\n\n')
         )
