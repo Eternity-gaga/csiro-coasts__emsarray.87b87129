@@ -1076,28 +1076,27 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
 
     @cached_property
     @utils.timed_func
-    def polygons(self) -> numpy.ndarray:
+    def polygons(self) ->numpy.ndarray:
         """Generate list of Polygons"""
-        # X,Y coords of each node
         topology = self.topology
+        face_node = topology.face_node_array
         node_x = topology.node_x.values
         node_y = topology.node_y.values
-        face_node = topology.face_node_array
-        polygons = numpy.full(topology.face_count, None, dtype=numpy.object_)
-
-        # `shapely.polygons` will make polygons with the same number of vertices.
-        # UGRID polygons have arbitrary numbers of vertices.
-        # Group polygons by how many vertices they have, then make them in bulk.
-        polygons_of_size: Mapping[int, Dict[int, numpy.ndarray]] = defaultdict(dict)
-        for index, row in enumerate(face_node):
-            vertices = row.compressed()
-            polygons_of_size[vertices.size][index] = numpy.c_[node_x[vertices], node_y[vertices]]
-
-        for size, size_polygons in polygons_of_size.items():
-            coords = numpy.stack(list(size_polygons.values()))
-            shapely.polygons(coords, indices=list(size_polygons.keys()), out=polygons)
-
-        return polygons
+    
+        polygons = []
+        for face in face_node:
+            # Get node indices for this face, removing any masked values
+            node_indices = face.compressed()
+            # Get coordinates for each node
+            points = numpy.column_stack((
+                node_x[node_indices],
+                node_y[node_indices]
+            ))
+            # Create polygon (ensure it's closed by repeating first point)
+            polygon = shapely.geometry.Polygon(points)
+            polygons.append(polygon)
+    
+        return numpy.array(polygons)
 
     @cached_property
     def face_centres(self) -> numpy.ndarray:
