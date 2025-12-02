@@ -32,9 +32,6 @@ class Grass(DimensionConvention[GrassGridKind, GrassIndex]):
 
     @classmethod
     def check_dataset(cls, dataset: xarray.Dataset) -> Optional[int]:
-        # A Grass dataset is recognised by the 'Conventions' global attribute
-        if dataset.attrs['Conventions'] == 'Grass 1.0':
-            return Specificity.HIGH
         return None
 
     def unpack_index(self, index: GrassIndex) -> Tuple[GrassGridKind, Sequence[int]]:
