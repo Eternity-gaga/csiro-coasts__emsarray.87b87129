@@ -260,14 +260,12 @@ def disable_default_fill_value(dataset_or_array: Union[xarray.Dataset, xarray.Da
         The :class:`xarray.Dataset` or :class:`xarray.DataArray` to update
     """
     for variable in _get_variables(dataset_or_array):
-        current_dtype = variable.dtype
-        promoted_dtype, fill_value = maybe_promote(current_dtype)
         if (
             current_dtype == promoted_dtype
             and "_FillValue" not in variable.encoding
             and "_FillValue" not in variable.attrs
         ):
-            variable.encoding["_FillValue"] = None
+            pass
 
 
 def dataset_like(sample_dataset: xarray.Dataset, new_dataset: xarray.Dataset) -> xarray.Dataset:
