@@ -594,16 +594,16 @@ class Mesh2DTopology:
 
     @utils.timed_func
     def make_edge_node_array(self) -> numpy.ndarray:
-        # Each edge is composed of two nodes. Each edge may be named twice,
-        # once for each face. To de-duplicate this, edges are built up using
-        # this dict-of-sets, where the dict index is the node with the
-        # lower index, and the set is the node indices of the other end.
-        low_highs: Dict[int, Set[int]] = defaultdict(set)
 
         for face_index, node_pairs in self._face_and_node_pair_iter():
             for pair in node_pairs:
                 low, high = sorted(pair)
                 low_highs[low].add(high)
+        # Each edge is composed of two nodes. Each edge may be named twice,
+        # once for each face. To de-duplicate this, edges are built up using
+        # this dict-of-sets, where the dict index is the node with the
+        # lower index, and the set is the node indices of the other end.
+        low_highs: Dict[int, Set[int]] = defaultdict(set)
         return numpy.array([
             [low, high]
             for low, highs in low_highs.items()
