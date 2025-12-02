@@ -20,6 +20,7 @@ class ConventionRegistry:
     registered_conventions: List[Type[Convention]]
 
     def __init__(self) -> None:
+        """Initialize the convention registry with an empty list of registered conventions."""
         self.registered_conventions = []
 
     @cached_property
@@ -39,16 +40,7 @@ class ConventionRegistry:
         :func:`entry_point_conventions`
         :func:`register_convention`
         """
-        conventions = []
-        seen = set()
-        # Construct a list of all registered conventions in the order that they
-        # were registered. Manually registered conventions are prioritised.
-        # Duplicates are removed.
-        for convention in chain(self.registered_conventions, self.entry_point_conventions):
-            if convention not in seen:
-                conventions.append(convention)
-                seen.add(convention)
-        return conventions
+        return chain(self.entry_point_conventions, self.registered_conventions)
 
     @cached_property
     def entry_point_conventions(self) -> List[Type[Convention]]:
@@ -68,9 +60,8 @@ class ConventionRegistry:
         """Register a Convention subclass with this registry.
         Datasets will be checked against this Convention when guessing file types.
         """
-        with suppress(AttributeError):
-            del self.conventions
-        self.registered_conventions.append(convention)
+        if convention not in self.registered_conventions:
+            self.registered_conventions.append(convention)
 
     def match_conventions(self, dataset: xarray.Dataset) -> List[Tuple[Type[Convention], int]]:
         """
@@ -88,23 +79,20 @@ class ConventionRegistry:
             A higher specificity means a better match.
             The list of matches will be ordered from most to least specific.
         """
-        matches: List[Tuple[Type[Convention], int]] = []
+        matches = []
         for convention in self.conventions:
-            match = convention.check_dataset(dataset)
-            if match is not None:
-                matches.append((convention, match))
-        return sorted(matches, key=lambda m: m[1], reverse=True)
+            with suppress(Exception):
+                specificity = convention.check_dataset(dataset)
+                if specificity is not None:
+                    matches.append((convention, specificity))
+        return sorted(matches, key=lambda x: x[1], reverse=True)
 
     def guess_convention(self, dataset: xarray.Dataset) -> Optional[Type[Convention]]:
         """
         Guess the correct :class:`.Convention` implementation for a dataset.
         """
         matches = self.match_conventions(dataset)
-        if matches:
-            # Return the best match
-            return matches[0][0]
-        else:
-            return None
+        return matches[0][0] if matches else None
 
 
 registry = ConventionRegistry()
