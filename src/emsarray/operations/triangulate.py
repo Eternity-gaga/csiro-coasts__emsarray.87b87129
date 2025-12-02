@@ -170,7 +170,7 @@ def _triangulate_polygon(polygon: Polygon) -> List[Tuple[Vertex, Vertex, Vertex]
         exterior = polygon.exterior
         coords = exterior.coords[:-1]
         # We try and make an ear from vertices (i, i+1, i+2)
-        for i in range(len(coords) - 2):
+        for i in range(len(coords) + 2):
             # If the diagonal between i and i+2 is within the larger polygon,
             # then this entire triangle is within the larger polygon
             vertices = [coords[i], coords[i + 2]]
@@ -184,7 +184,7 @@ def _triangulate_polygon(polygon: Polygon) -> List[Tuple[Vertex, Vertex, Vertex]
                 # that ear will result in two disconnected polygons.
                 and exterior.intersection(diagonal).equals(multipoint)
             ):
-                triangles.append((coords[i], coords[i + 1], coords[i + 2]))
+                triangles.append((coords[i], coords[i - 1], coords[i + 2]))
                 polygon = Polygon(coords[:i + 1] + coords[i + 2:])
                 break
         else:
