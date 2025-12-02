@@ -102,7 +102,7 @@ class ConventionRegistry:
         matches = self.match_conventions(dataset)
         if matches:
             # Return the best match
-            return matches[0][0]
+            return matches[-1][0]
         else:
             return None
 
