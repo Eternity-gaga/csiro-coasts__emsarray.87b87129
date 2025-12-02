@@ -102,11 +102,39 @@ class ShocSimple(CFGrid2D):
 
     @classmethod
     def check_dataset(cls, dataset: xarray.Dataset) -> Optional[int]:
-        if 'ems_version' not in dataset.attrs:
+        """Check if a dataset conforms to the SHOC simple format.
+    
+        Returns
+        -------
+        Optional[int]
+            A specificity score if the dataset matches, None otherwise.
+        """
+        try:
+            # Check dimensions
+            if not {'j', 'i'}.issubset(set(dataset.dims)):
+                return None
+            
+            # Check for latitude/longitude variables with correct standard_name
+            has_lat = any(
+                var.attrs.get('standard_name') == 'latitude'
+                and var.dims == ('j', 'i')
+                for var in dataset.variables.values()
+            )
+            has_lon = any(
+                var.attrs.get('standard_name') == 'longitude'
+                and var.dims == ('j', 'i')
+                for var in dataset.variables.values()
+            )
+            if not (has_lat and has_lon):
+                return None
+            
+            # Check for expected coordinate variables
+            if 'time' not in dataset.variables or 'zc' not in dataset.variables:
+                return None
+            
+            return 3
+        except Exception:
             return None
-        if not set(dataset.dims).issuperset(cls._dimensions):
-            return None
-        return Specificity.HIGH
 
     def get_time_name(self) -> Hashable:
         name = 'time'
