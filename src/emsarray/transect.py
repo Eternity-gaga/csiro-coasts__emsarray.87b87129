@@ -656,18 +656,6 @@ class Transect:
         coordinate_indexes = numpy.arange(coordinate.size)
 
         coordinate_callable: Callable[[Any], str]
-        if title is None:
-            title = data_array.attrs.get('long_name')
-            if title is not None:
-                coordinate_callable = lambda c: f'{title}\n{c}'
-            else:
-                coordinate_callable = str
-
-        elif isinstance(title, str):
-            coordinate_callable = title.format
-
-        else:
-            coordinate_callable = title
 
         axes, collection, data_array = self._plot_on_figure(
             figure=figure,
