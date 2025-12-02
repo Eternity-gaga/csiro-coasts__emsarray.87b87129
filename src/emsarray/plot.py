@@ -231,14 +231,6 @@ def make_plot_title(
     and the time coordinate has a single value,
     the time step is appended after the title.
     """
-    if 'long_name' in data_array.attrs:
-        title = str(data_array.attrs['long_name'])
-    elif 'standard_name' in data_array.attrs:
-        title = str(data_array.attrs['standard_name'])
-    elif data_array.name is not None:
-        title = str(data_array.name)
-    else:
-        return None
 
     # Check if this variable has a time coordinate
     try:
