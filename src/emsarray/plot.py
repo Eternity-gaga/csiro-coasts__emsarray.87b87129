@@ -490,24 +490,28 @@ def animate_on_figure(
     else:
         coordinate_callable = title
 
-    def animate(index: int) -> Iterable[Artist]:
-        changes: List[Artist] = []
-        coordinate_value = coordinate.values[index]
-        axes.title.set_text(coordinate_callable(coordinate_value))
-        changes.append(axes.title)
-        if gridlines:
-            changes.extend(gridliner.xline_artists)
-            changes.extend(gridliner.yline_artists)
-
-        if collection is not None:
-            collection.set_array(scalar_values[index])
-            changes.append(collection)
-
-        if quiver is not None:
-            quiver.set_UVC(vector_u_values[index], vector_v_values[index])
-            changes.append(quiver)
-
-        return changes
+    def animate(index: int) ->Iterable[Artist]:
+        """Update the plot for the current animation frame"""
+        coordinate_value = coordinate[index].values
+        artists: List[Artist] = []
+    
+        if collection is not None and scalar is not None:
+            scalar_slice = scalar.isel({coordinate.dims[0]: index})
+            collection.set_array(convention.ravel(scalar_slice).values[convention.mask])
+            artists.append(collection)
+    
+        if quiver is not None and vector is not None:
+            u_slice = vector[0].isel({coordinate.dims[0]: index})
+            v_slice = vector[1].isel({coordinate.dims[0]: index})
+            quiver.set_UVC(
+                convention.ravel(u_slice).values[convention.mask],
+                convention.ravel(v_slice).values[convention.mask])
+            artists.append(quiver)
+    
+        axes.set_title(coordinate_callable(coordinate_value))
+        artists.append(axes.title)
+    
+        return artists
 
     # Draw the figure to force everything to compute its size,
     # for vectors to be initializes, etc.
