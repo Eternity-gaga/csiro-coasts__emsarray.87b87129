@@ -94,12 +94,15 @@ class SpatialIndexItem(Generic[Index]):
     polygon: Polygon
 
     def __repr__(self) -> str:
-        items = {
-            'index': f'{self.index}/{self.linear_index}',
-            'polygon': self.polygon.wkt,
-        }
-        item_str = ' '.join(f'{key}: {value}' for key, value in items.items())
-        return f'<{type(self).__name__} {item_str}>'
+        """Returns a string representation of the SpatialIndexItem showing its
+        linear index, native index, and polygon.
+    
+        Returns
+        -------
+        str
+            A string representation of the SpatialIndexItem
+        """
+        return f"SpatialIndexItem(linear_index={self.linear_index}, index={self.index}, polygon={self.polygon})"
 
     def __lt__(self, other: Any) -> bool:
         if not isinstance(other, SpatialIndexItem):
