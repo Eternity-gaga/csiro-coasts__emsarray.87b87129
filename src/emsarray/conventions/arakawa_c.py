@@ -312,7 +312,6 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
         # A cell is included if it intersects the clip polygon
         intersecting_indices = self.strtree.query(clip_geometry, predicate='intersects')
         face_mask = numpy.full(self.face.shape, fill_value=False)
-        face_mask.ravel()[intersecting_indices] = True
 
         # Expand the mask by one cell around the clipped region, as a buffer
         if buffer > 0:
