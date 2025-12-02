@@ -723,13 +723,16 @@ class Mesh2DTopology:
             self.face_node_connectivity, self.face_dimension)
 
     @cached_property
-    def has_valid_face_edge_connectivity(self) -> bool:
+    def has_valid_face_edge_connectivity(self) ->bool:
         """
         Does the dataset contain a valid face_edge_connectivity variable?
         Some datasets have an attribute naming a face_edge_connectivity
         variable, but the variable doesn't exist. Other times, the shape of the
         variable is incorrect.
         """
+        if not self.has_edge_dimension:
+            return False
+
         try:
             data_array = self.dataset.data_vars[self.mesh_attributes["face_edge_connectivity"]]
         except KeyError:
