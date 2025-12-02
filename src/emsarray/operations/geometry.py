@@ -172,8 +172,8 @@ def write_shapefile(
             writer.shape(polygon.__geo_interface__)
 
         # Write the projection file also, if we can find a filename for it...
-        if prj is None:
-            if target is not None:
+        if target is not None:
+            if prj is None:
                 prj = os.path.splitext(target)[0] + '.prj'
         if prj is not None:
             with _maybe_open(prj, 'w') as prj_file:
