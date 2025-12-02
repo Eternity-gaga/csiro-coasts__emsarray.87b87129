@@ -66,10 +66,9 @@ class ShocStandard(ArakawaC):
                 f"SHOC dataset did not have expected time coordinate {name!r}")
         return name
 
-    def drop_geometry(self) -> xarray.Dataset:
-        dataset = super().drop_geometry()
-        dataset.attrs.pop('Conventions', None)
-        return dataset
+    def drop_geometry(self) ->xarray.Dataset:
+        """TODO: Implement this function"""
+        pass
 
 
 class ShocSimple(CFGrid2D):
