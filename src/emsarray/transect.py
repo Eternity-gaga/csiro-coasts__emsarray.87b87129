@@ -519,23 +519,6 @@ class Transect:
         return data_array
 
     def _find_depth_bounds(self, data_array: xarray.DataArray) -> Tuple[int, int]:
-        """
-        Find the shallowest and deepest layers of the data array
-        where there is at least one value per depth.
-
-        Most ocean models represent cells that are below the sea floor as nans.
-        Some ocean models do the same for layers above the sea surface,
-        which can vary due to tides.
-        If a transect covers mostly shallow regions
-        but the dataset includes very deep layers
-        the shallow regions become very small on the final plot.
-
-        This function finds the indices of the deepest and shallowest layers
-        where the values are not entirely nan
-        along the transect path.
-        The transect plot can use these to only plot depth values that have data,
-        trimming off layers that are nothing but ocean floor.
-        """
         transect_dataset = self.transect_dataset
         dim = transect_dataset['depth'].dims[0]
 
