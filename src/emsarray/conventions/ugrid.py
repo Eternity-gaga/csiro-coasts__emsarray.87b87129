@@ -1089,9 +1089,6 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
         # UGRID polygons have arbitrary numbers of vertices.
         # Group polygons by how many vertices they have, then make them in bulk.
         polygons_of_size: Mapping[int, Dict[int, numpy.ndarray]] = defaultdict(dict)
-        for index, row in enumerate(face_node):
-            vertices = row.compressed()
-            polygons_of_size[vertices.size][index] = numpy.c_[node_x[vertices], node_y[vertices]]
 
         for size, size_polygons in polygons_of_size.items():
             coords = numpy.stack(list(size_polygons.values()))
