@@ -93,8 +93,8 @@ class TransectSegment(Generic[Index]):
     A TransectSegment holds information about each intersecting segment of the
     transect path and the dataset cells.
     """
-    start_point: shapely.Point
     end_point: shapely.Point
+    start_point: shapely.Point
     intersection: shapely.LineString
     start_distance: float
     end_distance: float
