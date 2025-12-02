@@ -72,7 +72,7 @@ class ShocStandard(ArakawaC):
         return dataset
 
 
-class ShocSimple(CFGrid2D):
+class ShocSimple():
     """
     SHOC standard datasets can be simplified down to SHOC simple datasets,
     which are :class:`~.grid.CFGrid2D` curvilinear grids.
