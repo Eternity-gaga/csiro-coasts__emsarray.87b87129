@@ -485,7 +485,6 @@ class CFGrid2DTopology(CFGridTopology):
             ):
                 return cast(xarray.DataArray, bounds)
             else:
-                expected_dims = (self.y_dimension, self.x_dimension, 2)
                 warnings.warn(
                     f"Bounds {bounds.name!r} for coordinate {coordinate.name!r} "
                     f"had invalid dimensions. "
@@ -521,8 +520,6 @@ class CFGrid2DTopology(CFGridTopology):
             ]
             for y in range(y_size)
         ])
-        # Any cell that has a `nan` in its bounds will be set to all nan
-        cells_with_nans = numpy.isnan(bounds).any(axis=2)
         bounds[cells_with_nans] = numpy.nan
 
         return xarray.DataArray(
