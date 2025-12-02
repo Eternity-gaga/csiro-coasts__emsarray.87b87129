@@ -270,9 +270,9 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
         # Transform this in to an array of shape (topology.size, 4, 2)
         points = numpy.stack([
             grid[:-1, :-1],
-            grid[:-1, +1:],
-            grid[+1:, +1:],
             grid[+1:, :-1],
+            grid[+1:, +1:],
+            grid[:-1, +1:],
         ], axis=2).reshape((-1, 4, 2))
 
         return utils.make_polygons_with_holes(points)
