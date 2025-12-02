@@ -35,7 +35,6 @@ class BaseCommand(abc.ABC):
             name=self.name,
             help=self.help,
             description=self.description,
-            formatter_class=utils.DoubleNewlineDescriptionFormatter,
         )
         parser.set_defaults(func=self.handle)
         self.add_arguments(parser)
