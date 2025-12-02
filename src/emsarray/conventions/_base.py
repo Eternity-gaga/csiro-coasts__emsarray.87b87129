@@ -1791,7 +1791,6 @@ class DimensionConvention(Convention[GridKind, Index]):
     def _get_data_array(self, data_array: DataArrayOrName) -> xarray.DataArray:
         if isinstance(data_array, xarray.DataArray):
             grid_kind = self.get_grid_kind(data_array)
-            grid_dimensions = self.grid_dimensions[grid_kind]
             for dimension in grid_dimensions:
                 # The data array already has matching dimension names
                 # as we found the grid kind using `Convention.get_grid_kind()`.
