@@ -47,7 +47,7 @@ CF_LONGITUDE_UNITS = {
 }
 
 
-class CFGridTopology(abc.ABC):
+class CFGridTopology():
     """
     A topology helper that keeps track of the latitude and longitude coordinates
     in a CF grid dataset.
