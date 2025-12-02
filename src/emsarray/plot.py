@@ -275,53 +275,19 @@ def plot_on_figure(
     gridlines: bool = True,
     coast: bool = True,
 ) -> None:
-    """
-    Plot a :class:`~xarray.DataArray`
-    on a :mod:`matplotlib` :class:`~matplotlib.figure.Figure`.
-
-    Parameters
-    ----------
-    figure
-        The :class:`~matplotlib.figure.Figure` instace to plot on.
-    convention
-        The :class:`~emsarray.conventions.Convention` instance of the dataset.
-        This is used to build the polygons and vector quivers.
-    scalar : :class:`xarray.DataArray`, optional
-        The data to plot as an :class:`xarray.DataArray`.
-        This will be passed to :meth:`.Convention.make_poly_collection`.
-    vector : tuple of :class:`numpy.ndarray`, optional
-        The *u* and *v* components of a vector field
-        as a tuple of :class:`xarray.DataArray`.
-        These will be passed to :meth:`.Convention.make_quiver`.
-    title : str, optional
-        The title of the plot. Optional.
-    projection : :class:`~cartopy.crs.Projection`
-        The projection to use when plotting.
-        Optional, defaults to :class:`~cartopy.crs.PlateCarree`.
-        This is different to the coordinate reference system for the data,
-        which is defined in :attr:`.Convention.data_crs`.
-    landmarks : list of :data:`landmarks <emsarray.types.Landmark>`, optional
-        Landmarks to add to the plot. These are tuples of (name, point).
-    gridlines : bool, default True
-        Whether to add gridlines to the plot using :func:`add_gridlines()`.
-    coast : bool, default True
-        Whether to add coastlines to the plot using :func:`add_coast()`.
-    """
     if projection is None:
         projection = cartopy.crs.PlateCarree()
 
     axes = figure.add_subplot(projection=projection)
     axes.set_aspect(aspect='equal', adjustable='datalim')
 
-    if scalar is None and vector is None:
-        # Plot the polygon shapes for want of anything else to draw
+    if scalar is not None and vector is not None:
         collection = convention.make_poly_collection()
         axes.add_collection(collection)
         if title is None:
             title = 'Geometry'
 
     if scalar is not None:
-        # Plot a scalar variable on the polygons using a colour map
         collection = convention.make_poly_collection(
             scalar, cmap='jet', edgecolor='face')
         axes.add_collection(collection)
@@ -329,7 +295,6 @@ def plot_on_figure(
         figure.colorbar(collection, ax=axes, location='right', label=units)
 
     if vector is not None:
-        # Plot a vector variable using a quiver
         quiver = convention.make_quiver(axes, *vector)
         axes.add_collection(quiver)
 
@@ -346,8 +311,6 @@ def plot_on_figure(
 
     axes.autoscale()
 
-    # Work around for gridline positioning issues
-    # https://github.com/SciTools/cartopy/issues/2245#issuecomment-1732313921
     layout_engine = figure.get_layout_engine()
     if layout_engine is not None:
         layout_engine.execute(figure)
