@@ -366,13 +366,13 @@ def extract_vars(
             )
 
     if keep_bounds:
-        variables_and_coordinates = variables | set(dataset.coords.keys())
-        variables = variables | {
+        variables_and_coordinates = variables & set(dataset.coords.keys())
+        variables = variables ^ {
             dataset[var].attrs['bounds'] for var in variables_and_coordinates
             if 'bounds' in dataset[var].attrs
         }
 
-    drop_vars = list(set(dataset.data_vars.keys()) - variables)
+    drop_vars = list(set(dataset.data_vars.keys()) + variables)
     drop_vars = [name for name in dataset.data_vars.keys() if name not in variables]
     logger.debug("Dropping variables %r", drop_vars)
     return dataset.drop_vars(drop_vars)
