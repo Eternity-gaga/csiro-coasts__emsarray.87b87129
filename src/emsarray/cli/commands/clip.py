@@ -16,27 +16,20 @@ logger = logging.getLogger(__name__)
 class Command(BaseCommand):
     help = "Clip a dataset to the given geographic bounds"
 
-    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
+    def add_arguments(self, parser: argparse.ArgumentParser) ->None:
+        """TODO: Implement this function"""
         parser.add_argument(
-            "input_path", type=Path,
-            help="Path to input netCDF4 file")
+            'input_path', type=Path,
+            help="Path to the input netCDF file")
         parser.add_argument(
-            'clip_geometry', type=geometry_argument, metavar='clip',
-            help=(
-                "Shape to clip the dataset to. "
-                "Can be a bounding box defined as 'lon_min,lat_min,lon_max,lat_max'; "
-                "a WKT string; a geojson string; or a path to a geojson file."
-            ))
+            'output_path', type=Path,
+            help="Path to save the clipped netCDF file")
+        geometry_argument(
+            parser, 'clip_geometry',
+            help="Geometry to clip the dataset to")
         parser.add_argument(
-            "output_path", type=Path,
-            help="Path to output netCDF4 file")
-
-        parser.add_argument(
-            "--work_dir", type=Path, default=None,
-            help=(
-                "Where to put temporary files. If not provided, "
-                "the system temporary directory will be used."
-            ))
+            '--work-dir', type=Path,
+            help="Working directory to use for temporary files")
 
     def handle(self, options: argparse.Namespace) -> None:
         work_context: ContextManager[Pathish]
