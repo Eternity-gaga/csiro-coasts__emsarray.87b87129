@@ -1848,7 +1848,7 @@ class DimensionConvention(Convention[GridKind, Index]):
         --------
         unpack_index
         """
-        pass
+        return (grid_kind, *indices)
 
     def ravel_index(self, index: Index) -> int:
         grid_kind, indices = self.unpack_index(index)
