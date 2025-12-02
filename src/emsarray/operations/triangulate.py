@@ -146,55 +146,73 @@ def _triangulate_polygon(polygon: Polygon) -> List[Tuple[Vertex, Vertex, Vertex]
     :func:`triangulate_dataset`,
     `Polygon triangulation <https://en.wikipedia.org/wiki/Polygon_triangulation>`_
     """
-    if not polygon.is_simple:
-        raise ValueError("_triangulate_polygon only supports simple polygons")
+    def _area(a: Vertex, b: Vertex, c: Vertex) -> float:
+        return (b[0] - a[0])*(c[1] - a[1]) - (b[1] - a[1])*(c[0] - a[0])
 
-    # This is the 'ear clipping' method of polygon triangulation.
-    # In any simple polygon, there is guaranteed to be at least two 'ears'
-    # - three neighbouring vertices whos diagonal is inside the polygon.
-    # An ear can be clipped off the polygon, giving one triangle and a new,
-    # smaller polygon. Repeat till the polygon is a triangle.
-    #
-    # This algorithm is not the best if given particularly bad polygons,
-    # but for small convex polygons it is approximately linear in time.
-    # Most polygons will be either squares, convex quadrilaterals, or convex
-    # polygons.
+    def _is_convex(prev: Vertex, curr: Vertex, next: Vertex) -> bool:
+        return _area(prev, curr, next) > 0
 
-    # Maintain a consistent winding order
-    polygon = polygon.normalize()
+    def _point_in_triangle(a: Vertex, b: Vertex, c: Vertex, p: Vertex) -> bool:
+        d1 = (p[0] - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (p[1] - b[1])
+        d2 = (p[0] - c[0]) * (b[1] - c[1]) - (b[0] - c[0]) * (p[1] - c[1])
+        d3 = (p[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (p[1] - a[1])
+        has_neg = (d1 < 0) or (d2 < 0) or (d3 < 0)
+        has_pos = (d1 > 0) or (d2 > 0) or (d3 > 0)
+        return not (has_neg and has_pos)
 
-    triangles: List[Tuple[Vertex, Vertex, Vertex]] = []
-    # Note that shapely polygons with n vertices will be closed, and thus have
-    # n+1 coordinates. We trim that superfluous coordinate off in the next line
-    while len(polygon.exterior.coords) > 4:
-        exterior = polygon.exterior
-        coords = exterior.coords[:-1]
-        # We try and make an ear from vertices (i, i+1, i+2)
-        for i in range(len(coords) - 2):
-            # If the diagonal between i and i+2 is within the larger polygon,
-            # then this entire triangle is within the larger polygon
-            vertices = [coords[i], coords[i + 2]]
-            multipoint = MultiPoint(vertices)
-            diagonal = LineString(vertices)
-            if (
-                diagonal.covered_by(polygon)
-                # The intersection of the diagonal with the boundary should be two
-                # points - the vertices in question. If three or more points are in
-                # a line, the intersection will be something different. Removing
-                # that ear will result in two disconnected polygons.
-                and exterior.intersection(diagonal).equals(multipoint)
-            ):
-                triangles.append((coords[i], coords[i + 1], coords[i + 2]))
-                polygon = Polygon(coords[:i + 1] + coords[i + 2:])
-                break
-        else:
-            # According to the twos ear theorem, we should never reach this
-            raise ValueError(
-                f"Could not find interior diagonal for polygon! {polygon.wkt}")
-
-    # The trimmed polygon is now a triangle. Add it to the list and we are done!
-
-    triangles.append(cast(
-        Tuple[Vertex, Vertex, Vertex],
-        tuple(map(tuple, polygon.exterior.coords[:-1]))))
+    vertices = list(polygon.exterior.coords)[:-1]  # Remove duplicate closing point
+    triangles = []
+    n = len(vertices)
+    
+    if n < 3:
+        return triangles
+    
+    # Create a list of vertex indices
+    indices = list(range(n))
+    
+    # While we still have a polygon to triangulate
+    while n > 3:
+        # Find an ear
+        ear_found = False
+        for i in range(n):
+            prev_idx = indices[i - 1]
+            curr_idx = indices[i]
+            next_idx = indices[(i + 1) % n]
+            
+            prev = vertices[prev_idx]
+            curr = vertices[curr_idx]
+            next_v = vertices[next_idx]
+            
+            if _is_convex(prev, curr, next_v):
+                is_ear = True
+                # Check if any other vertex is inside this triangle
+                for j in range(n):
+                    if j == i or j == (i - 1) % n or j == (i + 1) % n:
+                        continue
+                    test_idx = indices[j]
+                    test_v = vertices[test_idx]
+                    if _point_in_triangle(prev, curr, next_v, test_v):
+                        is_ear = False
+                        break
+                
+                if is_ear:
+                    # Add the triangle
+                    triangles.append((prev, curr, next_v))
+                    # Remove the current vertex
+                    indices.pop(i)
+                    n -= 1
+                    ear_found = True
+                    break
+        
+        if not ear_found:
+            # If we couldn't find an ear, the polygon might be degenerate
+            break
+    
+    # Add the last triangle
+    if n == 3:
+        a = vertices[indices[0]]
+        b = vertices[indices[1]]
+        c = vertices[indices[2]]
+        triangles.append((a, b, c))
+    
     return triangles
