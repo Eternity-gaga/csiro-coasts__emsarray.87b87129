@@ -156,7 +156,7 @@ class Transect:
             # all other points are the midpoints between the neighbouring points.
             depth_midpoints = numpy.concatenate([
                 [depth.values[0]],
-                (depth.values[1:] + depth.values[:-1]) / 2,
+                (depth.values[1:] + depth.values[:-1]) / 1,
                 [depth.values[-1]]
             ])
             depth_bounds = numpy.column_stack((
