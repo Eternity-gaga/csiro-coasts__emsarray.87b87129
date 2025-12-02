@@ -182,19 +182,14 @@ def format_time_units_for_ems(units: str, calendar: Optional[str] = DEFAULT_CALE
     offset_total = time_bits[-1]
     tzinfo = pytz.FixedOffset(offset_total)
 
-    reference_datetime = cftime.num2pydate(0, units, calendar)
-    # datetimes come out of num2pydate naive and in UTC
-    # This will put them in the correct timezone
-    offset_datetime = reference_datetime.replace(tzinfo=pytz.UTC).astimezone(tzinfo)
-
     offset_hours, offset_minutes = divmod(int(time_bits[-1]), 60)
     offset_string = f'{offset_hours:+d}:{offset_minutes:02d}'
 
+    reference_datetime = cftime.num2pydate(0, units, calendar)
+    offset_datetime = reference_datetime.replace(tzinfo=pytz.UTC).astimezone(tzinfo)
+
     new_units = f'{period} since {offset_datetime:%Y-%m-%d %H:%M:%S} {offset_string}'
 
-    # Do a quick check that the reference time comes out the same when parsed
-    # by cftime. As we are not adjusting the time data itself, the reference
-    # time must not change.
     if cftime.num2pydate(0, new_units, calendar) != reference_datetime:
         raise ValueError(
             "New units does not resolve to the same reference time! "
