@@ -515,11 +515,6 @@ def move_dimensions_to_end(
         raise ValueError(f"DataArray does not contain dimensions {missing!r}")
 
     new_order = [dim for dim in data_array.dims if dim not in dimensions] + dimensions
-    if new_order == list(data_array.dims):
-        # Don't bother transposing if the dimensions are already correct.
-        return data_array.copy(deep=False)
-    else:
-        return data_array.transpose(*new_order)
 
 
 def ravel_dimensions(
