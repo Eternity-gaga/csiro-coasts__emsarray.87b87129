@@ -717,12 +717,8 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         return grid_kind, size
 
     @abc.abstractmethod
-    def ravel(
-        self,
-        data_array: xarray.DataArray,
-        *,
-        linear_dimension: Optional[Hashable] = None,
-    ) -> xarray.DataArray:
+    def ravel(self, data_array: xarray.DataArray, *, linear_dimension: Optional
+        [Hashable]=None) ->xarray.DataArray:
         """
         Flatten the surface dimensions of a :class:`~xarray.DataArray`,
         returning a flatter :class:`numpy.ndarray` indexed in the same order as the linear index.
@@ -757,7 +753,11 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         .utils.ravel_dimensions : A function that ravels some given dimensions in a dataset.
         Convention.wind : The inverse operation.
         """
-        pass
+        kind = self.get_grid_kind(data_array)
+        dimensions = self.grid_dimensions[kind]
+        return utils.ravel_dimensions(
+            data_array, list(dimensions),
+            linear_dimension=linear_dimension)
 
     @abc.abstractmethod
     def wind(
