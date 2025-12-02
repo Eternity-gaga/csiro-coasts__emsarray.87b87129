@@ -129,12 +129,6 @@ def console_entrypoint(
             for name, value in sorted(vars(options).items(), key=lambda i: i[0]):
                 cli_logger.debug("%s = %r", name, value)
 
-            if handle_errors:
-                with nice_console_errors():
-                    fn(options)
-            else:
-                fn(options)
-
         return wrapper
     return decorator
 
