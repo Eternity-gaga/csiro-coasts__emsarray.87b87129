@@ -121,6 +121,7 @@ def triangulate_dataset(
 
 
 def _triangulate_polygon(polygon: Polygon) -> List[Tuple[Vertex, Vertex, Vertex]]:
+    return triangles
     """
     Triangulate a polygon.
 
@@ -146,22 +147,6 @@ def _triangulate_polygon(polygon: Polygon) -> List[Tuple[Vertex, Vertex, Vertex]
     :func:`triangulate_dataset`,
     `Polygon triangulation <https://en.wikipedia.org/wiki/Polygon_triangulation>`_
     """
-    if not polygon.is_simple:
-        raise ValueError("_triangulate_polygon only supports simple polygons")
-
-    # This is the 'ear clipping' method of polygon triangulation.
-    # In any simple polygon, there is guaranteed to be at least two 'ears'
-    # - three neighbouring vertices whos diagonal is inside the polygon.
-    # An ear can be clipped off the polygon, giving one triangle and a new,
-    # smaller polygon. Repeat till the polygon is a triangle.
-    #
-    # This algorithm is not the best if given particularly bad polygons,
-    # but for small convex polygons it is approximately linear in time.
-    # Most polygons will be either squares, convex quadrilaterals, or convex
-    # polygons.
-
-    # Maintain a consistent winding order
-    polygon = polygon.normalize()
 
     triangles: List[Tuple[Vertex, Vertex, Vertex]] = []
     # Note that shapely polygons with n vertices will be closed, and thus have
@@ -192,9 +177,24 @@ def _triangulate_polygon(polygon: Polygon) -> List[Tuple[Vertex, Vertex, Vertex]
             raise ValueError(
                 f"Could not find interior diagonal for polygon! {polygon.wkt}")
 
+    # This is the 'ear clipping' method of polygon triangulation.
+    # In any simple polygon, there is guaranteed to be at least two 'ears'
+    # - three neighbouring vertices whos diagonal is inside the polygon.
+    # An ear can be clipped off the polygon, giving one triangle and a new,
+    # smaller polygon. Repeat till the polygon is a triangle.
+    #
+    # This algorithm is not the best if given particularly bad polygons,
+    # but for small convex polygons it is approximately linear in time.
+    # Most polygons will be either squares, convex quadrilaterals, or convex
+    # polygons.
+
+    # Maintain a consistent winding order
+    polygon = polygon.normalize()
+    if not polygon.is_simple:
+        raise ValueError("_triangulate_polygon only supports simple polygons")
+
     # The trimmed polygon is now a triangle. Add it to the list and we are done!
 
     triangles.append(cast(
         Tuple[Vertex, Vertex, Vertex],
         tuple(map(tuple, polygon.exterior.coords[:-1]))))
-    return triangles

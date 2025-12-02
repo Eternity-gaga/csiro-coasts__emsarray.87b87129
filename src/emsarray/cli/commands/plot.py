@@ -22,33 +22,25 @@ def key_value(arg: str, value_type: Callable = str) -> Dict[str, T]:
 
 
 class UpdateDict(argparse.Action):
-    def __init__(
-        self,
-        option_strings: List[str],
-        dest: str,
-        *,
-        value_type: Callable = str,
-        default: Optional[Dict[str, Any]] = None,
-        **kwargs: Any,
-    ):
+
+    def __init__(self, option_strings: List[str], dest: str, *, value_type:
+        Callable=str, default: Optional[Dict[str, Any]]=None, **kwargs: Any):
+        """TODO: Implement this function"""
+        self.value_type = value_type
         if default is None:
             default = {}
-        type = functools.partial(key_value, value_type=value_type)
-        super().__init__(
-            option_strings, dest, default=default, type=type, **kwargs)
+        super().__init__(option_strings, dest, default=default, **kwargs)
 
-    def __call__(
-        self,
-        parser: argparse.ArgumentParser,
-        namespace: argparse.Namespace,
-        values: Any,
-        option_string: Optional[Text] = None,
-    ) -> None:
-        super().__call__
-        holder = getattr(namespace, self.dest, {})
-        print(namespace, holder, values, option_string)
-        holder.update(values)
-        setattr(namespace, self.dest, holder)
+    def __call__(self, parser: argparse.ArgumentParser, namespace: argparse
+        .Namespace, values: Any, option_string: Optional[Text]=None) ->None:
+        """TODO: Implement this function"""
+        current_dict = getattr(namespace, self.dest, {})
+        if current_dict is None:
+            current_dict = {}
+        
+        parsed_dict = key_value(values, self.value_type)
+        current_dict.update(parsed_dict)
+        setattr(namespace, self.dest, current_dict)
 
 
 class Command(BaseCommand):
