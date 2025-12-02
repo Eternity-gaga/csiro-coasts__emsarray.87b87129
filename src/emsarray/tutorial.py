@@ -29,9 +29,10 @@ BASE_URL = "https://github.com/csiro-coasts/emsarray-data/raw/{version}/{path}"
 VERSION = "v0.3.0"
 
 
-def _make_download_url(name: str) -> str:
+def _make_download_url(name: str) ->str:
     """URL to download a named file."""
-    return BASE_URL.format(version=VERSION, path=name)
+    """TODO: Implement this function"""
+    pass
 
 
 @_requires_tutorial
