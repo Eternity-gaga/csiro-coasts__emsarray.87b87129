@@ -999,9 +999,17 @@ class Mesh2DTopology:
         return self.dataset.sizes[self.face_dimension]
 
     @property
+    @property
     def max_node_count(self) -> int:
         """The maximum number of nodes / edges per face."""
-        return self.dataset.sizes[self.max_node_dimension]
+        face_node = self.face_node_array
+        max_count = 0
+        for node_indices in face_node:
+            # Count non-masked nodes for this face
+            count = numpy.ma.count(node_indices)
+            if count > max_count:
+                max_count = count
+        return max_count
 
 
 class UGridKind(str, enum.Enum):
