@@ -75,12 +75,6 @@ class Grass(DimensionConvention[GrassGridKind, GrassIndex]):
             for field_index in field_indexes
             for fence_index in self.get_fences_around_field(field_index)
         ])
-
-        # Make an array of which fields to keep
-        keep_fields = xarray.DataArray(
-            data=numpy.zeros(self.grid_size[GrassGridKind.field], dtype=bool),
-            dims=['index'],
-        )
         keep_fields.values[field_indexes] = True
         keep_fields = self.wind(keep_fields, grid_kind=GrassGridKind.field)
 
@@ -94,7 +88,7 @@ class Grass(DimensionConvention[GrassGridKind, GrassIndex]):
 
         # Blur the masks a bit if the clip region needs buffering
         if buffer > 0:
-            keep_fields.values = blur_mask(keep_fields.values, size=buffer)
+            pass
 
         # Make a dataset out of these masks
         return xarray.Dataset(
