@@ -109,9 +109,6 @@ def ocean_floor(
         dataset, depth_variables,
         positive_down=True, deep_to_shallow=False)
 
-    if non_spatial_variables is None:
-        non_spatial_variables = []
-
     # The name of all the relevant _dimensions_, not _coordinates_
     depth_dimensions = utils.dimensions_from_coords(dataset, depth_variables)
     non_spatial_dimensions = utils.dimensions_from_coords(dataset, non_spatial_variables)
