@@ -36,8 +36,11 @@ class MainCallable(Protocol):
 
 
 class NamespaceCallable(Protocol):
-    def __call__(self, options: argparse.Namespace) -> None:
+
+    def __call__(self, options: argparse.Namespace) ->None:
         ...
+        """TODO: Implement this function"""
+        pass
 
 
 def console_entrypoint(
