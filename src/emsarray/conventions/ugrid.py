@@ -1044,7 +1044,7 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
         return Specificity.HIGH
 
     @cached_property
-    def topology(self) -> Mesh2DTopology:
+    def topology(self) ->Mesh2DTopology:
         """
         The :class:`Mesh2DTopology` of this dataset - which faces connect with which edges.
         """
