@@ -571,19 +571,22 @@ class CFGrid2D(CFGrid[CFGrid2DTopology]):
     @cached_property
     @utils.timed_func
     def polygons(self) -> numpy.ndarray:
-        # Construct polygons from the bounds of the cells
-        lon_bounds = self.topology.longitude_bounds.values
-        lat_bounds = self.topology.latitude_bounds.values
-
-        # points is a (topology.size, 4, 2) array of the corners of each cell
-        points = numpy.stack([lon_bounds, lat_bounds], axis=-1).reshape((-1, 4, 2))
-
+        # For 2D coordinates, the bounds are already in the correct format
+        # (y, x, 4) for each cell's corners
+        bounds = numpy.stack([
+            self.topology.longitude_bounds.values,
+            self.topology.latitude_bounds.values,
+        ], axis=-1)
+        # Reshape to (n_cells, 4, 2)
+        points = bounds.reshape((-1, 4, 2))
         return utils.make_polygons_with_holes(points)
 
     @cached_property
     def face_centres(self) -> numpy.ndarray:
+        # For 2D coordinates, the face centres are just the coordinate values
+        topology = self.topology
         centres = numpy.column_stack((
-            self.ravel(self.topology.longitude).values,
-            self.ravel(self.topology.latitude).values,
+            topology.longitude.values.ravel(),
+            topology.latitude.values.ravel(),
         ))
         return cast(numpy.ndarray, centres)
