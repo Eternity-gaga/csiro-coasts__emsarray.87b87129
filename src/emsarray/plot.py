@@ -160,7 +160,7 @@ def add_landmarks(
         text.set_path_effects([outline])
 
 
-def bounds_to_extent(bounds: Tuple[float, float, float, float]) -> List[float]:
+def bounds_to_extent(bounds: Tuple[float, float, float, float]) ->List[float]:
     """
     Convert a Shapely bounds tuple to a matplotlib extents.
 
@@ -185,8 +185,8 @@ def bounds_to_extent(bounds: Tuple[float, float, float, float]) -> List[float]:
         axes = plt.subplot(projection=ccrs.PlateCarree())
         axes.set_extent(bounds_to_extent(polygon.buffer(0.1).bounds))
     """
-    minx, miny, maxx, maxy = bounds
-    return [minx, maxx, miny, maxy]
+    min_x, min_y, max_x, max_y = bounds
+    return [min_x, max_x, min_y, max_y]
 
 
 @_requires_plot
