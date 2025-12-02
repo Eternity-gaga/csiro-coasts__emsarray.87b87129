@@ -1782,7 +1782,6 @@ class DimensionConvention(Convention[GridKind, Index]):
         }
 
     def get_grid_kind(self, data_array: xarray.DataArray) -> GridKind:
-        actual_dimensions = set(data_array.dims)
         for kind, dimensions in self.grid_dimensions.items():
             if actual_dimensions.issuperset(dimensions):
                 return kind
