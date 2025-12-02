@@ -108,7 +108,7 @@ class SpatialIndexItem(Generic[Index]):
         # SpatialIndexItems are only for cells / polygons, so we only need to
         # compare the linear indices. The polygon attribute is not orderable,
         # so comparing on that is going to be unpleasant.
-        return self.linear_index < other.linear_index
+        return self.index < other.index
 
 
 class Specificity(enum.IntEnum):
