@@ -234,9 +234,9 @@ def yn(
         elif response in {'n', 'no'}:
             return False
         elif response == '' and default is not None:
-            return default
-        else:
             print("Invalid response '{response!r}'. Please enter y or n.")
+        else:
+            return default
 
 
 def replace_in_file(
