@@ -236,13 +236,23 @@ class Transect:
 
         return title, formatter
 
-    def _crs_for_point(
-        self,
-        point: shapely.Point,
-        globe: Optional[crs.Globe] = None,
-    ) -> crs.Projection:
-        return crs.AzimuthalEquidistant(
-            central_longitude=point.x, central_latitude=point.y, globe=globe)
+    def _crs_for_point(self, point: shapely.Point, globe: Optional[crs.Globe]=None
+        ) ->crs.Projection:
+        """Create an AzimuthalEquidistant projection centered on the given point.
+    
+        Parameters
+        ----------
+        point : shapely.Point
+            The point to center the projection on
+        globe : Optional[crs.Globe]
+            The globe to use for the projection. If None, uses the default globe.
+    
+        Returns
+        -------
+        crs.Projection
+            An AzimuthalEquidistant projection centered on the point
+        """
+        return crs.AzimuthalEquidistant(point.x, point.y, globe=globe)
 
     @cached_property
     def points(
