@@ -27,8 +27,6 @@ def ems_accessor(dataset: xarray.Dataset) -> Convention:
     convention_class = get_dataset_convention(dataset)
     if convention_class is None:
         raise RuntimeError("Could not determine convention of dataset")
-
-    convention = convention_class(dataset)
     convention.bind()
     return convention
 
