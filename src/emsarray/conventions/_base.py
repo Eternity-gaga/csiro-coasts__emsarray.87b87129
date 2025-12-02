@@ -322,7 +322,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         """
         return self.dataset[self.get_depth_name()]
 
-    def get_time_name(self) -> Hashable:
+    def get_time_name(self) ->Hashable:
         """Get the name of the time variable in this dataset.
 
         Returns
@@ -347,16 +347,28 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         ----------
         .. [1] `CF Conventions v1.10, 4.4 Time Coordinate <https://cfconventions.org/Data/cf-conventions/cf-conventions-1.10/cf-conventions.html#time-coordinate>`_
         """
-        for name, variable in self.dataset.variables.items():
-            # xarray will automatically decode all time variables
-            # and move the 'units' attribute over to encoding to store this change.
-            if 'units' in variable.encoding:
-                units = variable.encoding['units']
-                # A time variable must have units of the form '<units> since <epoc>'
-                if 'since' in units:
-                    # The variable must now be a numpy datetime
-                    if variable.dtype.type == numpy.datetime64:
-                        return name
+        for name, var in self.dataset.variables.items():
+            units = var.attrs.get('units', '').lower()
+            standard_name = var.attrs.get('standard_name', '').lower()
+        
+            # Check for time units (contains 'since' or common time units)
+            is_time_units = ('since' in units or 
+                            any(t in units for t in ['second', 'minute', 'hour', 'day', 'month', 'year']))
+        
+            # Check for standard time indicators
+            is_time_var = (is_time_units or
+                          'time' in standard_name or
+                          var.attrs.get('axis') == 'T' or
+                          var.attrs.get('coordinate_type') == 'T')
+        
+            if is_time_var:
+                try:
+                    # Skip if this is a grid variable
+                    self.get_grid_kind(var)
+                    continue
+                except ValueError:
+                    return name
+    
         raise NoSuchCoordinateError("Could not find time coordinate in dataset")
 
     def get_depth_name(self) -> Hashable:
@@ -1005,10 +1017,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         --------
         :func:`.plot.animate_on_figure`
         """
-
-        if coordinate is None:
-            # Assume the user wants to plot along the time axis by default.
-            coordinate = self.get_time_name()
         if isinstance(coordinate, xarray.DataArray):
             utils.check_data_array_dimensions_match(
                 self.dataset, coordinate, dimensions=coordinate.dims)
@@ -1031,32 +1039,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             if not all(coordinate_dim in component.dims for component in vector):
                 raise ValueError("Vector dimensions do not match coordinate axis to animate along")
             kwargs['vector'] = vector
-
-        if title is not None:
-            kwargs['title'] = title
-        elif scalar is not None and vector is None:
-            # Make a title out of the scalar variable, but only if a title
-            # hasn't been supplied and we don't also have vectors to plot.
-            #
-            # We can't make a good name from vectors,
-            # as they are in two variables with names like
-            # 'u component of current' and 'v component of current'.
-            #
-            # Users can supply their own titles
-            # if this automatic behaviour is insufficient
-            title_bits = []
-            if 'long_name' in scalar.attrs:
-                title_bits.append(str(scalar.attrs['long_name']))
-            elif scalar.name:
-                title_bits.append(str(scalar.name))
-
-            if 'long_name' in coordinate.attrs:
-                title_bits.append(str(coordinate.attrs['long_name']) + ': {}')
-            elif coordinate.name:
-                title_bits.append(str(coordinate.name) + ': {}')
-            else:
-                title_bits.append('{}')
-            kwargs['title'] = '\n'.join(title_bits)
 
         return animate_on_figure(figure, self, coordinate=coordinate, **kwargs)
 
