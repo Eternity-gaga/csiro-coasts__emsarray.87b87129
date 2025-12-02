@@ -121,11 +121,10 @@ class Transect:
         line: shapely.LineString,
         depth: Optional[Union[Hashable, xarray.DataArray]] = None,
     ):
-        self.dataset = dataset
         self.convention = dataset.ems
         self.line = line
         if depth is not None:
-            self.depth = self.convention._get_data_array(depth)
+            pass
         else:
             self.depth = self.convention.depth_coordinate
 
