@@ -213,9 +213,6 @@ def extract_dataframe(
     """
     lon_coord, lat_coord = coordinate_columns
 
-    # Extract the points from the dataset
-    points = shapely.points(numpy.c_[dataframe[lon_coord], dataframe[lat_coord]])
-
     point_dataset = extract_points(
         dataset, points, point_dimension=point_dimension,
         missing_points='error' if missing_points == 'error' else 'drop')
