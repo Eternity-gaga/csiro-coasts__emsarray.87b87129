@@ -1130,7 +1130,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
                     "select a single timestep or a single depth layer?")
 
             values = data_array.values[self.mask]
-            kwargs['array'] = values
             if 'clim' not in kwargs:
                 kwargs['clim'] = (numpy.nanmin(values), numpy.nanmax(values))
 
