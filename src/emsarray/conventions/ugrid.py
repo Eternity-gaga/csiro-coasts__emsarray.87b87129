@@ -664,8 +664,6 @@ class Mesh2DTopology:
 
     @utils.timed_func
     def make_edge_face_array(self) -> numpy.ndarray:
-        # The edge_face connectivity matrix
-        shape = (self.edge_count, 2)
         filled = numpy.full(shape, self.sensible_fill_value, dtype=self.sensible_dtype)
         edge_face: numpy.ndarray = numpy.ma.masked_array(filled, mask=True)
 
