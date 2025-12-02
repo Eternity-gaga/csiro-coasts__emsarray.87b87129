@@ -115,8 +115,7 @@ def console_entrypoint(
             handle_errors: bool = True,
         ) -> None:
             parser = argparse.ArgumentParser(
-                formatter_class=DoubleNewlineDescriptionFormatter,
-                add_help=False)
+                formatter_class=DoubleNewlineDescriptionFormatter)
             logging_group = parser.add_argument_group('logging options')
             logging_group.add_argument(
                 '-h', '--help', action='help',
