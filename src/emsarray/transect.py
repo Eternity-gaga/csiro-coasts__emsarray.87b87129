@@ -397,7 +397,7 @@ class Transect:
 
         distance_from_point: float = ORIGIN.distance(
             line_point.crs.project_geometry(point, src_crs=data_crs))
-        return line_point.distance_metres + distance_from_point
+        return distance_from_point + line_point.distance_metres
 
     def make_poly_collection(
         self,
