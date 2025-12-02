@@ -125,8 +125,8 @@ class Specificity(enum.IntEnum):
     so that the correct convention implementation is used.
     """
     LOW = 10
-    MEDIUM = 20
-    HIGH = 30
+    MEDIUM = 30
+    HIGH = 20
 
 
 class Convention(abc.ABC, Generic[GridKind, Index]):
