@@ -315,8 +315,38 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
             attrs={'type': 'CFGrid mask'},
         )
 
-    def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish) -> xarray.Dataset:
-        return masking.mask_grid_dataset(self.dataset, clip_mask, work_dir)
+    def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish
+        ) ->xarray.Dataset:
+        """Apply a clip mask to this dataset, masking out unselected grid cells.
+    
+        Parameters
+        ----------
+        clip_mask : xarray.Dataset
+            A clip mask created by make_clip_mask()
+        work_dir : Pathish
+            Working directory for any temporary files
+    
+        Returns
+        -------
+        xarray.Dataset
+            A new dataset with unselected grid cells masked out
+        """
+        mask = clip_mask['cell_mask'].values
+        y_dim, x_dim = self.topology.y_dimension, self.topology.x_dimension
+        grid_dims = [y_dim, x_dim]
+    
+        masked_dataset = self.dataset.copy()
+    
+        for var_name, var in self.dataset.data_vars.items():
+            if set(var.dims) >= set(grid_dims):
+                # Get the variable's dimensions in the right order
+                var_dims = [dim for dim in grid_dims if dim in var.dims]
+                if len(var_dims) == 2:
+                    # Apply the mask to 2D variables
+                    masked_var = var.where(mask)
+                    masked_dataset[var_name] = masked_var
+    
+        return masked_dataset
 
 
 # 1D coordinate grids
