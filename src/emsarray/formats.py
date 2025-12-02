@@ -22,7 +22,7 @@ def get_file_format(dataset: xarray.Dataset, **kwargs: Any) -> Optional[Type[Con
         old="emsarray.formats.get_file_format",
         new="emsarray.conventions.get_dataset_convention",
         stacklevel=3)
-    return get_dataset_convention(dataset, **kwargs)
+    return get_dataset_convention(dataset)
 
 
 class Format(Convention[GridKind, Index]):
