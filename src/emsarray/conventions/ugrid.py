@@ -773,21 +773,40 @@ class Mesh2DTopology:
 
     @utils.timed_func
     def make_face_edge_array(self) -> numpy.ndarray:
-        # Build a face_edge_connectivity matrix
+        """Create an array mapping each face to its surrounding edges.
+    
+        Returns:
+            numpy.ndarray: An array with shape (face_count, max_node_count) where
+            each row contains the edge indices for a face, padded with masked values
+            if the face has fewer edges than max_node_count.
+        """
+        # Get the edge-node connectivity array
+        edge_node = self.edge_node_array
+        # Create a mapping from node pairs to edge indices
+        edge_map = {
+            frozenset((int(a), int(b))): idx
+            for idx, (a, b) in enumerate(edge_node)
+        }
+    
+        # Initialize the output array with masked values
         shape = (self.face_count, self.max_node_count)
         filled = numpy.full(shape, self.sensible_fill_value, dtype=self.sensible_dtype)
-        face_edge: numpy.ndarray = numpy.ma.masked_array(filled, mask=True)
-
-        node_pair_to_edge_index = {
-            frozenset(edge): edge_index
-            for edge_index, edge in enumerate(self.edge_node_array)
-        }
-
-        for face_index, node_pairs in self._face_and_node_pair_iter():
-            for column, node_pair in enumerate(node_pairs):
-                edge_index = node_pair_to_edge_index[frozenset(node_pair)]
-                face_edge[face_index, column] = edge_index
-
+        face_edge = numpy.ma.masked_array(filled, mask=True)
+    
+        # For each face, find its edges
+        face_node = self.face_node_array
+        for face_idx, node_indices in enumerate(face_node):
+            # Get the nodes for this face (compressed removes masked values)
+            nodes = node_indices.compressed()
+            # Close the polygon by adding first node at end
+            nodes = numpy.append(nodes, nodes[0])
+        
+            # For each pair of consecutive nodes, find the edge
+            for edge_pos, (a, b) in enumerate(utils.pairwise(nodes)):
+                edge_key = frozenset((int(a), int(b)))
+                edge_idx = edge_map[edge_key]
+                face_edge[face_idx, edge_pos] = edge_idx
+    
         return face_edge
 
     @cached_property
