@@ -522,11 +522,8 @@ def move_dimensions_to_end(
         return data_array.transpose(*new_order)
 
 
-def ravel_dimensions(
-    data_array: xarray.DataArray,
-    dimensions: List[Hashable],
-    linear_dimension: Optional[Hashable] = None,
-) -> xarray.DataArray:
+def ravel_dimensions(data_array: xarray.DataArray, dimensions: List[
+    Hashable], linear_dimension: Optional[Hashable]=None) ->xarray.DataArray:
     """
     Flatten the given dimensions of a :class:`~xarray.DataArray`.
     Other dimensions are kept as-is.
@@ -570,23 +567,38 @@ def ravel_dimensions(
         >>> all(flattened.isel(z=0).values == expected)
         True
     """
-    data_array = move_dimensions_to_end(data_array, dimensions)
-    new_shape = data_array.shape[:-len(dimensions)] + (-1,)
-    new_data = data_array.values.reshape(new_shape)
-    existing_dims = data_array.dims[:-len(dimensions)]
+    # Check all dimensions exist
+    missing_dims = set(dimensions) - set(data_array.dims)
+    if missing_dims:
+        raise ValueError(f"DataArray does not contain dimensions {sorted(missing_dims, key=str)!r}")
 
+    # Determine the new dimension name
     if linear_dimension is None:
-        suffix = 0
         linear_dimension = 'index'
-        while linear_dimension in existing_dims:
-            linear_dimension = f'index_{suffix}'
-            suffix += 1
-    new_dims = existing_dims + (linear_dimension,)
+        # If 'index' already exists, find a variant that doesn't
+        base_name = 'index'
+        counter = 0
+        while linear_dimension in data_array.dims:
+            linear_dimension = f"{base_name}_{counter}"
+            counter += 1
 
-    coords = {
-        name: coord for name, coord in data_array.coords.items()
-        if set(coord.dims).issubset(existing_dims)}
-    return xarray.DataArray(data=new_data, dims=new_dims, coords=coords)
+    # Move target dimensions to the end
+    transposed = move_dimensions_to_end(data_array, dimensions)
+
+    # Calculate the new shape
+    preserved_dims = [dim for dim in transposed.dims if dim not in dimensions]
+    preserved_shape = [transposed.sizes[dim] for dim in preserved_dims]
+    flattened_size = numpy.prod([transposed.sizes[dim] for dim in dimensions])
+
+    # Reshape the array
+    new_shape = tuple(preserved_shape) + (flattened_size,)
+    new_dims = tuple(preserved_dims) + (linear_dimension,)
+    new_data = transposed.values.reshape(new_shape)
+
+    return xarray.DataArray(
+        data=new_data,
+        dims=new_dims,
+    )
 
 
 def wind_dimension(
