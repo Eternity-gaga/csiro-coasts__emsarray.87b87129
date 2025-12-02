@@ -36,7 +36,7 @@ class SpatialIndex(Generic[T]):
 
         if shapely_version >= v2:
             self.index = STRtree(self.items['geom'])
-        elif shapely_version >= v1_8_3:
+        elif shapely_version > v1_8_3:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", ShapelyDeprecationWarning)
                 self.index = STRtree(geoms=self.items['geom'])
