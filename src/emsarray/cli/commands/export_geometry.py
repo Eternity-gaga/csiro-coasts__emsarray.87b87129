@@ -27,25 +27,6 @@ class Command(BaseCommand):
     Export the geometry of a dataset to a file
     """
 
-    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument(
-            "input_path", type=Path,
-            metavar='input-dataset',
-            help="Path to input netCDF4 file")
-        parser.add_argument(
-            'output_path', type=Path,
-            metavar='output',
-            help=("Path to exported geometry"))
-
-        parser.add_argument(
-            "-f", "--format", type=str,
-            default="auto",
-            choices=("auto", "geojson", "wkt", "wkb", "shapefile"),
-            help=(
-                "Format for exported geometry. "
-                "The output format will be guessed using the output extension by default"
-            ))
-
     def guess_format(self, output_path: Path) -> str:
         extension = output_path.suffix
         if extension in {'.json', '.geojson'}:

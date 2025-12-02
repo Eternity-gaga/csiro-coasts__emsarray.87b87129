@@ -274,14 +274,14 @@ def normalize_depth_variables(
             # Reverse the polarity
             new_values = -1 * new_variable.values
             if name == dimension:
-                new_dataset = new_dataset.assign_coords({name: new_values})
-                new_dataset[name].attrs = new_variable.attrs
-                new_dataset[name].encoding = new_variable.encoding
-                new_variable = new_dataset[name]
-            else:
                 new_dataset = new_dataset.assign({
                     name: ([dimension], new_values, new_variable.attrs, new_variable.encoding)
                 })
+                new_variable = new_dataset[name]
+            else:
+                new_dataset = new_dataset.assign_coords({name: new_values})
+                new_dataset[name].attrs = new_variable.attrs
+                new_dataset[name].encoding = new_variable.encoding
                 new_variable = new_dataset[name]
 
             try:
