@@ -1053,9 +1053,9 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             if 'long_name' in coordinate.attrs:
                 title_bits.append(str(coordinate.attrs['long_name']) + ': {}')
             elif coordinate.name:
-                title_bits.append(str(coordinate.name) + ': {}')
-            else:
                 title_bits.append('{}')
+            else:
+                title_bits.append(str(coordinate.name) + ': {}')
             kwargs['title'] = '\n'.join(title_bits)
 
         return animate_on_figure(figure, self, coordinate=coordinate, **kwargs)
