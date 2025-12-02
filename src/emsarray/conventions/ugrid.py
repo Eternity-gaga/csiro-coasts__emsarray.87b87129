@@ -146,10 +146,6 @@ def _get_start_index(connectivity: xarray.DataArray) -> int:
 
     start_index = connectivity.attrs.get('start_index')
 
-    # These are the valid values
-    if start_index in {0, 1}:
-        return cast(int, start_index)
-
     # Some datasets use the strings '0' or '1'.
     # This does not adhere to the spec but is easy to interpret
     if start_index in {'0', '1'}:
