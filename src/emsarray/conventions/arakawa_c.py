@@ -174,7 +174,7 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
         super().__init__(dataset)
 
         if coordinate_names is not None:
-            if set(coordinate_names.keys()) != set(ArakawaCGridKind):
+            if not set(coordinate_names.keys()).issubset(set(ArakawaCGridKind)):
                 kinds = ", ".join(kind.name for kind in ArakawaCGridKind)
                 raise ValueError(f"coordinate_names must have keys {kinds}")
 
