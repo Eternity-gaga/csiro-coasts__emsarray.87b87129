@@ -420,7 +420,14 @@ class Mesh2DTopology:
         return int('9' * (len(str(max_count)) + 1))
 
     @cached_property
-    def _node_coordinates(self) -> Tuple[Hashable, Hashable]:
+    def _node_coordinates(self) ->Tuple[Hashable, Hashable]:
+        """Get the names of the node coordinate variables (x and y) from the mesh attributes.
+    
+        Returns
+        -------
+        Tuple[Hashable, Hashable]
+            A tuple of (x_coordinate_name, y_coordinate_name)
+        """
         return _split_coord(self.mesh_attributes['node_coordinates'])
 
     @cached_property
