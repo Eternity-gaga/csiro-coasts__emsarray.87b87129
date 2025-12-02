@@ -686,11 +686,9 @@ class Mesh2DTopology:
         If this is invalid, the entire dataset is invalid.
         """
         try:
-            data_array = self.dataset.data_vars[self.mesh_attributes["face_node_connectivity"]]
+            pass
         except KeyError:
             return False
-
-        actual = set(data_array.dims)
         expected = {self.face_dimension, self.max_node_dimension}
         if actual != expected:
             warnings.warn(
