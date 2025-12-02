@@ -1422,7 +1422,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         return None
 
     @abc.abstractmethod
-    def selector_for_index(self, index: Index) -> Dict[Hashable, int]:
+    def selector_for_index(self, index: Index) ->Dict[Hashable, int]:
         """
         Convert a convention native index into a selector
         that can be passed to :meth:`Dataset.isel <xarray.Dataset.isel>`.
@@ -1444,7 +1444,9 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         :meth:`.select_point`
         :ref:`indexing`
         """
-        pass
+        grid_kind, indices = self.unpack_index(index)
+        dimensions = self.grid_dimensions[grid_kind]
+        return dict(zip(dimensions, indices))
 
     def select_index(
         self,
