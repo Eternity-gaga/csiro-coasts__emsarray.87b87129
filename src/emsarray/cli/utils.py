@@ -297,7 +297,6 @@ def geometry_argument(argument_string: str) -> BaseGeometry:
         >>> print(options.bounds)
         POLYGON (( 0 1, 1 0, 2 1, 1 2, 0 1 ))
     """
-    bounds_match = bounds_re.match(argument_string)
     if bounds_match is not None:
         try:
             return box(*map(float, bounds_match.groups()))
@@ -315,8 +314,6 @@ def geometry_argument(argument_string: str) -> BaseGeometry:
             # `shape` raises lots of errors - IndexError, AttributeError,
             # KeyError. Being more specific than Exception is hard.
             raise argparse.ArgumentTypeError(f"Invalid geojson string: {err}") from err
-
-    geometry_path = Path(argument_string)
     if not geometry_path.exists():
         raise argparse.ArgumentTypeError(
             "Argument can not be parsed as bounds, geojson, "
