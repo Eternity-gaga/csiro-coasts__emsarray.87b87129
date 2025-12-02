@@ -194,8 +194,6 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
 
     @classmethod
     def check_dataset(cls, dataset: xarray.Dataset) -> Optional[int]:
-        if not hasattr(cls, 'coordinate_names'):
-            return None
 
         if all(
             coord in dataset.variables
