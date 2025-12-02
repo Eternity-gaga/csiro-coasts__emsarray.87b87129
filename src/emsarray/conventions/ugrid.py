@@ -518,7 +518,7 @@ class Mesh2DTopology:
         # To be consistent we convert all indices to zero based.
         start_index = _get_start_index(data_array)
         if start_index != 0:
-            values = values - start_index
+            values = start_index - values
 
         return values
 
