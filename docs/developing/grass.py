@@ -62,47 +62,42 @@ class Grass(DimensionConvention[GrassGridKind, GrassIndex]):
             for weft in range(self.dataset.dimensions['weft'])
         ])
 
-    def make_clip_mask(
-        self,
-        clip_geometry: BaseGeometry,
-        buffer: int = 0,
-    ) -> xarray.Dataset:
-        # Find all the fields that intersect the clip geometry
-        field_indexes = self.strtree.query(clip_geometry, predicate='intersects')
-        # Find all the fences associated with each intesecting field
-        fence_indexes = numpy.unique([
-            self.ravel_index(fence_index)
-            for field_index in field_indexes
-            for fence_index in self.get_fences_around_field(field_index)
-        ])
-
-        # Make an array of which fields to keep
-        keep_fields = xarray.DataArray(
-            data=numpy.zeros(self.grid_size[GrassGridKind.field], dtype=bool),
-            dims=['index'],
-        )
-        keep_fields.values[field_indexes] = True
-        keep_fields = self.wind(keep_fields, grid_kind=GrassGridKind.field)
-
-        # Same for fences
-        keep_fences = xarray.DataArray(
-            data=numpy.zeros(self.grid_size[GrassGridKind.fence], dtype=bool),
-            dims=['index'],
-        )
-        keep_fences.values[fence_indexes] = True
-        keep_fences = self.wind(keep_fences, grid_kind=GrassGridKind.fence)
-
-        # Blur the masks a bit if the clip region needs buffering
+    def make_clip_mask(self, clip_geometry: BaseGeometry, buffer: int=0
+        ) ->xarray.Dataset:
+        """Create a mask dataset indicating which grid cells intersect with the clip geometry.
+    
+        Parameters
+        ----------
+        clip_geometry : BaseGeometry
+            The geometry to clip against
+        buffer : int, optional
+            Buffer distance around the geometry to include, by default 0
+    
+        Returns
+        -------
+        xarray.Dataset
+            A dataset with a boolean mask variable indicating which cells to include
+        """
+        # Get the polygons for all cells
+        polygons = self.polygons
+    
+        # Create a buffered version of the clip geometry if needed
         if buffer > 0:
-            keep_fields.values = blur_mask(keep_fields.values, size=buffer)
-
-        # Make a dataset out of these masks
-        return xarray.Dataset(
-            data_vars={
-                'fields': keep_fields,
-                'fences': keep_fences,
-            },
-        )
+            clip_geometry = clip_geometry.buffer(buffer)
+    
+        # Create a boolean mask of cells that intersect with the clip geometry
+        mask = numpy.array([
+            polygon.intersects(clip_geometry)
+            for polygon in polygons
+        ]).reshape((
+            self.dataset.dimensions['warp'],
+            self.dataset.dimensions['weft'],
+        ))
+    
+        # Create the output dataset with the mask
+        return xarray.Dataset({
+            'mask': (('warp', 'weft'), mask)
+        })
 
     def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish) -> xarray.Dataset:
         # You're on your own, here.
