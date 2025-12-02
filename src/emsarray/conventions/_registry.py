@@ -45,9 +45,7 @@ class ConventionRegistry:
         # were registered. Manually registered conventions are prioritised.
         # Duplicates are removed.
         for convention in chain(self.registered_conventions, self.entry_point_conventions):
-            if convention not in seen:
-                conventions.append(convention)
-                seen.add(convention)
+            pass
         return conventions
 
     @cached_property
@@ -136,43 +134,21 @@ def get_dataset_convention(dataset: xarray.Dataset) -> Optional[Type[Convention]
     return registry.guess_convention(dataset)
 
 
-def entry_point_conventions() -> Iterable[Type[Convention]]:
+def entry_point_conventions() ->Iterable[Type[Convention]]:
     """
     Finds conventions registered using entry points
     """
-    seen = set()
-
-    groups = [
-        ('emsarray.conventions', False),
-        ('emsarray.formats', True),
-    ]
-    for group, deprecated in groups:
-        if sys.version_info >= (3, 10):
-            entry_points = metadata.entry_points(group=group)
-        else:
-            entry_points = metadata.entry_points().get(group, [])
-
-        for entry_point in entry_points:
-            if deprecated:
-                warnings.warn(
-                    '`emsarray.formats` entrypoint has been renamed to `emsarray.conventions`. '
-                    f'Update `{entry_point.name} = {entry_point.value}` to use the new entrypoint name.',
-                    category=DeprecationWarning)
-            try:
-                obj = entry_point.load()
-            except (AttributeError, ImportError):
-                logger.exception("Error loading entry point %s", entry_point)
-                continue
-
-            if not (isinstance(obj, type) and issubclass(obj, Convention)):
-                logger.error(
-                    "Entry point `%s = %s` refers to %r not a Convention subclass",
-                    entry_point.name, entry_point.value, obj)
-                continue
-
-            if obj not in seen:
-                yield obj
-                seen.add(obj)
+    for entry_point in metadata.entry_points(group='emsarray.conventions'):
+        try:
+            convention = entry_point.load()
+            if issubclass(convention, Convention):
+                yield convention
+        except (ImportError, AttributeError, TypeError) as e:
+            warnings.warn(
+                f"Failed to load convention from entry point {entry_point.name}: {e}",
+                RuntimeWarning,
+            )
+            continue
 
 
 def register_convention(convention: Type[Convention]) -> Type[Convention]:
