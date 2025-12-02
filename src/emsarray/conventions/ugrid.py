@@ -622,11 +622,9 @@ class Mesh2DTopology:
             return False
 
         try:
-            data_array = self.dataset.data_vars[self.mesh_attributes["edge_face_connectivity"]]
+            pass
         except KeyError:
             return False
-
-        actual = set(data_array.dims)
         expected = {self.edge_dimension, self.two_dimension}
         if actual != expected:
             warnings.warn(
