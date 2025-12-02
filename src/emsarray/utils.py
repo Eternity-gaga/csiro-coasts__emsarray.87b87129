@@ -689,20 +689,37 @@ class RequiresExtraException(Exception):
         self.extra = extra
 
 
-def requires_extra(
-    extra: str,
-    import_error: Optional[ImportError],
-    exception_class: Type[RequiresExtraException] = RequiresExtraException,
-) -> Callable[[_T], _T]:
-    if import_error is None:
-        return lambda fn: fn
+def requires_extra(extra: str, import_error: Optional[ImportError],
+    exception_class: Type[RequiresExtraException]=RequiresExtraException
+    ) ->Callable[[_T], _T]:
+    """A decorator that marks a function as requiring an optional dependency.
+    If the dependency is not available, raises an exception when the function is called.
 
-    def error_decorator(fn: _T) -> _T:
-        @functools.wraps(fn)  # type: ignore
-        def error(*args: Any, **kwargs: Any) -> Any:
-            raise exception_class(extra) from import_error
-        return error  # type: ignore
-    return error_decorator
+    Parameters
+    ----------
+    extra : str
+        The name of the extra dependency required
+    import_error : Optional[ImportError]
+        The ImportError that occurred when trying to import the dependency,
+        or None if the import succeeded
+    exception_class : Type[RequiresExtraException]
+        The exception class to raise if the dependency is not available.
+        Defaults to RequiresExtraException.
+
+    Returns
+    -------
+    Callable[[_T], _T]
+        A decorator that will check for the dependency before allowing the
+        function to be called.
+    """
+    def decorator(fn: _T) -> _T:
+        @functools.wraps(fn)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            if import_error is not None:
+                raise exception_class(extra)
+            return fn(*args, **kwargs)
+        return cast(_T, wrapper)
+    return decorator
 
 
 def make_polygons_with_holes(
