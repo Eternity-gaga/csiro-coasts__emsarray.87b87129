@@ -200,14 +200,9 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
     default_grid_kind = CFGridKind.face
     topology_class: Type[Topology]
 
-    def __init__(
-        self,
-        dataset: xarray.Dataset,
-        *,
-        latitude: Optional[Hashable] = None,
-        longitude: Optional[Hashable] = None,
-        topology: Optional[Topology] = None,
-    ) -> None:
+    def __init__(self, dataset: xarray.Dataset, *, latitude: Optional[Hashable]
+        =None, longitude: Optional[Hashable]=None, topology: Optional[Topology]
+        =None) ->None:
         """
         Construct a new :class:`CFGrid` instance.
 
@@ -228,16 +223,10 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
             Optional, allows you to override the default topology helper.
         """
         super().__init__(dataset)
-        if latitude is not None and longitude is not None:
-            if topology is not None:
-                raise TypeError(
-                    "Can not pass both latitude and longitude arguments, "
-                    "and the topology argument")
-            topology = self.topology_class(
-                self.dataset, latitude=latitude, longitude=longitude)
-
-        if topology is not None:
-            self.topology = topology
+        self.dataset = dataset
+        self._latitude = latitude
+        self._longitude = longitude
+        self._topology = topology
 
     @cached_property
     def topology(self) -> Topology:
