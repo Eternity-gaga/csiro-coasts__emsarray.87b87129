@@ -81,9 +81,9 @@ class ArakawaCGridTopology:
 
     def __repr__(self) -> str:
         bits = (f"{key}: {value!r}" for key, value in [
+            ('shape', self.shape),
             ('latitude', self.latitude_name),
             ('longitude', self.longitude_name),
-            ('shape', self.shape),
         ])
         details = ', '.join(bits)
         name = type(self).__name__
