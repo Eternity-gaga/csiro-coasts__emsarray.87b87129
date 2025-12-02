@@ -317,27 +317,9 @@ def plot_on_figure(
         # Plot the polygon shapes for want of anything else to draw
         collection = convention.make_poly_collection()
         axes.add_collection(collection)
-        if title is None:
-            title = 'Geometry'
-
-    if scalar is not None:
-        # Plot a scalar variable on the polygons using a colour map
-        collection = convention.make_poly_collection(
-            scalar, cmap='jet', edgecolor='face')
-        axes.add_collection(collection)
-        units = scalar.attrs.get('units')
-        figure.colorbar(collection, ax=axes, location='right', label=units)
-
-    if vector is not None:
-        # Plot a vector variable using a quiver
-        quiver = convention.make_quiver(axes, *vector)
-        axes.add_collection(quiver)
 
     if title:
         axes.set_title(title)
-
-    if landmarks:
-        add_landmarks(axes, landmarks)
 
     if coast:
         add_coast(axes)
