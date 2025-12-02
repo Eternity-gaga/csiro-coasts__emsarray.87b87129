@@ -270,7 +270,8 @@ def disable_default_fill_value(dataset_or_array: Union[xarray.Dataset, xarray.Da
             variable.encoding["_FillValue"] = None
 
 
-def dataset_like(sample_dataset: xarray.Dataset, new_dataset: xarray.Dataset) -> xarray.Dataset:
+def dataset_like(sample_dataset: xarray.Dataset, new_dataset: xarray.Dataset
+    ) ->xarray.Dataset:
     """
     Take an example dataset, and another dataset with identical variable names
     and coordinates, and rearrange the new dataset to have identical ordering
@@ -291,25 +292,20 @@ def dataset_like(sample_dataset: xarray.Dataset, new_dataset: xarray.Dataset) ->
         A new dataset with attributes and orderings taken from
         ``sample_dataset`` and data taken from ``new_dataset``.
     """
-    like_dataset = xarray.Dataset(
-        # The keys are listed in-order in sample_dataset.
-        # Remaking `new_dataset` using this order will fix most things
-        data_vars={key: new_dataset[key] for key in sample_dataset.data_vars.keys()},
-        coords={key: new_dataset[key] for key in sample_dataset.coords.keys()},
-    )
-    like_dataset.attrs = new_dataset.attrs.copy()
-    like_dataset.encoding = new_dataset.encoding.copy()
-
-    # Copy over attributes and encodings
-    _update_no_clobber(sample_dataset.attrs, like_dataset.attrs)
-    _update_no_clobber(sample_dataset.encoding, like_dataset.encoding)
-    for key, sample_variable in sample_dataset.variables.items():
-        new_variable = like_dataset.variables[key]
-        _update_no_clobber(sample_variable.attrs, new_variable.attrs)
-        _update_no_clobber(sample_variable.encoding, new_variable.encoding)
-
-    # Done!
-    return like_dataset
+    # Create a new empty dataset with the same structure as sample_dataset
+    result = sample_dataset.copy(deep=False)
+    
+    # Copy data from new_dataset while maintaining sample_dataset's structure
+    for var_name in sample_dataset.variables:
+        if var_name in new_dataset.variables:
+            result[var_name].data = new_dataset[var_name].data
+            # Copy attributes from new_dataset, but don't overwrite existing ones
+            _update_no_clobber(new_dataset[var_name].attrs, result[var_name].attrs)
+    
+    # Copy global attributes from new_dataset, but don't overwrite existing ones
+    _update_no_clobber(new_dataset.attrs, result.attrs)
+    
+    return result
 
 
 def _update_no_clobber(source: Mapping[Hashable, Any], dest: MutableMapping[Hashable, Any]) -> None:
