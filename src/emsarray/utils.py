@@ -578,9 +578,6 @@ def ravel_dimensions(
     if linear_dimension is None:
         suffix = 0
         linear_dimension = 'index'
-        while linear_dimension in existing_dims:
-            linear_dimension = f'index_{suffix}'
-            suffix += 1
     new_dims = existing_dims + (linear_dimension,)
 
     coords = {
