@@ -165,32 +165,31 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
 
     coordinate_names: ArakawaCCoordinates
 
-    def __init__(
-        self,
-        dataset: xarray.Dataset,
-        *,
-        coordinate_names: Optional[Dict[Hashable, Tuple[Hashable, Hashable]]] = None,
-    ):
-        super().__init__(dataset)
-
-        if coordinate_names is not None:
-            if set(coordinate_names.keys()) != set(ArakawaCGridKind):
-                kinds = ", ".join(kind.name for kind in ArakawaCGridKind)
-                raise ValueError(f"coordinate_names must have keys {kinds}")
-
+    def __init__(self, dataset: xarray.Dataset, *, coordinate_names: Optional[
+        Dict[Hashable, Tuple[Hashable, Hashable]]]=None):
+        """Initialize an Arakawa C grid convention.
+    
+        Parameters
+        ----------
+        dataset : xarray.Dataset
+            The dataset containing the Arakawa C grid
+        coordinate_names : dict, optional
+            A dict mapping grid kinds to (latitude, longitude) coordinate names.
+            If None, defaults to standard names ('y_face', 'x_face', etc.)
+        """
+        self.dataset = dataset
+        if coordinate_names is None:
+            self.coordinate_names = {
+                ArakawaCGridKind.face: ('y_face', 'x_face'),
+                ArakawaCGridKind.left: ('y_left', 'x_left'),
+                ArakawaCGridKind.back: ('y_back', 'x_back'),
+                ArakawaCGridKind.node: ('y_node', 'x_node'),
+            }
+        else:
             self.coordinate_names = {
                 ArakawaCGridKind(kind): coords
                 for kind, coords in coordinate_names.items()
             }
-
-        # Check that coordinate_names has been defined.
-        # It may have been hard coded on a subclass.
-        if not hasattr(self, 'coordinate_names'):
-            raise TypeError(
-                "Grid coordinates have not been defined. "
-                "You must either pass the `coordinate_names` parameter, "
-                "or set it on a subclass."
-            )
 
     @classmethod
     def check_dataset(cls, dataset: xarray.Dataset) -> Optional[int]:
