@@ -37,7 +37,10 @@ def main(options: argparse.Namespace) -> None:
     --------
     :ref:`cli`
     """
-    options.func(options)
+    try:
+        options.func(options)
+    except:
+        pass
 
 
 def _find_all_commands() -> Iterable[Type[BaseCommand]]:
