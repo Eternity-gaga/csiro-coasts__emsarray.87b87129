@@ -1192,21 +1192,12 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
         new_node_indices = integer_indices(clip_mask.data_vars['new_node_index'])
         new_face_indices = integer_indices(clip_mask.data_vars['new_face_index'])
         has_edges = 'new_edge_index' in clip_mask.data_vars
-        if has_edges:
-            new_edge_indices = integer_indices(clip_mask.data_vars['new_edge_index'])
 
         # Re-index the face_node_connectivity variable
         topology_variables.append(update_connectivity(
             topology.face_node_connectivity, topology.face_node_array,
             new_face_indices, new_node_indices,
             primary_dimension=topology.face_dimension, fill_value=new_fill_value))
-
-        # Re-index each of the optional connectivity variables
-        if has_edges and topology.has_valid_face_edge_connectivity:
-            topology_variables.append(update_connectivity(
-                topology.face_edge_connectivity, topology.face_edge_array,
-                new_face_indices, new_edge_indices,
-                primary_dimension=topology.edge_dimension, fill_value=new_fill_value))
 
         if topology.has_valid_face_face_connectivity:
             topology_variables.append(update_connectivity(
@@ -1252,36 +1243,6 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
             data_array_path = work_path / (str(name) + '.nc')
             if name in topology_variable_names:
                 logger.debug("Skipping %r as it is a topology variable", name)
-
-            elif set(data_array.dims).isdisjoint(mesh_dimensions):
-                logger.debug("Using %r as-is, as it has no mesh dimensions", name)
-                data_array = data_array.copy()
-                utils.disable_default_fill_value(data_array)
-                data_array.to_netcdf(data_array_path)
-                mfdataset_paths.append(data_array_path)
-                del data_array
-
-            else:
-                logger.debug("Slicing %r, dimensions %r", name, data_array.dims)
-                # This is basically doing `data_array.isel({dimension: rows})`,
-                # except that `isel` does this _very_ slowly.
-                values = data_array.values
-                for index, dim in enumerate(data_array.dims):
-                    # For each dimension in the data array, if it is one of
-                    # the dimensions that we want to subset on...
-                    if dim in dimension_masks:
-                        # ... make a tuple slice like (:, :, :, bool_array)
-                        # where bool_array indicates which rows to include
-                        slice_index = tuple([numpy.s_[:]] * index + [dimension_masks[dim]])  # type: ignore
-                        values = values[slice_index]
-
-                data_array = xarray.DataArray(data=values, dims=data_array.dims, name=name)
-                utils.disable_default_fill_value(data_array)
-                data_array.to_netcdf(data_array_path)
-                mfdataset_paths.append(data_array_path)
-
-                del data_array
-                del values
 
         logger.debug("Merging individual variables...")
         new_dataset = xarray.open_mfdataset(mfdataset_paths, lock=False)
