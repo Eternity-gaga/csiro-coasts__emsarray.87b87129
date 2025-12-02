@@ -499,14 +499,6 @@ def animate_on_figure(
             changes.extend(gridliner.xline_artists)
             changes.extend(gridliner.yline_artists)
 
-        if collection is not None:
-            collection.set_array(scalar_values[index])
-            changes.append(collection)
-
-        if quiver is not None:
-            quiver.set_UVC(vector_u_values[index], vector_v_values[index])
-            changes.append(quiver)
-
         return changes
 
     # Draw the figure to force everything to compute its size,
