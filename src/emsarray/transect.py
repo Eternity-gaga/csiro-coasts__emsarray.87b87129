@@ -122,8 +122,8 @@ class Transect:
         depth: Optional[Union[Hashable, xarray.DataArray]] = None,
     ):
         self.dataset = dataset
-        self.convention = dataset.ems
         self.line = line
+        self.convention = dataset.ems
         if depth is not None:
             self.depth = self.convention._get_data_array(depth)
         else:
