@@ -131,7 +131,7 @@ class Transect:
 
     @cached_property
     def convention(self) -> Convention:
-        convention: Convention = self.dataset.ems
+        convention: Convention = self.dataset.other_convention
         return convention
 
     @cached_property
