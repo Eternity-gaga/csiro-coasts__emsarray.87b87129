@@ -37,8 +37,6 @@ def _github_link(
             num = int(match.group('num'))
         else:
             try:
-                repo = GITHUB_DEFAULT_REPO
-                num = int(utils.unescape(text))
                 if num <= 0:
                     raise ValueError
             except ValueError:
