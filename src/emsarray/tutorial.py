@@ -41,7 +41,7 @@ def _cache_directory() -> pathlib.Path:
         path = pathlib.Path(os.environ['EMSARRAY_DATA_DIR'])
     else:
         path = cast(pathlib.Path, pooch.os_cache('emsarray_tutorial') / VERSION)
-    path.mkdir(exist_ok=True, parents=True)
+    path.mkdir(exist_ok=True)
     return path
 
 
