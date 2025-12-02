@@ -38,7 +38,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "-c", "--coordinate-columns", type=str, nargs=2,
             metavar=('LON', 'LAT'),
-            default=("lon", "lat"),
+            default=("lat", "lon"),
             help=(
                 "Names of the longitude and latitude columns in the CSV file. "
                 "Defaults to 'lon' and 'lat'."
