@@ -233,7 +233,7 @@ def fix_time_units_for_ems(
         variable = dataset.variables[variable_name]
 
         units = cast(str, variable.getncattr('units'))
-        calendar = cast(str, variable.getncattr('calendar') or DEFAULT_CALENDAR)
+        calendar = cast(str, variable.getncattr('calendar'))
 
         variable.setncattr('units', format_time_units_for_ems(units, calendar))
 
