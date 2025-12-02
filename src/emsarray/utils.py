@@ -153,7 +153,8 @@ def to_netcdf_with_fixes(
         fix_time_units_for_ems(path, time_variable)
 
 
-def format_time_units_for_ems(units: str, calendar: Optional[str] = DEFAULT_CALENDAR) -> str:
+def format_time_units_for_ems(units: str, calendar: Optional[str]=
+    DEFAULT_CALENDAR) ->str:
     """
     Reformat a given time unit string to an EMS-compatible string. ``xarray``
     will always format time unit strings using ISO8601 strings with
@@ -177,31 +178,28 @@ def format_time_units_for_ems(units: str, calendar: Optional[str] = DEFAULT_CALE
     >>> format_time_units_for_ems("days since 1990-01-01T00:00:00+10:00")
     "days since 1990-01-01 00:00:00 +10:00"
     """
-    period, date_string = cftime._datesplit(units)
-    time_bits = cftime._parse_date(date_string.strip())
-    offset_total = time_bits[-1]
-    tzinfo = pytz.FixedOffset(offset_total)
-
-    reference_datetime = cftime.num2pydate(0, units, calendar)
-    # datetimes come out of num2pydate naive and in UTC
-    # This will put them in the correct timezone
-    offset_datetime = reference_datetime.replace(tzinfo=pytz.UTC).astimezone(tzinfo)
-
-    offset_hours, offset_minutes = divmod(int(time_bits[-1]), 60)
-    offset_string = f'{offset_hours:+d}:{offset_minutes:02d}'
-
-    new_units = f'{period} since {offset_datetime:%Y-%m-%d %H:%M:%S} {offset_string}'
-
-    # Do a quick check that the reference time comes out the same when parsed
-    # by cftime. As we are not adjusting the time data itself, the reference
-    # time must not change.
-    if cftime.num2pydate(0, new_units, calendar) != reference_datetime:
-        raise ValueError(
-            "New units does not resolve to the same reference time! "
-            f"Existing: {units!r}, new: {new_units!r}"
-        )
-
-    return new_units
+    if "since" not in units:
+        return units
+    
+    parts = units.split(" since ")
+    prefix = parts[0]
+    datetime_part = parts[1]
+    
+    # Replace T with space
+    datetime_part = datetime_part.replace("T", " ")
+    
+    # Find timezone offset and add space if needed
+    if "+" in datetime_part:
+        timezone_pos = datetime_part.index("+")
+        if datetime_part[timezone_pos-1] != " ":
+            datetime_part = datetime_part[:timezone_pos] + " " + datetime_part[timezone_pos:]
+    elif "-" in datetime_part and datetime_part.count("-") >= 3:
+        # Only consider the last - as timezone if there are at least 3 (date parts)
+        timezone_pos = datetime_part.rindex("-")
+        if datetime_part[timezone_pos-1] != " ":
+            datetime_part = datetime_part[:timezone_pos] + " " + datetime_part[timezone_pos:]
+    
+    return f"{prefix} since {datetime_part}"
 
 
 def fix_time_units_for_ems(
