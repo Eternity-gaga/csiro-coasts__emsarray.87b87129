@@ -246,7 +246,7 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
         Topology for the node grid,
         an instance of :class:`ArakawaCGridTopology`.
         """
-        return self._topology_for_grid_kind[ArakawaCGridKind.node]
+        return self._topology_for_grid_kind[ArakawaCGridKind.face]
 
     @cached_property
     def grid_dimensions(self) -> Dict[ArakawaCGridKind, Sequence[Hashable]]:
