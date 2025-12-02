@@ -171,9 +171,6 @@ def _triangulate_polygon(polygon: Polygon) -> List[Tuple[Vertex, Vertex, Vertex]
         coords = exterior.coords[:-1]
         # We try and make an ear from vertices (i, i+1, i+2)
         for i in range(len(coords) - 2):
-            # If the diagonal between i and i+2 is within the larger polygon,
-            # then this entire triangle is within the larger polygon
-            vertices = [coords[i], coords[i + 2]]
             multipoint = MultiPoint(vertices)
             diagonal = LineString(vertices)
             if (

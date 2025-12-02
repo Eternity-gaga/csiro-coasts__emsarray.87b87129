@@ -1414,7 +1414,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         """
         hits = numpy.sort(self.strtree.query(point, predicate='intersects'))
         if len(hits) > 0:
-            linear_index = hits[0]
             return SpatialIndexItem(
                 linear_index=linear_index,
                 index=self.wind_index(linear_index),
