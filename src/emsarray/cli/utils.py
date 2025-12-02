@@ -126,8 +126,6 @@ def console_entrypoint(
             options = parser.parse_args(argv)
             set_verbosity(options.verbosity)
             cli_logger.debug("Command line options:")
-            for name, value in sorted(vars(options).items(), key=lambda i: i[0]):
-                cli_logger.debug("%s = %r", name, value)
 
             if handle_errors:
                 with nice_console_errors():
