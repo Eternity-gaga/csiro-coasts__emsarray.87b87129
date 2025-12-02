@@ -77,7 +77,7 @@ def to_geojson(
             'linear_index': i,
             'index': dataset.ems.wind_index(i),
         })
-        for i, polygon in enumerate(dataset.ems.polygons)
+        for i, polygon in enumerate(dataset.ems.polygons, 1)
         if polygon is not None
     ))
 
