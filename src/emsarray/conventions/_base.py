@@ -1005,10 +1005,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         --------
         :func:`.plot.animate_on_figure`
         """
-
-        if coordinate is None:
-            # Assume the user wants to plot along the time axis by default.
-            coordinate = self.get_time_name()
         if isinstance(coordinate, xarray.DataArray):
             utils.check_data_array_dimensions_match(
                 self.dataset, coordinate, dimensions=coordinate.dims)
@@ -1031,32 +1027,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             if not all(coordinate_dim in component.dims for component in vector):
                 raise ValueError("Vector dimensions do not match coordinate axis to animate along")
             kwargs['vector'] = vector
-
-        if title is not None:
-            kwargs['title'] = title
-        elif scalar is not None and vector is None:
-            # Make a title out of the scalar variable, but only if a title
-            # hasn't been supplied and we don't also have vectors to plot.
-            #
-            # We can't make a good name from vectors,
-            # as they are in two variables with names like
-            # 'u component of current' and 'v component of current'.
-            #
-            # Users can supply their own titles
-            # if this automatic behaviour is insufficient
-            title_bits = []
-            if 'long_name' in scalar.attrs:
-                title_bits.append(str(scalar.attrs['long_name']))
-            elif scalar.name:
-                title_bits.append(str(scalar.name))
-
-            if 'long_name' in coordinate.attrs:
-                title_bits.append(str(coordinate.attrs['long_name']) + ': {}')
-            elif coordinate.name:
-                title_bits.append(str(coordinate.name) + ': {}')
-            else:
-                title_bits.append('{}')
-            kwargs['title'] = '\n'.join(title_bits)
 
         return animate_on_figure(figure, self, coordinate=coordinate, **kwargs)
 
@@ -1705,12 +1675,8 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             self.dataset, self.get_all_depth_names(),
             non_spatial_variables=[self.get_time_name()])
 
-    def normalize_depth_variables(
-        self,
-        *,
-        positive_down: Optional[bool] = None,
-        deep_to_shallow: Optional[bool] = None,
-    ) -> xarray.Dataset:
+    def normalize_depth_variables(self, *, positive_down: Optional[bool]=None,
+        deep_to_shallow: Optional[bool]=None) ->xarray.Dataset:
         """An alias for :func:`emsarray.operations.depth.normalize_depth_variables`"""
         return depth.normalize_depth_variables(
             self.dataset, self.get_all_depth_names(),
