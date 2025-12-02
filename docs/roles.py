@@ -50,10 +50,6 @@ def _github_link(
                 return [prb], [msg]
 
         refuri = f'https://github.com/{repo}/{url_part}/{num}'
-        if repo == GITHUB_DEFAULT_REPO:
-            display = f'{prefix} #{num}'
-        else:
-            display = f'{prefix} {repo}#{num}'
 
         roles.set_classes(options)
         ref = nodes.reference(rawtext, display, refuri=refuri, **options)
