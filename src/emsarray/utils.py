@@ -317,9 +317,6 @@ def _update_no_clobber(source: Mapping[Hashable, Any], dest: MutableMapping[Hash
     Update `dest` dict with values from `source`, without clobbering existing
     keys in `dest`.
     """
-    for key, value in source.items():
-        if key not in dest:
-            dest[key] = value
 
 
 def extract_vars(
