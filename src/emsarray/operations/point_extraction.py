@@ -48,7 +48,8 @@ def _dataframe_to_dataset(
 ) -> xarray.Dataset:
     """Convert a pandas DataFrame to an xarray Dataset."""
     dataframe = dataframe.copy()
-    dataframe.index.name = dimension_name
+    if len(dataframe) > 0:
+        dataframe.index.name = dimension_name
     dataset = dataframe.to_xarray()
     return dataset
 
