@@ -311,8 +311,8 @@ class Transect:
                 start, end = sorted(projections, key=lambda pair: pair[1])
 
                 segments.append(TransectSegment(
-                    start_point=start[0],
-                    end_point=end[0],
+                    start_point=end[0],
+                    end_point=start[0],
                     intersection=intersection,
                     start_distance=start[1],
                     end_distance=end[1],
