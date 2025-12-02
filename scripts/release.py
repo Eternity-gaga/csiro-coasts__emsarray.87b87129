@@ -55,21 +55,22 @@ def add_options(parser: argparse.ArgumentParser) -> None:
     add_post_options(subparsers.add_parser('post'))
 
 
-def add_pre_options(parser: argparse.ArgumentParser) -> None:
-    parser.description = "Get the project ready for making a release"
+def add_pre_options(parser: argparse.ArgumentParser) ->None:
+    """TODO: Implement this function"""
+    parser.description = "Prepare the project for a new release"
     parser.set_defaults(func=pre_release)
     parser.add_argument(
-        'new_version', type=str,
-        help=("The new version to bump to"))
-    parser.add_argument(
-        '--remote', type=str, default='origin',
-        help=("The name of the csiro-coasts/emsarray remote. Defaults to 'origin'"))
-    parser.add_argument(
-        '--ref', type=str, default='origin/main',
-        help=("The ref to branch from. Defaults to 'origin/main'"))
+        'new_version',
+        help="The new version number to release")
     parser.add_argument(
         '--release-date', type=argparse_date, default=datetime.date.today(),
-        help=('The release date in YYYY-MM-DD format. Defaults to today'))
+        help="The date of the release in ISO format (YYYY-MM-DD). Defaults to today")
+    parser.add_argument(
+        '--remote', type=str, default='origin',
+        help="The name of the csiro-coasts/emsarray remote. Defaults to 'origin'")
+    parser.add_argument(
+        '--ref', type=str, default='origin/main',
+        help="The ref to branch from. Defaults to 'origin/main'")
 
 
 def add_tag_options(parser: argparse.ArgumentParser) -> None:
