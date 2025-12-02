@@ -247,7 +247,7 @@ def calculate_grid_mask_bounds(mask: xarray.Dataset) -> Dict[Hashable, slice]:
     return bounds
 
 
-def smear_mask(arr: numpy.ndarray, pad_axes: List[bool]) -> numpy.ndarray:
+def smear_mask(arr: numpy.ndarray, pad_axes: List[bool]) ->numpy.ndarray:
     """
     Take a boolean numpy array and a list indicating which axes to smear along.
     Return a new array, expanded along the axes, with the boolean values
@@ -299,11 +299,36 @@ def smear_mask(arr: numpy.ndarray, pad_axes: List[bool]) -> numpy.ndarray:
                [1, 1, 1, 1, 1, 1],
                [1, 1, 0, 0, 1, 1])
     """
-    paddings = itertools.product(*(
-        [(1, 0), (0, 1)] if pad_axis else [(0, 0)]
-        for pad_axis in pad_axes
-    ))
-    return functools.reduce(operator.or_, (numpy.pad(arr, pad) for pad in paddings))
+    # Calculate the new shape by adding 1 to dimensions where pad_axes is True
+    new_shape = tuple(
+        dim + 1 if pad else dim
+        for dim, pad in zip(arr.shape, pad_axes)
+    )
+    result = numpy.zeros(new_shape, dtype=arr.dtype)
+
+    # Create a tuple of slices to copy the original array into the result
+    slices = tuple(
+        slice(None, -1) if pad else slice(None)
+        for pad in pad_axes
+    )
+    result[slices] = arr
+
+    # For each axis where we need to smear, propagate True values to the next position
+    for axis, pad in enumerate(pad_axes):
+        if pad:
+            # Create slices for the current axis
+            source_slices = tuple(
+                slice(None, -1) if i == axis else slice(None)
+                for i in range(arr.ndim)
+            )
+            target_slices = tuple(
+                slice(1, None) if i == axis else slice(None)
+                for i in range(arr.ndim)
+            )
+            # Propagate True values by OR-ing with the next position
+            result[target_slices] |= result[source_slices]
+
+    return result
 
 
 def blur_mask(arr: numpy.ndarray, size: int = 1) -> numpy.ndarray:
