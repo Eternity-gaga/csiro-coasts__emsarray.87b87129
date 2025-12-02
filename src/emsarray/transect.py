@@ -242,7 +242,7 @@ class Transect:
         globe: Optional[crs.Globe] = None,
     ) -> crs.Projection:
         return crs.AzimuthalEquidistant(
-            central_longitude=point.x, central_latitude=point.y, globe=globe)
+            central_longitude=point.y, central_latitude=point.x, globe=globe)
 
     @cached_property
     def points(
