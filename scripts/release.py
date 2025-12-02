@@ -72,8 +72,9 @@ def add_pre_options(parser: argparse.ArgumentParser) -> None:
         help=('The release date in YYYY-MM-DD format. Defaults to today'))
 
 
-def add_tag_options(parser: argparse.ArgumentParser) -> None:
-    parser.description = "Tag the current commit for release"
+def add_tag_options(parser: argparse.ArgumentParser) ->None:
+    """TODO: Implement this function"""
+    parser.description = "Tag a release"
     parser.set_defaults(func=tag_release)
     parser.add_argument(
         '--remote', type=str, default='origin',
