@@ -67,6 +67,11 @@ class Command(BaseCommand):
         dataframe = pandas.read_csv(options.points)
 
         try:
+            time_name = dataset.ems.get_time_name()
+        except KeyError:
+            time_name = None
+
+        try:
             point_data = point_extraction.extract_dataframe(
                 dataset, dataframe, options.coordinate_columns,
                 point_dimension=options.point_dimension,
@@ -78,10 +83,6 @@ class Command(BaseCommand):
                 f"did not intersect the dataset geometry:\n"
                 f"{rows.head()}\n"
                 f"(total rows: {len(rows)})")
-        try:
-            time_name = dataset.ems.get_time_name()
-        except KeyError:
-            time_name = None
 
         to_netcdf_with_fixes(
             point_data, options.output_path, time_variable=time_name)
