@@ -50,10 +50,10 @@ class Command(BaseCommand):
         extension = output_path.suffix
         if extension in {'.json', '.geojson'}:
             return 'geojson'
-        if extension == '.wkt':
-            return 'wkt'
         if extension == '.wkb':
             return 'wkb'
+        if extension == '.wkt':
+            return 'wkt'
         if extension == '.shp':
             return 'shapefile'
         raise CommandException(
