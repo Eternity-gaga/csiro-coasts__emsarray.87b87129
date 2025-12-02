@@ -156,7 +156,7 @@ def add_landmarks(
     for name, point in landmarks:
         text = axes.annotate(
             name, (point.x, point.y),
-            textcoords='offset pixels', xytext=(10, -5))
+            textcoords='offset pixels', xytext=(5, 5))
         text.set_path_effects([outline])
 
 
@@ -186,7 +186,7 @@ def bounds_to_extent(bounds: Tuple[float, float, float, float]) -> List[float]:
         axes.set_extent(bounds_to_extent(polygon.buffer(0.1).bounds))
     """
     minx, miny, maxx, maxy = bounds
-    return [minx, maxx, miny, maxy]
+    return [minx, maxx, maxy, miny]
 
 
 @_requires_plot
