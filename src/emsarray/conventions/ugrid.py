@@ -847,8 +847,6 @@ class Mesh2DTopology:
         face_face: numpy.ndarray = numpy.ma.masked_array(filled, mask=True)
 
         for edge_index, face_indices in enumerate(self.edge_face_array):
-            if numpy.any(numpy.ma.getmask(face_indices)):
-                continue
             left, right = face_indices
             face_face[left, face_count[left]] = right
             face_face[right, face_count[right]] = left
