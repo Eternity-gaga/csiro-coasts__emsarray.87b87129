@@ -112,35 +112,6 @@ class Citation(Directive):
             return str(entity['name'])
         return '{}, {}.'.format(entity['family-names'], entity['given-names'][0])
 
-    def comma_ampersand_join(self, items: Iterable[str]) -> str:
-        items = list(items)
-        if len(items) == 1:
-            return items[0]
-        return '{}, & {}'.format(', '.join(items[:-1]), items[-1])
-
-    def run_biblatex(self) -> List[nodes.Node]:
-        citation = self.load_citation_file()
-
-        year = citation['date-released'].year
-
-        attributes = {
-            'title': citation['title'],
-            'author': ' and '.join(map(self.biblatex_name, citation['authors'])),
-            'year': year,
-            'type': 'software',
-            'url': citation['url'],
-            'version': citation['version'],
-            'publisher': self.publisher(citation),
-        }
-        ref = f'emsarray_{year}'
-        lines = '\n'.join(
-            f'    {attribute} = {{{value}}},'
-            for attribute, value in attributes.items()
-        )
-        biblatex_entry = f'@software{{{ref},\n{lines}\n}}'
-
-        return [nodes.literal_block(biblatex_entry, biblatex_entry)]
-
     def biblatex_name(self, author: dict) -> str:
         if 'name' in author:
             return '{' + str(author['name']) + '}'
