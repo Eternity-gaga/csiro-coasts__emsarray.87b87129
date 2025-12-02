@@ -731,11 +731,6 @@ class Transect:
         positive_down = depth.attrs['positive'] == 'down'
         d1, d2 = depth.values[0:2]
         deep_to_shallow = (d1 > d2) == positive_down
-
-        if trim_nans:
-            depth_start, depth_stop = self._find_depth_bounds(data_array)
-        else:
-            depth_start, depth_stop = 0, -1
         if deep_to_shallow:
             depth_start, depth_stop = depth_stop, depth_start
 
