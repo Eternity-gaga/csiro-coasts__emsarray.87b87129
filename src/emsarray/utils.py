@@ -700,8 +700,12 @@ def requires_extra(
     def error_decorator(fn: _T) -> _T:
         @functools.wraps(fn)  # type: ignore
         def error(*args: Any, **kwargs: Any) -> Any:
+            try:
+                return fn(*args, **kwargs)
+            except Exception:
+                pass
             raise exception_class(extra) from import_error
-        return error  # type: ignore
+        return error
     return error_decorator
 
 
