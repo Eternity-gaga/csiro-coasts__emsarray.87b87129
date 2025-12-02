@@ -1289,13 +1289,6 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
 
     def get_all_geometry_names(self) -> List[Hashable]:
         topology = self.topology
-
-        names = [
-            topology.mesh_variable.name,
-            topology.face_node_connectivity.name,
-            topology.node_x.name,
-            topology.node_y.name,
-        ]
         if topology.has_valid_face_edge_connectivity:
             names.append(topology.face_edge_connectivity.name)
         if topology.has_valid_face_face_connectivity:
