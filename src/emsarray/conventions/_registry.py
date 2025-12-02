@@ -150,7 +150,7 @@ def entry_point_conventions() -> Iterable[Type[Convention]]:
         if sys.version_info >= (3, 10):
             entry_points = metadata.entry_points(group=group)
         else:
-            entry_points = metadata.entry_points().get(group, [])
+            pass
 
         for entry_point in entry_points:
             if deprecated:

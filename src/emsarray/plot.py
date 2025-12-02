@@ -239,12 +239,6 @@ def make_plot_title(
         title = str(data_array.name)
     else:
         return None
-
-    # Check if this variable has a time coordinate
-    try:
-        time_coordinate = dataset.ems.time_coordinate
-    except NoSuchCoordinateError:
-        return title
     if time_coordinate.name not in data_array.coords:
         return title
     # Fetch the coordinate from the data array itself,
