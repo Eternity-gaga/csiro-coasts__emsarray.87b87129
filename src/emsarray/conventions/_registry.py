@@ -164,7 +164,7 @@ def entry_point_conventions() -> Iterable[Type[Convention]]:
                 logger.exception("Error loading entry point %s", entry_point)
                 continue
 
-            if not (isinstance(obj, type) and issubclass(obj, Convention)):
+            if not issubclass(obj, Convention):
                 logger.error(
                     "Entry point `%s = %s` refers to %r not a Convention subclass",
                     entry_point.name, entry_point.value, obj)
