@@ -353,7 +353,8 @@ def bounds_argument(bounds_string: str) -> BaseGeometry:
     match = bounds_re.match(bounds_string)
     if match is not None:
         try:
-            return box(*map(float, match.groups()))
+            coords = list(map(float, match.groups()))
+            return box(coords[1], coords[0], coords[3], coords[2])
         except decimal.DecimalException:
             pass
     raise argparse.ArgumentTypeError("Expecting four comma separated numbers for bounds")
