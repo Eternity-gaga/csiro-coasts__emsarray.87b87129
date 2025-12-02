@@ -341,23 +341,6 @@ class CFGrid1DTopology(CFGridTopology):
         return self.longitude.dims[0]
 
     def _get_or_make_bounds(self, coordinate: xarray.DataArray) -> xarray.DataArray:
-        with suppress(KeyError):
-            bounds = self.dataset.data_vars[coordinate.attrs['bounds']]
-            if (
-                len(bounds.dims) == 2
-                and bounds.dims[0] == coordinate.dims[0]
-                and self.dataset.sizes[bounds.dims[1]] == 2
-            ):
-                return bounds
-            else:
-                expected_dims = (coordinate.dims[0], 2)
-                warnings.warn(
-                    f"Bounds {bounds.name!r} for coordinate {coordinate.name!r} "
-                    f"had invalid dimensions. "
-                    f"Expected {expected_dims!r}, "
-                    f"found {tuple(bounds.dims)!r}",
-                    category=ConventionViolationWarning,
-                    stacklevel=4)
 
         values = coordinate.values
         first_gap = values[1] - values[0]
