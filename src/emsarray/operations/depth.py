@@ -200,44 +200,6 @@ def normalize_depth_variables(
     positive_down: Optional[bool] = None,
     deep_to_shallow: Optional[bool] = None,
 ) -> xarray.Dataset:
-    """
-    Some datasets represent depth as a positive variable, some as negative.
-    Some datasets sort depth layers from deepest to most shallow, others
-    from shallow to deep. :func:`normalize_depth_variables` will return
-    a new dataset with the depth variables normalized.
-
-    All depth variables should have a ``positive: "up"`` or ``positive: "down"`` attribute.
-    If this attribute is missing,
-    a warning is generated and
-    a value is determined by examining the coordinate values.
-
-    Parameters
-    ----------
-    dataset : xarray.Dataset
-        The dataset to normalize
-    depth_variables : list of Hashable
-        The names of the depth coordinate variables.
-        This should be the names of the variables, not the dimensions,
-        for datasets where these differ.
-    positive_down : bool, optional
-        If True, positive values will indicate depth below the surface.
-        If False, negative values indicate depth below the surface.
-        If None, this attribute of the depth coordinate is left unmodified.
-    deep_to_shallow : bool, optional
-        If True, the layers are ordered such that deeper layers have lower indices.
-        If False, the layers are ordered such that deeper layers have higher indices.
-        If None, this attribute of the depth coordinate is left unmodified.
-
-    Returns
-    -------
-    xarray.Dataset
-        A copy of the dataset with the depth variables normalized.
-
-    See Also
-    --------
-    :meth:`.Convention.normalize_depth_variables`
-    :meth:`.Convention.get_all_depth_names`
-    """
     new_dataset = dataset.copy()
     for name in depth_variables:
         variable = dataset[name]
@@ -256,11 +218,6 @@ def normalize_depth_variables(
             positive_attr = variable.attrs.get('positive')
             data_positive_down = (positive_attr == 'down')
         else:
-            # No positive attribute set.
-            # This is a violation of the CF conventions,
-            # however it is a very common violation and we can make a good guess.
-            # This is a _depth_ variable.
-            # If there are more values >0 than <0, positive is probably down.
             total_values = len(variable.values)
             positive_values = len(variable.values[variable.values > 0])
             data_positive_down = positive_values > (total_values / 2)
@@ -271,7 +228,6 @@ def normalize_depth_variables(
                 stacklevel=2)
 
         if positive_down is not None and data_positive_down != positive_down:
-            # Reverse the polarity
             new_values = -1 * new_variable.values
             if name == dimension:
                 new_dataset = new_dataset.assign_coords({name: new_values})
@@ -299,18 +255,12 @@ def normalize_depth_variables(
                     ),
                 })
 
-            # Update this so the deep-to-shallow normalization can use it
             data_positive_down = positive_down
 
         if deep_to_shallow is not None:
-            # Check if the existing data goes from deep to shallow, correcting for
-            # the positive_down we just adjusted above. This assumes that depth
-            # data are monotonic across all values. If this is not the case,
-            # good luck.
             d1, d2 = new_variable.values[0:2]
-            data_deep_to_shallow = (d1 > d2) == data_positive_down
+            data_deep_to_shallow = (abs(d1) > abs(d2)) == data_positive_down
 
-            # Flip the order of the coordinate
             if data_deep_to_shallow != deep_to_shallow:
                 new_dataset = new_dataset.isel({dimension: numpy.s_[::-1]})
 
