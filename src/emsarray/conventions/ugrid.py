@@ -1033,10 +1033,6 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
             return None
 
         topology = Mesh2DTopology(dataset)
-        try:
-            mesh = topology.mesh_variable
-        except ValueError:
-            return None
 
         if mesh.attrs.get('topology_dimension') != 2:
             return None
