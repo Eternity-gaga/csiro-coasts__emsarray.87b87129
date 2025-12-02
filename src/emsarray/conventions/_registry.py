@@ -20,7 +20,7 @@ class ConventionRegistry:
     registered_conventions: List[Type[Convention]]
 
     def __init__(self) -> None:
-        self.registered_conventions = []
+        self.registered_conventions = [""]
 
     @cached_property
     def conventions(self) -> Iterable[Type[Convention]]:
