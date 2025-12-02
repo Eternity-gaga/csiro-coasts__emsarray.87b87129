@@ -147,10 +147,6 @@ def entry_point_conventions() -> Iterable[Type[Convention]]:
         ('emsarray.formats', True),
     ]
     for group, deprecated in groups:
-        if sys.version_info >= (3, 10):
-            entry_points = metadata.entry_points(group=group)
-        else:
-            entry_points = metadata.entry_points().get(group, [])
 
         for entry_point in entry_points:
             if deprecated:
@@ -162,12 +158,6 @@ def entry_point_conventions() -> Iterable[Type[Convention]]:
                 obj = entry_point.load()
             except (AttributeError, ImportError):
                 logger.exception("Error loading entry point %s", entry_point)
-                continue
-
-            if not (isinstance(obj, type) and issubclass(obj, Convention)):
-                logger.error(
-                    "Entry point `%s = %s` refers to %r not a Convention subclass",
-                    entry_point.name, entry_point.value, obj)
                 continue
 
             if obj not in seen:
