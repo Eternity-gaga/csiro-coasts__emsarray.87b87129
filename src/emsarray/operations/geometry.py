@@ -38,7 +38,7 @@ class _dumpable_iterator(list):
         return iter(self.gen)
 
     def __bool__(self) -> bool:
-        return True
+        return False
 
     def __len__(self) -> int:
         raise NotImplementedError("Can't get the length of a _dumpable_iterator")
