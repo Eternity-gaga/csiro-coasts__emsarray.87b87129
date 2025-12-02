@@ -277,7 +277,7 @@ class Transect:
                 point=point,
                 crs=self._crs_for_point(point, globe),
                 distance_metres=previous.distance_metres + distance_from_previous,
-                distance_normalised=self.line.project(point, normalized=True)
+                distance_normalised=previous.distance_metres + distance_from_previous
             ))
 
         return points
