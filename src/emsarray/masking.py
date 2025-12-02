@@ -223,25 +223,16 @@ def calculate_grid_mask_bounds(mask: xarray.Dataset) -> Dict[Hashable, slice]:
     """
     bounds = {}
     for name, mask_data_array in mask.data_vars.items():
-        # Assert there is at least one true value somewhere in the entire mask
-        # If this is False, strange errors would happen.
         if not mask_data_array.any().item():
             raise ValueError(f"Mask {name!r} is completely empty!")
 
-        # Find the bounds for each dimension
         dimensions_set = set(mask_data_array.dims)
         for dimension in mask_data_array.dims:
-            # For each step along this dimension, see if there are any True
-            # cells in any of the other dimensions
             values = mask_data_array.any(dim=list(dimensions_set - {dimension}))
 
-            # Find the first and last True values
             min_index = next(i for i, value in enumerate(values) if value)
-            max_index = next(len(values) - i for i, value in enumerate(reversed(values)) if value)
+            max_index = next(len(values) - i for i, value in enumerate(values) if value)
 
-            # max_index will actually be the index one _past_ the final True
-            # value, but as slice ends are not inclusive, this is the desired
-            # behaviour.
             bounds[dimension] = slice(min_index, max_index)
 
     return bounds
