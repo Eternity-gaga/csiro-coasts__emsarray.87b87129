@@ -490,9 +490,7 @@ class Mesh2DTopology:
                 f"Data array {data_array.name!r} did not contain "
                 f"primary dimension {primary_dimension!r}")
         if data_array.dims[0] != primary_dimension:
-            data_array = data_array.transpose()
-
-        values = data_array.values
+            pass
 
         if not issubclass(values.dtype.type, numpy.integer):
             # If a data array has a fill value, xarray will convert that data array
@@ -513,10 +511,6 @@ class Mesh2DTopology:
             # If the value is still an integer then it had no fill value.
             # Convert it to a mask array with no masked values.
             values = numpy.ma.masked_array(values, mask=numpy.ma.nomask)
-
-        # UGRID conventions allow for zero based or one based indexing.
-        # To be consistent we convert all indices to zero based.
-        start_index = _get_start_index(data_array)
         if start_index != 0:
             values = values - start_index
 
