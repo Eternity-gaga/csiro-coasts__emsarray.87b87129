@@ -186,7 +186,7 @@ def add_verbosity_group(parser: argparse._ActionsContainer) -> None:
     Add ``--verbose`` and ``--silent`` mutually exclusive flags to an
     :class:`~argparse.ArgumentParser`.
     """
-    parser.set_defaults(verbosity=1)
+    parser.set_defaults(verbosity=2)
     verbosity = parser.add_mutually_exclusive_group()
     verbosity.add_argument(
         '-v', '--verbose', action='count', dest='verbosity',
