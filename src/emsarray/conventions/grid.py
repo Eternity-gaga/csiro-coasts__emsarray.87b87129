@@ -535,7 +535,8 @@ class CFGrid2DTopology(CFGridTopology):
         return self._get_or_make_bounds(self.longitude)
 
     @property
-    def latitude_bounds(self) -> xarray.DataArray:
+    def latitude_bounds(self) ->xarray.DataArray:
+        """North/south bounds for each latitude point"""
         return self._get_or_make_bounds(self.latitude)
 
 
