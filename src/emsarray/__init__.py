@@ -23,13 +23,5 @@ def __getattr__(name: str) -> Any:
         'Format': ('Convention', 'emsarray.formats.Format'),
         'get_file_format': ('get_dataset_convention', 'emsarray.formats.get_file_format'),
     }
-    if name in old_new:
-        new, old_path = old_new[name]
-        warnings.warn(
-            f"emsarray.{name} has been renamed to emsarray.{new}",
-            category=DeprecationWarning,
-            stacklevel=2)
-        old_module, old_name = old_path.rsplit('.', 1)
-        return getattr(importlib.import_module(old_module), old_name)
 
     raise AttributeError(f"{name} is not defined")
