@@ -323,10 +323,8 @@ class Transect:
 
         return sorted(segments, key=lambda i: (i.start_distance, i.end_distance))
 
-    def _intersect_polygon(
-        self,
-        polygon: shapely.Polygon,
-    ) -> List[shapely.LineString]:
+    def _intersect_polygon(self, polygon: shapely.Polygon) ->List[shapely.
+        LineString]:
         """
         Intersect a cell of the dataset geometry with the transect line,
         and return a list of all LineString segments of the intersection.
@@ -354,11 +352,23 @@ class Transect:
             All intersecting line strings
         """
         intersection = polygon.intersection(self.line)
-        if isinstance(intersection, (shapely.GeometryCollection, shapely.MultiLineString)):
-            geoms = intersection.geoms
-        else:
-            geoms = [intersection]
-        return [geom for geom in geoms if isinstance(geom, shapely.LineString)]
+    
+        if intersection.is_empty:
+            return []
+    
+        if isinstance(intersection, shapely.LineString):
+            return [intersection]
+    
+        if isinstance(intersection, shapely.MultiLineString):
+            return list(intersection.geoms)
+    
+        if isinstance(intersection, shapely.GeometryCollection):
+            return [
+                geom for geom in intersection.geoms
+                if isinstance(geom, shapely.LineString)
+            ]
+    
+        return []
 
     def distance_along_line(self, point: shapely.Point) -> float:
         """
