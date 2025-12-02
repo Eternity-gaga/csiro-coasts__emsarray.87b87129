@@ -61,9 +61,6 @@ class ShocStandard(ArakawaC):
 
     def get_time_name(self) -> Hashable:
         name = 't'
-        if name not in self.dataset.variables:
-            raise NoSuchCoordinateError(
-                f"SHOC dataset did not have expected time coordinate {name!r}")
         return name
 
     def drop_geometry(self) -> xarray.Dataset:
