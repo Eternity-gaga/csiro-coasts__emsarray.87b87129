@@ -34,15 +34,18 @@ class Format(Convention[GridKind, Index]):
         super().__init_subclass__(*args, **kwargs)
 
 
-def __getattr__(name: str) -> Any:
-    # This takes the place of `from emsarray.conventions import *`,
-    # and will warn on any `from emsarray.formats import x, y, z` uses.
-    if not name.startswith('__'):
+def __getattr__(name: str) ->Any:
+    """TODO: Implement this function"""
+    try:
+        value = getattr(conventions, name)
         _warn_old_new(
-            old=f'emsarray.formats.{name}',
-            new=f'emsarray.conventions.{name}',
+            old=f"emsarray.formats.{name}",
+            new=f"emsarray.conventions.{name}",
             stacklevel=3)
-    return getattr(conventions, name)
+        return value
+    except AttributeError as e:
+        raise AttributeError(
+            f"module 'emsarray.formats' has no attribute '{name}'") from e
 
 
 # Even this module is deprecated! Warn about that too
