@@ -359,13 +359,28 @@ class Mesh2DTopology:
     sensible_dtype = numpy.int32
 
     def __repr__(self) -> str:
-        attrs = {
-            'nodes': self.node_count,
-            'edges': self.edge_count if self.has_edge_dimension else 'na',
-            'faces': self.face_count,
-        }
-        attr_str = ' '.join(f'{key}: {value!r}' for key, value in attrs.items())
-        return f'<{type(self).__name__} {attr_str}>'
+        """Return a string representation of the Mesh2DTopology object."""
+        parts = [f"<{self.__class__.__name__}"]
+    
+        # Add dataset name if available
+        if hasattr(self.dataset, 'name') and self.dataset.name:
+            parts.append(f" dataset={self.dataset.name!r}")
+    
+        # Add topology key if provided
+        if self.topology_key is not None:
+            parts.append(f" topology_key={self.topology_key!r}")
+    
+        # Add basic mesh statistics
+        try:
+            parts.append(f" nodes={self.node_count}")
+            parts.append(f" faces={self.face_count}")
+            if self.has_edge_dimension:
+                parts.append(f" edges={self.edge_count}")
+        except Exception:
+            parts.append(" (mesh statistics unavailable)")
+    
+        parts.append(">")
+        return "".join(parts)
 
     @cached_property
     def mesh_variable(self) -> xarray.DataArray:
