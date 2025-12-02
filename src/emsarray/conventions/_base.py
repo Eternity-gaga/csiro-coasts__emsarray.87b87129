@@ -617,7 +617,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         pass
 
     @abc.abstractmethod
-    def get_grid_kind(self, data_array: xarray.DataArray) -> GridKind:
+    def get_grid_kind(self, data_array: xarray.DataArray) ->GridKind:
         """
         Determines the relevant grid kind for this data array.
 
@@ -658,7 +658,11 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             >>> dataset.ems.get_grid_kind(dataset.data_vars['u1'])
             UGridKind.edge
         """
-        pass
+        actual_dimensions = set(data_array.dims)
+        for kind, dimensions in self.grid_dimensions.items():
+            if actual_dimensions.issuperset(dimensions):
+                return kind
+        raise ValueError("Unknown grid kind")
 
     def get_grid_kind_and_size(
         self, data_array: xarray.DataArray,
