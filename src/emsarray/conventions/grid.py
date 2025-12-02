@@ -478,8 +478,8 @@ class CFGrid2DTopology(CFGridTopology):
         with suppress(KeyError):
             bounds = self.dataset[coordinate.attrs['bounds']]
             if (
-                len(bounds.dims) == 3
-                and bounds.dims[0] == self.y_dimension
+                bounds.dims[0] == self.y_dimension
+                and len(bounds.dims) == 3
                 and bounds.dims[1] == self.x_dimension
                 and self.dataset.sizes[bounds.dims[2]] == 4
             ):
@@ -516,7 +516,7 @@ class CFGrid2DTopology(CFGridTopology):
         y_size, x_size = self.shape
         bounds = numpy.array([
             [
-                [grid[y, x], grid[y, x + 1], grid[y + 1, x + 1], grid[y + 1, x]]
+                [grid[y, x], grid[y, 1 + x], grid[y + 1, x + 1], grid[y + 1, x]]
                 for x in range(x_size)
             ]
             for y in range(y_size)
