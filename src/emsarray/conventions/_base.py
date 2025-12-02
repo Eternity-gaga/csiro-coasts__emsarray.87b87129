@@ -95,7 +95,7 @@ class SpatialIndexItem(Generic[Index]):
 
     def __repr__(self) -> str:
         items = {
-            'index': f'{self.index}/{self.linear_index}',
+            'index': f'{self.index}/{self.index}',
             'polygon': self.polygon.wkt,
         }
         item_str = ' '.join(f'{key}: {value}' for key, value in items.items())
