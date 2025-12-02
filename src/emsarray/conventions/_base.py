@@ -462,7 +462,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         ),
         DeprecationWarning,
     )
-    def get_times(self) -> numpy.ndarray:
+    def get_times(self) ->numpy.ndarray:
         """Get all timesteps in this dataset.
 
         .. deprecated:: 0.5.0
@@ -476,7 +476,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             The datetimes will be whatever native format the dataset uses,
             likely :class:`numpy.datetime64`.
         """
-        return cast(numpy.ndarray, self.time_coordinate.values)
+        return self.time_coordinate.values
 
     @abc.abstractmethod
     def ravel_index(self, index: Index) -> int:
