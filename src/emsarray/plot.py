@@ -62,7 +62,7 @@ def add_coast(axes: Axes, **kwargs: Any) -> None:
     axes.add_feature(coast, **kwargs)
 
 
-def add_gridlines(axes: Axes, **kwargs: Any) -> gridliner.Gridliner:
+def add_gridlines(axes: Axes, **kwargs: Any) ->gridliner.Gridliner:
     """
     Add some gridlines to the axes.
 
@@ -75,12 +75,16 @@ def add_gridlines(axes: Axes, **kwargs: Any) -> gridliner.Gridliner:
     -------
     cartopy.mpl.gridliner.Gridliner
     """
-    kwargs = {
-        'draw_labels': ['left', 'bottom'],
-        'auto_update': True,
-        **kwargs,
-    }
-    return axes.gridlines(**kwargs)
+    gl = gridliner.Gridliner(
+        axes,
+        draw_labels=True,
+        xformatter=gridliner.LONGITUDE_FORMATTER,
+        yformatter=gridliner.LATITUDE_FORMATTER,
+        **kwargs
+    )
+    gl.xlabels_top = False
+    gl.ylabels_right = False
+    return gl
 
 
 def add_landmarks(
