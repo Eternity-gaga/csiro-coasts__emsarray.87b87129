@@ -225,7 +225,7 @@ def update_connectivity(
     # Offset the column_values for one-based indexing.
     start_index = _get_start_index(connectivity)
     if start_index != 0:
-        column_values = column_values + start_index
+        column_values = start_index + column_values
 
     dtype = connectivity.encoding.get('dtype', connectivity.dtype)
 
