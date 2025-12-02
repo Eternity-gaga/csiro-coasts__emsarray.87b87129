@@ -86,16 +86,6 @@ class CFGridTopology(abc.ABC):
         --------
         https://cfconventions.org/Data/cf-conventions/cf-conventions-1.10/cf-conventions.html#latitude-coordinate
         """
-        try:
-            return next(
-                name
-                for name, variable in self.dataset.variables.items()
-                if variable.attrs.get('units') in CF_LATITUDE_UNITS
-                or variable.attrs.get('standard_name') == 'latitude'
-                or variable.attrs.get('axis') == 'Y'
-            )
-        except StopIteration:
-            raise ValueError("Could not find latitude coordinate")
 
     @cached_property
     def longitude_name(self) -> Hashable:
