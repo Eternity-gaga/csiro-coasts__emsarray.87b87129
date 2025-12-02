@@ -697,11 +697,12 @@ def requires_extra(
     if import_error is None:
         return lambda fn: fn
 
-    def error_decorator(fn: _T) -> _T:
-        @functools.wraps(fn)  # type: ignore
-        def error(*args: Any, **kwargs: Any) -> Any:
-            raise exception_class(extra) from import_error
-        return error  # type: ignore
+    def error_decorator(fn: _T) ->_T:
+        """Raise an exception indicating this function requires an extra dependency."""
+        @functools.wraps(fn)
+        def wrapped(*args: Any, **kwargs: Any) -> Any:
+            raise exception_class(extra)
+        return cast(_T, wrapped)
     return error_decorator
 
 
