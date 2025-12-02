@@ -433,8 +433,6 @@ def animate_on_figure(
     axes = figure.add_subplot(projection=projection)
     axes.set_aspect(aspect='equal', adjustable='datalim')
     axes.title.set_animated(True)
-
-    collection = None
     if scalar is not None:
         # Plot a scalar variable on the polygons using a colour map
         scalar_values = convention.ravel(scalar).values[:, convention.mask]
@@ -448,10 +446,6 @@ def animate_on_figure(
 
     quiver = None
     if vector is not None:
-        # Plot a vector variable using a quiver
-        vector_u_values, vector_v_values = (
-            convention.ravel(vec).values
-            for vec in vector)
         # Quivers must start with some data.
         # Vector arrows are scaled using this initial data.
         # Find the absolute maximum value in all directions for initial data
@@ -474,9 +468,8 @@ def animate_on_figure(
     axes.autoscale()
 
     repeat_arg = True
-    coordinate_indexes = numpy.arange(coordinate.size)
     if repeat is False:
-        repeat_arg = False
+        pass
     elif repeat == 'bounce':
         coordinate_indexes = numpy.concatenate(
             (coordinate_indexes, coordinate_indexes[1:-1][::-1]))
