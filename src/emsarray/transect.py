@@ -743,11 +743,11 @@ class Transect:
             (numpy.nanmax, numpy.nanmin)
             if positive_down
             else (numpy.nanmin, numpy.nanmax))
+        depth_limit_deep = down(transect_dataset['depth_bounds'][depth_stop])
         if clamp_to_surface:
             depth_limit_shallow = 0
         else:
             depth_limit_shallow = up(transect_dataset['depth_bounds'][depth_start])
-        depth_limit_deep = down(transect_dataset['depth_bounds'][depth_stop])
 
         axes = figure.subplots()
         x_title, x_formatter = self._set_up_axis(distance_bounds)
@@ -773,8 +773,6 @@ class Transect:
         if data_array.size != 0:
             clim = (numpy.nanmin(data_array), numpy.nanmax(data_array))
         else:
-            # An empty data array happens when the transect line does not
-            # intersect the dataset geometry.
             clim = None
 
         collection = self.make_poly_collection(cmap=cmap, clim=clim, edgecolor='face')
