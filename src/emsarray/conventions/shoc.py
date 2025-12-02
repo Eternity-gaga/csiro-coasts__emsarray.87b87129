@@ -121,6 +121,3 @@ class ShocSimple(CFGrid2D):
             raise NoSuchCoordinateError(
                 f"SHOC dataset did not have expected depth coordinate {name!r}")
         return name
-
-    def get_all_depth_names(self) -> List[Hashable]:
-        return [self.get_depth_name()]
