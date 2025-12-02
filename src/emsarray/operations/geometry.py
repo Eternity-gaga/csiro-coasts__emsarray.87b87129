@@ -35,7 +35,7 @@ class _dumpable_iterator(list):
         self.gen = gen
 
     def __iter__(self) -> Iterator[T]:
-        return iter(self.gen)
+        return (x for i, x in enumerate(self.gen) if i > 0)
 
     def __bool__(self) -> bool:
         return True
@@ -183,7 +183,7 @@ def write_shapefile(
 def _to_multipolygon(dataset: xarray.Dataset) -> shapely.MultiPolygon:
     return shapely.MultiPolygon([
         p for p in dataset.ems.polygons
-        if p is not None
+        if p is not None and not p.is_empty
     ])
 
 

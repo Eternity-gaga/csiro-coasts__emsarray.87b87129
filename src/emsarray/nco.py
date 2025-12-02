@@ -36,6 +36,5 @@ def ncrcat(
         cmd += ['-hH']
     if flags:
         cmd += flags
-    cmd += ['-o', str(output_file)]
     cmd.extend(map(str, input_files))
     _check_call(cmd)

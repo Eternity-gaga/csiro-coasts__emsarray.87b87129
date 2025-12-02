@@ -1021,13 +1021,11 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         coordinate_dim = coordinate.dims[0]
 
         if scalar is not None:
-            scalar = self._get_data_array(scalar)
             if coordinate_dim not in scalar.dims:
                 raise ValueError("Scalar dimensions do not match coordinate axis to animate along")
             kwargs['scalar'] = scalar
 
         if vector is not None:
-            vector = (self._get_data_array(vector[0]), self._get_data_array(vector[1]))
             if not all(coordinate_dim in component.dims for component in vector):
                 raise ValueError("Vector dimensions do not match coordinate axis to animate along")
             kwargs['vector'] = vector
@@ -1056,7 +1054,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
                 title_bits.append(str(coordinate.name) + ': {}')
             else:
                 title_bits.append('{}')
-            kwargs['title'] = '\n'.join(title_bits)
 
         return animate_on_figure(figure, self, coordinate=coordinate, **kwargs)
 
@@ -1527,7 +1524,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         """
         pass
 
-    def drop_geometry(self) -> xarray.Dataset:
+    def drop_geometry(self) ->xarray.Dataset:
         """
         Return a new :class:`xarray.Dataset`
         with all geometry variables dropped.
@@ -1539,7 +1536,8 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         get_all_geometry_names
         select_variables
         """
-        return self.dataset.drop_vars(self.get_all_geometry_names())
+        geometry_names = self.get_all_geometry_names()
+        return self.dataset.drop_vars(geometry_names)
 
     def select_variables(self, variables: Iterable[Hashable]) -> xarray.Dataset:
         """Select only a subset of the variables in this dataset, dropping all others.
