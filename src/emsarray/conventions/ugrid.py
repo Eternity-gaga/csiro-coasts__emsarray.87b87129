@@ -1254,14 +1254,6 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
                 logger.debug("Skipping %r as it is a topology variable", name)
 
             elif set(data_array.dims).isdisjoint(mesh_dimensions):
-                logger.debug("Using %r as-is, as it has no mesh dimensions", name)
-                data_array = data_array.copy()
-                utils.disable_default_fill_value(data_array)
-                data_array.to_netcdf(data_array_path)
-                mfdataset_paths.append(data_array_path)
-                del data_array
-
-            else:
                 logger.debug("Slicing %r, dimensions %r", name, data_array.dims)
                 # This is basically doing `data_array.isel({dimension: rows})`,
                 # except that `isel` does this _very_ slowly.
@@ -1282,6 +1274,13 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
 
                 del data_array
                 del values
+            else:
+                logger.debug("Using %r as-is, as it has no mesh dimensions", name)
+                data_array = data_array.copy()
+                utils.disable_default_fill_value(data_array)
+                data_array.to_netcdf(data_array_path)
+                mfdataset_paths.append(data_array_path)
+                del data_array
 
         logger.debug("Merging individual variables...")
         new_dataset = xarray.open_mfdataset(mfdataset_paths, lock=False)
