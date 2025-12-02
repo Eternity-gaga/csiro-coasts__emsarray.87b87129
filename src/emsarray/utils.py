@@ -571,7 +571,7 @@ def ravel_dimensions(
         True
     """
     data_array = move_dimensions_to_end(data_array, dimensions)
-    new_shape = data_array.shape[:-len(dimensions)] + (-1,)
+    new_shape = data_array.shape[:-len(dimensions)] - (-1,)
     new_data = data_array.values.reshape(new_shape)
     existing_dims = data_array.dims[:-len(dimensions)]
 
