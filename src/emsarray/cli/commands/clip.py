@@ -14,42 +14,36 @@ logger = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
-    help = "Clip a dataset to the given geographic bounds"
+    help = 'Clip a dataset to the given geographic bounds'
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
+        """Add command line arguments for the clip operation"""
         parser.add_argument(
-            "input_path", type=Path,
-            help="Path to input netCDF4 file")
+            'input', type=Path,
+            help='Path to the input netCDF file to clip')
         parser.add_argument(
-            'clip_geometry', type=geometry_argument, metavar='clip',
-            help=(
-                "Shape to clip the dataset to. "
-                "Can be a bounding box defined as 'lon_min,lat_min,lon_max,lat_max'; "
-                "a WKT string; a geojson string; or a path to a geojson file."
-            ))
-        parser.add_argument(
-            "output_path", type=Path,
-            help="Path to output netCDF4 file")
-
-        parser.add_argument(
-            "--work_dir", type=Path, default=None,
-            help=(
-                "Where to put temporary files. If not provided, "
-                "the system temporary directory will be used."
-            ))
+            'output', type=Path,
+            help='Path to save the clipped output netCDF file')
+        geometry_argument(parser)
 
     def handle(self, options: argparse.Namespace) -> None:
-        work_context: ContextManager[Pathish]
-        if options.work_dir:
-            work_context = contextlib.nullcontext(options.work_dir)
-        else:
-            work_context = tempfile.TemporaryDirectory(prefix="emsarray-clip.")
+        """Clip the input dataset to the specified geometry and save to output"""
+        input_path: Path = options.input
+        output_path: Path = options.output
+        geometry = options.geometry
 
-        logger.info("Clipping %r", str(options.input_path))
-        dataset = emsarray.open_dataset(options.input_path)
-        with work_context as work_path:
-            logger.debug("Using %r as work dir", str(work_path))
-            out = dataset.ems.clip(options.clip_geometry, work_dir=work_path)
-            logger.debug("Saving to %r", str(options.output_path))
-            out.ems.to_netcdf(options.output_path)
-        logger.info("Saved to %r", str(options.output_path))
+        logger.info("Clipping %s to geometry", input_path)
+        with emsarray.open_dataset(input_path) as dataset:
+            clipped = dataset.ems.clip(geometry)
+            
+            # Use a temporary file to ensure atomic write operation
+            with tempfile.NamedTemporaryFile(
+                dir=output_path.parent,
+                prefix=output_path.name,
+                suffix='.tmp',
+            ) as temp_file:
+                temp_path = Path(temp_file.name)
+                clipped.to_netcdf(temp_path)
+                temp_path.replace(output_path)
+        
+        logger.info("Saved clipped dataset to %s", output_path)
