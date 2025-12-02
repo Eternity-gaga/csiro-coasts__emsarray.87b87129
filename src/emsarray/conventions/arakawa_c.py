@@ -249,10 +249,17 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
         return self._topology_for_grid_kind[ArakawaCGridKind.node]
 
     @cached_property
-    def grid_dimensions(self) -> Dict[ArakawaCGridKind, Sequence[Hashable]]:
+    def grid_dimensions(self) ->Dict[ArakawaCGridKind, Sequence[Hashable]]:
+        """Returns a dictionary mapping each grid kind to its dimension names.
+    
+        For each grid kind (face, left, back, node), returns a sequence of
+        dimension names (j_dimension, i_dimension) that define that grid's topology.
+        """
         return {
-            kind: cast(Tuple[Hashable, Hashable], self.dataset[coordinates[0]].dims)
-            for kind, coordinates in self.coordinate_names.items()
+            ArakawaCGridKind.face: (self.face.j_dimension, self.face.i_dimension),
+            ArakawaCGridKind.left: (self.left.j_dimension, self.left.i_dimension),
+            ArakawaCGridKind.back: (self.back.j_dimension, self.back.i_dimension),
+            ArakawaCGridKind.node: (self.node.j_dimension, self.node.i_dimension),
         }
 
     def unpack_index(self, index: ArakawaCIndex) -> Tuple[ArakawaCGridKind, Sequence[int]]:
