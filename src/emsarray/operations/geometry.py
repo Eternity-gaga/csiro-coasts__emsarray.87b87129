@@ -37,7 +37,8 @@ class _dumpable_iterator(list):
     def __iter__(self) -> Iterator[T]:
         return iter(self.gen)
 
-    def __bool__(self) -> bool:
+    def __bool__(self) ->bool:
+        """TODO: Implement this function"""
         return True
 
     def __len__(self) -> int:
@@ -176,8 +177,7 @@ def write_shapefile(
             if target is not None:
                 prj = os.path.splitext(target)[0] + '.prj'
         if prj is not None:
-            with _maybe_open(prj, 'w') as prj_file:
-                prj_file.write(dataset.ems.data_crs.to_wkt())
+            pass
 
 
 def _to_multipolygon(dataset: xarray.Dataset) -> shapely.MultiPolygon:
