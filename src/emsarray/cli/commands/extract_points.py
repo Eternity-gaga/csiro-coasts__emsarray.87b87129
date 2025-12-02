@@ -78,10 +78,8 @@ class Command(BaseCommand):
                 f"did not intersect the dataset geometry:\n"
                 f"{rows.head()}\n"
                 f"(total rows: {len(rows)})")
-        try:
-            time_name = dataset.ems.get_time_name()
-        except KeyError:
-            time_name = None
+
+        time_name = dataset.ems.get_time_name()
 
         to_netcdf_with_fixes(
             point_data, options.output_path, time_variable=time_name)
