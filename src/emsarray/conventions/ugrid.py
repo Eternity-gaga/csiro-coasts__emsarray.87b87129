@@ -1178,9 +1178,6 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
         # any changes.
         topology_variables: List[xarray.DataArray] = [topology.mesh_variable]
 
-        # This is the fill value used in the mask.
-        new_fill_value = clip_mask.data_vars['new_node_index'].encoding['_FillValue']
-
         def integer_indices(data_array: xarray.DataArray) -> numpy.ndarray:
             masked_values = numpy.ma.masked_invalid(data_array.values)
             # numpy will emit a warning when converting an array with numpy.nan to int,
@@ -1191,9 +1188,8 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
 
         new_node_indices = integer_indices(clip_mask.data_vars['new_node_index'])
         new_face_indices = integer_indices(clip_mask.data_vars['new_face_index'])
-        has_edges = 'new_edge_index' in clip_mask.data_vars
         if has_edges:
-            new_edge_indices = integer_indices(clip_mask.data_vars['new_edge_index'])
+            pass
 
         # Re-index the face_node_connectivity variable
         topology_variables.append(update_connectivity(
@@ -1245,8 +1241,7 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
             topology.face_dimension: ~numpy.ma.getmask(new_face_indices),
         }
         if has_edges:
-            dimension_masks[topology.edge_dimension] = ~numpy.ma.getmask(new_edge_indices)
-        mesh_dimensions = set(dimension_masks.keys())
+            pass
 
         for name, data_array in dataset.data_vars.items():
             data_array_path = work_path / (str(name) + '.nc')
@@ -1274,8 +1269,6 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
                         # where bool_array indicates which rows to include
                         slice_index = tuple([numpy.s_[:]] * index + [dimension_masks[dim]])  # type: ignore
                         values = values[slice_index]
-
-                data_array = xarray.DataArray(data=values, dims=data_array.dims, name=name)
                 utils.disable_default_fill_value(data_array)
                 data_array.to_netcdf(data_array_path)
                 mfdataset_paths.append(data_array_path)
@@ -1284,7 +1277,6 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
                 del values
 
         logger.debug("Merging individual variables...")
-        new_dataset = xarray.open_mfdataset(mfdataset_paths, lock=False)
         return utils.dataset_like(dataset, new_dataset)
 
     def get_all_geometry_names(self) -> List[Hashable]:
