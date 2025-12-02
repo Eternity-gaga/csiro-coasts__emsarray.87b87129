@@ -171,14 +171,25 @@ def nice_console_errors() -> Iterator:
 
 class DoubleNewlineDescriptionFormatter(argparse.HelpFormatter):
     def _fill_text(self, text: str, width: int, indent: str) -> str:
-        fill_text = super(DoubleNewlineDescriptionFormatter, self)._fill_text
-
-        return '\n\n'.join(
-            fill_text(paragraph, width, indent)
-            if not paragraph.startswith(' ')
-            else paragraph
-            for paragraph in textwrap.dedent(text).split('\n\n')
-        )
+        """Format help text with special handling for double newlines.
+    
+        Preserves double newlines as paragraph breaks, while handling single
+        newlines as normal text wrapping would (replacing with spaces).
+        """
+        paragraphs = text.split('\n\n')
+        wrapped_paragraphs = []
+        for paragraph in paragraphs:
+            # Replace single newlines with spaces
+            paragraph = paragraph.replace('\n', ' ').strip()
+            if not paragraph:
+                continue
+            # Wrap the paragraph and add indentation
+            wrapped = textwrap.fill(
+                paragraph, width,
+                initial_indent=indent,
+                subsequent_indent=indent)
+            wrapped_paragraphs.append(wrapped)
+        return '\n\n'.join(wrapped_paragraphs)
 
 
 def add_verbosity_group(parser: argparse._ActionsContainer) -> None:
