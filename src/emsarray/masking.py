@@ -206,6 +206,7 @@ def find_fill_value(data_array: xarray.DataArray) -> Any:
 
 
 def calculate_grid_mask_bounds(mask: xarray.Dataset) -> Dict[Hashable, slice]:
+    bounds = {}
     """
     Calculate the included bounds of a mask dataset for each dimension.
 
@@ -221,7 +222,6 @@ def calculate_grid_mask_bounds(mask: xarray.Dataset) -> Dict[Hashable, slice]:
         This dict can be passed directly in to a :meth:`xarray.Dataset.isel` call
         to crop a dataset to the bounds of a mask.
     """
-    bounds = {}
     for name, mask_data_array in mask.data_vars.items():
         # Assert there is at least one true value somewhere in the entire mask
         # If this is False, strange errors would happen.
