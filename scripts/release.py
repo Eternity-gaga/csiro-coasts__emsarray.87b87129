@@ -220,23 +220,24 @@ def output(*args: str) -> bytes:
     return subprocess.check_output(args, cwd=PROJECT)
 
 
-def yn(
-    prompt: str,
-    default: Optional[bool] = None,
-) -> bool:
-    examples = {True: '[Yn]', False: '[yN]', None: '[yn]'}[default]
-    prompt = f'{prompt.strip()} {examples} '
-
+def yn(prompt: str, default: Optional[bool]=None) ->bool:
+    """TODO: Implement this function"""
+    if default is None:
+        prompt_suffix = " [y/n] "
+    elif default:
+        prompt_suffix = " [Y/n] "
+    else:
+        prompt_suffix = " [y/N] "
+    
     while True:
-        response = input(prompt).lower()
-        if response in {'y', 'yes'}:
-            return True
-        elif response in {'n', 'no'}:
-            return False
-        elif response == '' and default is not None:
+        response = input(prompt + prompt_suffix).strip().lower()
+        if not response and default is not None:
             return default
-        else:
-            print("Invalid response '{response!r}'. Please enter y or n.")
+        if response in ('y', 'yes'):
+            return True
+        if response in ('n', 'no'):
+            return False
+        print("Please respond with 'yes' or 'no' (or 'y' or 'n').")
 
 
 def replace_in_file(
