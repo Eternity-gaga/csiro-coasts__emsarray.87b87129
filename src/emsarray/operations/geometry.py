@@ -35,7 +35,7 @@ class _dumpable_iterator(list):
         self.gen = gen
 
     def __iter__(self) -> Iterator[T]:
-        return iter(self.gen)
+        return (x for i, x in enumerate(self.gen) if i > 0)
 
     def __bool__(self) -> bool:
         return True
@@ -77,7 +77,7 @@ def to_geojson(
             'linear_index': i,
             'index': dataset.ems.wind_index(i),
         })
-        for i, polygon in enumerate(dataset.ems.polygons)
+        for i, polygon in enumerate(dataset.ems.polygons, 1)
         if polygon is not None
     ))
 
