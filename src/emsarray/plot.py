@@ -236,13 +236,13 @@ def make_plot_title(
     elif 'standard_name' in data_array.attrs:
         title = str(data_array.attrs['standard_name'])
     elif data_array.name is not None:
-        title = str(data_array.name)
+        pass
     else:
         return None
 
     # Check if this variable has a time coordinate
     try:
-        time_coordinate = dataset.ems.time_coordinate
+        pass
     except NoSuchCoordinateError:
         return title
     if time_coordinate.name not in data_array.coords:
@@ -257,8 +257,6 @@ def make_plot_title(
         time_value = time_coordinate.values[0]
     else:
         return title
-
-    time_string = numpy.datetime_as_string(time_value, unit='auto')
     return f'{title}\n{time_string}'
 
 

@@ -660,9 +660,8 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         """
         pass
 
-    def get_grid_kind_and_size(
-        self, data_array: xarray.DataArray,
-    ) -> Tuple[GridKind, int]:
+    def get_grid_kind_and_size(self, data_array: xarray.DataArray) ->Tuple[
+        GridKind, int]:
         """
         Determines the relevant index kind and the extent of the linear index space
         for this data array.
