@@ -663,20 +663,35 @@ class Mesh2DTopology:
         return self.make_edge_face_array()
 
     @utils.timed_func
+    @utils.timed_func
     def make_edge_face_array(self) -> numpy.ndarray:
-        # The edge_face connectivity matrix
+        """Create an array mapping each edge to the faces that border it.
+    
+        Returns
+        -------
+        numpy.ndarray
+            An array with shape (edge_count, 2) where each row contains
+            the indices of the faces that border that edge. If an edge
+            only borders one face (like on the mesh boundary), the second
+            value will be masked.
+        """
+        # Create empty array to store edge-face relationships
         shape = (self.edge_count, 2)
         filled = numpy.full(shape, self.sensible_fill_value, dtype=self.sensible_dtype)
-        edge_face: numpy.ndarray = numpy.ma.masked_array(filled, mask=True)
-
-        # The number of faces already seen for this edge
-        edge_face_count = numpy.zeros(self.edge_count, dtype=self.sensible_dtype)
-
-        for face_index, edge_indices in enumerate(self.face_edge_array):
+        edge_face = numpy.ma.masked_array(filled, mask=True)
+    
+        # Create a mapping from each edge to the faces that contain it
+        edge_to_faces = defaultdict(list)
+        face_edge = self.face_edge_array
+    
+        for face_index, edge_indices in enumerate(face_edge):
             for edge_index in edge_indices.compressed():
-                edge_face[edge_index, edge_face_count[edge_index]] = face_index
-                edge_face_count[edge_index] += 1
-
+                edge_to_faces[edge_index].append(face_index)
+    
+        # Fill the edge_face array from the mapping
+        for edge_index, face_indices in edge_to_faces.items():
+            edge_face[edge_index, :len(face_indices)] = face_indices
+    
         return edge_face
 
     @cached_property
