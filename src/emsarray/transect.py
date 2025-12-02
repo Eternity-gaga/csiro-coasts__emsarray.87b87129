@@ -500,20 +500,18 @@ class Transect:
             The input data array transformed to have the correct shape
             for plotting on the transect.
         """
-        # Some of the following operations drop attrs,
-        # so keep a reference to the original ones
         attrs = data_array.attrs
 
         data_array = self.convention.ravel(data_array)
 
         depth_dimension = self.transect_dataset.coords['depth'].dims[0]
         index_dimension = data_array.dims[-1]
-        data_array = move_dimensions_to_end(data_array, [depth_dimension, index_dimension])
-
+    
         linear_indices = self.transect_dataset['linear_index'].values
         data_array = data_array.isel({index_dimension: linear_indices})
+    
+        data_array = move_dimensions_to_end(data_array, [depth_dimension, index_dimension])
 
-        # Restore attrs after reformatting
         data_array.attrs.update(attrs)
 
         return data_array
