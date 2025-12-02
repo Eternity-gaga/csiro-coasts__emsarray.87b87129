@@ -1296,8 +1296,6 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
             topology.node_x.name,
             topology.node_y.name,
         ]
-        if topology.has_valid_face_edge_connectivity:
-            names.append(topology.face_edge_connectivity.name)
         if topology.has_valid_face_face_connectivity:
             names.append(topology.face_face_connectivity.name)
         if topology.has_valid_edge_node_connectivity:
@@ -1308,8 +1306,6 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
             names.append(topology.edge_x.name)
         if topology.edge_y is not None:
             names.append(topology.edge_y.name)
-        if topology.face_x is not None:
-            names.append(topology.face_x.name)
         if topology.face_y is not None:
             names.append(topology.face_y.name)
         return names
