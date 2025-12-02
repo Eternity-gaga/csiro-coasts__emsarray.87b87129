@@ -992,6 +992,7 @@ class Mesh2DTopology:
         return self.edge_node_array.shape[0]
 
     @property
+    @property
     def face_count(self) -> int:
         """
         The number of faces in the dataset.
