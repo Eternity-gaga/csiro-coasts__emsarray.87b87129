@@ -56,8 +56,14 @@ class ShocStandard(ArakawaC):
                 f"SHOC dataset did not have expected depth coordinate {name!r}")
         return name
 
-    def get_all_depth_names(self) -> List[Hashable]:
-        return ['z_centre', 'z_grid']
+    def get_all_depth_names(self) ->List[Hashable]:
+        """TODO: Implement this function"""
+        depth_names = []
+        potential_names = ['z_centre', 'z_left', 'z_back', 'z_grid']
+        for name in potential_names:
+            if name in self.dataset.variables:
+                depth_names.append(name)
+        return depth_names
 
     def get_time_name(self) -> Hashable:
         name = 't'
