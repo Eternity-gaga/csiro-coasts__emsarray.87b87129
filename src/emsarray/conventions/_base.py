@@ -154,12 +154,266 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
     #: The :class:`xarray.Dataset` instance for this :class:`Convention`
     dataset: xarray.Dataset
 
+    @abc.abstractmethod
+    def selector_for_index(self, index: Index) -> Dict[Hashable, int]:
+        """
+        Convert a convention native index into a selector
+        that can be passed to :meth:`Dataset.isel <xarray.Dataset.isel>`.
+
+        Parameters
+        ----------
+        index : :data:`Index`
+            A convention native index
+
+        Returns
+        -------
+        selector
+            A dict suitable for passing to :meth:`xarray.Dataset.isel`
+            that will select values at this index.
+
+        See Also
+        --------
+        :meth:`.select_index`
+        :meth:`.select_point`
+        :ref:`indexing`
+        """
+        pass
+
     def __init__(self, dataset: xarray.Dataset):
         """
         Make a new convention instance for this dataset.
         """
         self.check_validity(dataset)
         self.dataset = dataset
+
+    def select_point(self, point: Point) -> xarray.Dataset:
+        """
+        Return a new dataset that contains values for a single point.
+        This is a shortcut for :meth:`get_index_for_point` and :meth:`select_index`.
+
+        If the point is not inside the dataset a :class:`ValueError` is raised.
+
+        Parameters
+        ----------
+        point : shapely.Point
+            The point to select
+
+        Returns
+        -------
+        xarray.Dataset
+            A dataset of values at the point
+        """
+        index = self.get_index_for_point(point)
+        if index is None:
+            raise ValueError("Point did not intersect dataset")
+        return self.select_index(index.index)
+
+    @cached_property
+    @utils.timed_func
+    def strtree(self) -> STRtree:
+        """
+        A :class:`shapely.strtree.STRtree` spatial index of all cells in this dataset.
+        This allows for fast spatial lookups, querying which cells lie at
+        a point, or which cells intersect a geometry.
+
+        Querying the STRtree will return the linear indices of any matching cells.
+        Use :attr:`polygons` to find the geometries associated with each index.
+        Use :meth:`wind_index()` to transform this back to a native index,
+        or :meth:`ravel` to linearise a variable.
+
+        Examples
+        --------
+
+        Find the indices of all cells that intersect a line:
+
+        .. code-block:: python
+
+            dataset = emsarray.tutorial.open_dataset('austen')
+            geometry = shapely.linestring([
+                [146.9311523, -15.7076628],
+                [149.3261719, -19.0413488],
+                [152.2485352, -21.6778483],
+                [154.2480469, -24.2469646],
+                [155.1049805, -27.5082714],
+                [154.7753906, -31.2973280],
+                [153.3911133, -34.1072564],
+                [152.0947266, -36.0846213],
+                [150.6005859, -38.7712164],
+            ])
+            hits = dataset.ems.strtree.query(geometry, predicate='intersects')
+        """
+        return STRtree(self.polygons)
+
+    def get_time_name(self) -> Hashable:
+        """Get the name of the time variable in this dataset.
+
+        Returns
+        -------
+        Hashable
+            The name of the time coordinate.
+
+        Raises
+        ------
+        exceptions.NoSuchCoordinateError
+            If no time coordinate was found
+
+        Notes
+        -----
+        The CF Conventions state that
+        a time variable is defined by having a `units` attribute
+        formatted according to the UDUNITS package [1]_.
+
+        xarray will find all time variables and convert them to numpy datetimes.
+
+        References
+        ----------
+        .. [1] `CF Conventions v1.10, 4.4 Time Coordinate <https://cfconventions.org/Data/cf-conventions/cf-conventions-1.10/cf-conventions.html#time-coordinate>`_
+        """
+        for name, variable in self.dataset.variables.items():
+            # xarray will automatically decode all time variables
+            # and move the 'units' attribute over to encoding to store this change.
+            if 'units' in variable.encoding:
+                units = variable.encoding['units']
+                # A time variable must have units of the form '<units> since <epoc>'
+                if 'since' in units:
+                    # The variable must now be a numpy datetime
+                    if variable.dtype.type == numpy.datetime64:
+                        return name
+        raise NoSuchCoordinateError("Could not find time coordinate in dataset")
+
+    @cached_property
+    def time_coordinate(self) -> xarray.DataArray:
+        """The time coordinate for this dataset.
+
+        Returns
+        -------
+        xarray.DataArray
+            The variable for the time coordinate for this dataset.
+
+        Raises
+        ------
+        exceptions.NoSuchCoordinateError
+            If no time coordinate was found
+
+        See Also
+        --------
+        get_time_name
+        """
+        return self.dataset[self.get_time_name()]
+
+    @utils.deprecated(
+        (
+            "Convention.get_times() is deprecated. "
+            "Use Convention.time_coordinate.values instead."
+        ),
+        DeprecationWarning,
+    )
+    def get_times(self) -> numpy.ndarray:
+        """Get all timesteps in this dataset.
+
+        .. deprecated:: 0.5.0
+            This method is replaced by
+            :attr:`Convention.time_coordinate.values <Convention.time_coordinate>`.
+
+        Returns
+        -------
+        :class:`numpy.ndarray`
+            An array of datetimes.
+            The datetimes will be whatever native format the dataset uses,
+            likely :class:`numpy.datetime64`.
+        """
+        return cast(numpy.ndarray, self.time_coordinate.values)
+
+    @_requires_plot
+    @utils.timed_func
+    def make_poly_collection(
+        self,
+        data_array: Optional[DataArrayOrName] = None,
+        **kwargs: Any,
+    ) -> PolyCollection:
+        """
+        Make a :class:`~matplotlib.collections.PolyCollection`
+        from the geometry of this :class:`~xarray.Dataset`.
+        This can be used to make custom matplotlib plots from your data.
+
+        If a :class:`~xarray.DataArray` is passed in,
+        the values of that are assigned to the PolyCollection `array` parameter.
+
+        Parameters
+        ----------
+        data_array : Hashable or :class:`xarray.DataArray`, optional
+            A data array, or the name of a data variable in this dataset. Optional.
+            If given, the data array is :meth:`ravelled <.ravel>`
+            and passed to :meth:`PolyCollection.set_array() <matplotlib.cm.ScalarMappable.set_array>`.
+            The data is used to colour the patches.
+            Refer to the matplotlib documentation for more information on styling.
+        **kwargs
+            Any keyword arguments are passed to the
+            :class:`~matplotlib.collections.PolyCollection` constructor.
+
+        Returns
+        -------
+        :class:`~matplotlib.collections.PolyCollection`
+            A PolyCollection constructed using the geometry of this dataset.
+
+        Example
+        -------
+
+        .. code-block:: python
+
+            import cartopy.crs as ccrs
+            import matplotlib.pyplot as plt
+            import emsarray
+
+            figure = plt.figure(figsize=(10, 8))
+            axes = plt.subplot(projection=ccrs.PlateCarree())
+            axes.set_aspect(aspect='equal', adjustable='datalim')
+
+            ds = emsarray.open_dataset("./tests/datasets/ugrid_mesh2d.nc")
+            ds = ds.isel(record=0, Mesh2_layers=-1)
+            patches = ds.ems.make_poly_collection('temp')
+            axes.add_collection(patches)
+            figure.colorbar(patches, ax=axes, location='right', label='meters')
+
+            axes.set_title("Depth")
+            axes.autoscale()
+            figure.show()
+        """
+        if data_array is not None:
+            if 'array' in kwargs:
+                raise TypeError(
+                    "Can not pass both `data_array` and `array` to make_poly_collection"
+                )
+
+            data_array = self._get_data_array(data_array)
+
+            data_array = self.ravel(data_array)
+            if len(data_array.dims) > 1:
+                raise ValueError(
+                    "Data array has too many dimensions - did you forget to "
+                    "select a single timestep or a single depth layer?")
+
+            values = data_array.values[self.mask]
+            kwargs['array'] = values
+            if 'clim' not in kwargs:
+                kwargs['clim'] = (numpy.nanmin(values), numpy.nanmax(values))
+
+        if 'transform' not in kwargs:
+            kwargs['transform'] = self.data_crs
+
+        return polygons_to_collection(self.polygons[self.mask], **kwargs)
+
+    def make_patch_collection(
+        self,
+        data_array: Optional[DataArrayOrName] = None,
+        **kwargs: Any,
+    ) -> PolyCollection:
+        warnings.warn(
+            "Convention.make_patch_collection has been renamed to "
+            "Convention.make_poly_collection, and now returns a PolyCollection",
+            category=DeprecationWarning,
+        )
+        return self.make_poly_collection(data_array, **kwargs)
 
     @classmethod
     def check_validity(cls, dataset: xarray.Dataset) -> None:
@@ -168,59 +422,65 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         """
         pass  # Subclasses can override this. By default, no checks are made
 
-    @classmethod
     @abc.abstractmethod
-    def check_dataset(cls, dataset: xarray.Dataset) -> Optional[int]:
+    def make_clip_mask(
+        self,
+        clip_geometry: BaseGeometry,
+        *,
+        buffer: int = 0,
+    ) -> xarray.Dataset:
         """
-        Check if a dataset uses this convention.
+        Make a new Dataset that can be used to clip this dataset to only the
+        cells that intersect some geometry.
 
-        This may check for variables of the correct dimensions,
-        the presence of specific attributes,
-        or the layout of the dataset dimensions.
+        This dataset can be saved to a file to be reused to cut multiple
+        datasets with identical shapes, such as a series of files representing
+        multiple time series of a model.
 
-        Specific subclasses must implement this function.
-        It will be called by the convention autodetector
-        when guessing the correct convention for a dataset.
-
-        If the dataset matches, the return value indicates how specific the match is.
-        When autodetecting the correct convention implementation
-        the convention with the highest specicifity will be used.
-        Many conventions extend the CF grid conventions,
-        so the CF Grid convention classes will match many datasets.
-        However this match is very generic.
-        A more specific implementation such as SHOC may be supported.
-        The SHOC convention implementation should return a higher specicifity
-        than the CF grid convention.
+        The mask can be applied to this dataset (or other datasets identical in
+        shape) using :meth:`apply_clip_mask`.
 
         Parameters
         ----------
-        dataset : xarray.Dataset
-            The dataset instance to inspect.
+        clip_geometry : shapely.BaseGeometry
+            The desired area to cut out. This can be any shapely geometry type,
+            but will most likely be a polygon
+        buffer : int, optional
+            If set to a positive integer,
+            a buffer of that many cells will be added around the clip region.
+            This is useful if you need to clip to a particular area,
+            but also would like to do some interpolation on the output cells.
 
         Returns
         -------
-        int, optional
-            If this convention implementation can handle this dataset
-            some integer greater than zero is returned.
-            The higher the number, the more specific the support.
-            If the dataset does not match this convention, None is returned.
-            Values on the :class:`~emsarray.conventions.Specificity` enum
-            are used by :mod:`emsarray` itself to indicated specificity.
-            New convention implementations are free to use these values,
-            or use any integer value.
+        :class:`xarray.Dataset`
+            The mask
 
-        Example
-        -------
-        >>> import xarray
-        ... from emsarray.conventions.shoc import ShocStandard
-        ... from emsarray.conventions.ugrid import UGrid
-        ... dataset = xarray.open_dataset("./tests/datasets/shoc_standard.nc")
-        >>> ShocStandard.check_dataset(dataset)
-        True
-        >>> UGrid.check_dataset(dataset)
-        False
+        See Also
+        --------
+        :func:`apply_clip_mask`
+        :func:`clip`
         """
         pass
+
+    @utils.deprecated(
+        (
+            "Convention.unravel_index() has been renamed to "
+            "Convention.wind_index()."
+        ),
+        DeprecationWarning,
+    )
+    def unravel_index(
+        self,
+        linear_index: int,
+        grid_kind: Optional[GridKind] = None,
+    ) -> Index:
+        """An alias for :meth:`Convention.wind_index()`.
+
+        .. deprecated:: 0.6.0
+            Use :meth:`Convention.wind_index()` instead
+        """
+        return self.wind_index(linear_index, grid_kind=grid_kind)
 
     def bind(self) -> None:
         """
@@ -267,216 +527,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
                 "A convention has already been bound to this dataset, "
                 "cannot assign a new convention.")
         state.bind_convention(self)
-
-    @abc.abstractmethod
-    def _get_data_array(self, data_array: DataArrayOrName) -> xarray.DataArray:
-        """
-        Utility to help get a data array for this dataset.
-        If a string is passed in, the matching data array is fetched from the dataset.
-        If a data array is passed in,
-        it is inspected to ensure the surface dimensions align
-        before being returned as-is.
-
-        This is useful for methods that support being passed either
-        the name of a data array or a data array instance.
-        """
-        pass
-
-    @cached_property
-    def time_coordinate(self) -> xarray.DataArray:
-        """The time coordinate for this dataset.
-
-        Returns
-        -------
-        xarray.DataArray
-            The variable for the time coordinate for this dataset.
-
-        Raises
-        ------
-        exceptions.NoSuchCoordinateError
-            If no time coordinate was found
-
-        See Also
-        --------
-        get_time_name
-        """
-        return self.dataset[self.get_time_name()]
-
-    @cached_property
-    def depth_coordinate(self) -> xarray.DataArray:
-        """The depth coordinate for this dataset.
-
-        Returns
-        -------
-        xarray.DataArray
-            The variable for the depth coordinate for this dataset.
-
-        Raises
-        ------
-        exceptions.NoSuchCoordinateError
-            If no depth coordinate was found
-
-        See Also
-        --------
-        get_depth_name
-        """
-        return self.dataset[self.get_depth_name()]
-
-    def get_time_name(self) -> Hashable:
-        """Get the name of the time variable in this dataset.
-
-        Returns
-        -------
-        Hashable
-            The name of the time coordinate.
-
-        Raises
-        ------
-        exceptions.NoSuchCoordinateError
-            If no time coordinate was found
-
-        Notes
-        -----
-        The CF Conventions state that
-        a time variable is defined by having a `units` attribute
-        formatted according to the UDUNITS package [1]_.
-
-        xarray will find all time variables and convert them to numpy datetimes.
-
-        References
-        ----------
-        .. [1] `CF Conventions v1.10, 4.4 Time Coordinate <https://cfconventions.org/Data/cf-conventions/cf-conventions-1.10/cf-conventions.html#time-coordinate>`_
-        """
-        for name, variable in self.dataset.variables.items():
-            # xarray will automatically decode all time variables
-            # and move the 'units' attribute over to encoding to store this change.
-            if 'units' in variable.encoding:
-                units = variable.encoding['units']
-                # A time variable must have units of the form '<units> since <epoc>'
-                if 'since' in units:
-                    # The variable must now be a numpy datetime
-                    if variable.dtype.type == numpy.datetime64:
-                        return name
-        raise NoSuchCoordinateError("Could not find time coordinate in dataset")
-
-    def get_depth_name(self) -> Hashable:
-        """Get the name of the layer depth coordinate variable.
-
-        For datasets with multiple depth variables, this should be the one that
-        represents the centre of the layer, not the bounds.
-
-        Note that this is the name of the coordinate variable,
-        not the name of the dimension, for datasets where these differ.
-
-        Returns
-        -------
-        Hashable
-            The name of the depth coordinate.
-
-        Raises
-        ------
-        exceptions.NoSuchCoordinateError
-            If no time coordinate was found
-
-        Notes
-        -----
-        The CF Conventions state that
-        a depth variable is identifiable by units of pressure; or
-        the presence of the ``positive`` attribute with value of ``up`` or ``down``
-        [2]_.
-
-        In practice, many datasets do not follow this convention.
-        In addition to checking for the ``positive`` attribute,
-        all coordinates are checked for a ``standard_name: "depth"``,
-        ``coordinate_type: "Z"``, or ``axiz: "Z"``.
-
-        References
-        ----------
-        .. [2] `CF Conventions v1.10, 4.3 Vertical (Height or Depth) Coordinate <https://cfconventions.org/Data/cf-conventions/cf-conventions-1.10/cf-conventions.html#vertical-coordinate>`_
-        """
-        try:
-            return self.get_all_depth_names()[0]
-        except IndexError:
-            raise NoSuchCoordinateError("Could not find depth coordinate in dataset")
-
-    def get_all_depth_names(self) -> List[Hashable]:
-        """Get the names of all depth layers.
-        Some datasets include both a depth layer centre,
-        and the depth layer 'edges'.
-
-        Note that this is the names of the coordinate variables,
-        not the names of the dimensions, for datasets where these differ.
-        """
-        depth_names = []
-        for name in self.dataset.variables.keys():
-            data_array = self.dataset[name]
-
-            if not (
-                data_array.attrs.get('positive', '').lower() in {'up', 'down'}
-                or data_array.attrs.get('axis') == 'Z'
-                or data_array.attrs.get('cartesian_axis') == 'Z'
-                or data_array.attrs.get('coordinate_type') == 'Z'
-                or data_array.attrs.get('standard_name') == 'depth'
-            ):
-                continue
-
-            try:
-                # If the variable is defined on a grid,
-                # it is more likely to be a bathymetry variable
-                # not the coordinate for the depth layers.
-                self.get_grid_kind(data_array)
-                continue
-            except ValueError:
-                # The variable isn't on a grid - this is good!
-                pass
-
-            depth_names.append(name)
-
-        return depth_names
-
-    @utils.deprecated(
-        (
-            "Convention.get_depths() is deprecated. "
-            "Use Convention.depth_coordinate.values instead."
-        ),
-        DeprecationWarning,
-    )
-    def get_depths(self) -> numpy.ndarray:
-        """Get the depth of each vertical layer in this dataset.
-
-        .. deprecated:: 0.5.0
-            This method is replaced by
-            :attr:`Convention.depth_coordinate.values <Convention.depth_coordinate>`.
-
-        Returns
-        -------
-        :class:`numpy.ndarray`
-            An array of depths, one per vertical layer in the dataset.
-        """
-        return cast(numpy.ndarray, self.depth_coordinate.values)
-
-    @utils.deprecated(
-        (
-            "Convention.get_times() is deprecated. "
-            "Use Convention.time_coordinate.values instead."
-        ),
-        DeprecationWarning,
-    )
-    def get_times(self) -> numpy.ndarray:
-        """Get all timesteps in this dataset.
-
-        .. deprecated:: 0.5.0
-            This method is replaced by
-            :attr:`Convention.time_coordinate.values <Convention.time_coordinate>`.
-
-        Returns
-        -------
-        :class:`numpy.ndarray`
-            An array of datetimes.
-            The datetimes will be whatever native format the dataset uses,
-            likely :class:`numpy.datetime64`.
-        """
-        return cast(numpy.ndarray, self.time_coordinate.values)
 
     @abc.abstractmethod
     def ravel_index(self, index: Index) -> int:
@@ -526,80 +576,57 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         """
         pass
 
-    @abc.abstractmethod
-    def wind_index(
-        self,
-        linear_index: int,
-        *,
-        grid_kind: Optional[GridKind] = None,
-    ) -> Index:
-        """Convert a linear index to a conventnion native index.
+    def to_netcdf(self, path: Pathish, **kwargs: Any) -> None:
+        """
+        Save this dataset to a netCDF file, and also fix up the time units to
+        make the EMS compatible.
+        """
+        try:
+            time_variable = self.get_time_name()
+        except KeyError:
+            time_variable = None
+        utils.to_netcdf_with_fixes(
+            self.dataset, path, time_variable=time_variable, **kwargs)
 
-        Each conventnion has a different native index type,
-        read the specific conventnion documentation for more information.
+    def get_depth_name(self) -> Hashable:
+        """Get the name of the layer depth coordinate variable.
 
-        Parameters
-        ----------
-        linear_index : int
-            The linear index to wind.
-        grid_kind : :data:`.GridKind`, optional
-            Used to indicate what kind of index is being wound,
-            for conventions with multiple grids.
-            Optional, if not provided the default grid kind will be used.
+        For datasets with multiple depth variables, this should be the one that
+        represents the centre of the layer, not the bounds.
+
+        Note that this is the name of the coordinate variable,
+        not the name of the dimension, for datasets where these differ.
 
         Returns
         -------
-        :data:`.Index`
-            The convention native index for that same cell
+        Hashable
+            The name of the depth coordinate.
 
-        Example
-        -------
+        Raises
+        ------
+        exceptions.NoSuchCoordinateError
+            If no time coordinate was found
 
-        If the dataset used the CF Grid conventions,
-        across a (latitude, longitude) grid of size (30, 40):
+        Notes
+        -----
+        The CF Conventions state that
+        a depth variable is identifiable by units of pressure; or
+        the presence of the ``positive`` attribute with value of ``up`` or ``down``
+        [2]_.
 
-        .. code-block:: python
+        In practice, many datasets do not follow this convention.
+        In addition to checking for the ``positive`` attribute,
+        all coordinates are checked for a ``standard_name: "depth"``,
+        ``coordinate_type: "Z"``, or ``axiz: "Z"``.
 
-            >>> temp = dataset.data_vars['temp']
-            >>> temp.dims
-            ('t', 'z', 'y', 'x')
-            >>> temp.shape
-            (10, 20, 30, 40)
-            >>> dataset.ems.wind_index(124)
-            (3, 4)
-
-        See Also
-        --------
-        :meth:`.Convention.ravel_index` : The inverse operation
+        References
+        ----------
+        .. [2] `CF Conventions v1.10, 4.3 Vertical (Height or Depth) Coordinate <https://cfconventions.org/Data/cf-conventions/cf-conventions-1.10/cf-conventions.html#vertical-coordinate>`_
         """
-        pass
-
-    @utils.deprecated(
-        (
-            "Convention.unravel_index() has been renamed to "
-            "Convention.wind_index()."
-        ),
-        DeprecationWarning,
-    )
-    def unravel_index(
-        self,
-        linear_index: int,
-        grid_kind: Optional[GridKind] = None,
-    ) -> Index:
-        """An alias for :meth:`Convention.wind_index()`.
-
-        .. deprecated:: 0.6.0
-            Use :meth:`Convention.wind_index()` instead
-        """
-        return self.wind_index(linear_index, grid_kind=grid_kind)
-
-    @property
-    @abc.abstractmethod
-    def grid_kinds(self) -> FrozenSet[GridKind]:
-        """
-        All of the :data:`grid kinds <.GridKind>` this dataset includes.
-        """
-        pass
+        try:
+            return self.get_all_depth_names()[0]
+        except IndexError:
+            raise NoSuchCoordinateError("Could not find depth coordinate in dataset")
 
     @property
     @abc.abstractmethod
@@ -610,249 +637,38 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         """
         pass
 
-    @property
     @abc.abstractmethod
-    def grid_size(self) -> Dict[GridKind, int]:
-        """The linear size of each grid kind."""
-        pass
-
-    @abc.abstractmethod
-    def get_grid_kind(self, data_array: xarray.DataArray) -> GridKind:
+    def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish) -> xarray.Dataset:
         """
-        Determines the relevant grid kind for this data array.
+        Apply a clip mask to this dataset, and return a new dataset.
+        Call :func:`make_clip_mask` to create a clip mask from a clip geometry.
 
-        If the data array is not indexable using the native index types
-        a ValueError is raised.
+        The ``clip_mask`` can be saved and loaded to disk if the mask needs to
+        be reused across multiple datasets, such as multiple time series from
+        one model.
+
+        Depending on the implementation, the input dataset may be sliced in to
+        multiple files during cutting, and the returned :class:`~xarray.Dataset`
+        might be a multi-file :class:`~xarray.Dataset` built from these
+        temporary files. The caller must either load the dataset in to memory
+        using :meth:`~xarray.Dataset.load` or :meth:`~xarray.Dataset.compute`,
+        or save the dataset to disk somewhere outside of the working directory
+        before the working directory is cleaned up.
 
         Parameters
         ----------
-        data_array : xarray.DataArray
-            The data array to inspect
+        clip_mask : xarray.Dataset
+            The mask, as made by :meth:`make_clip_mask`.
+        work_dir : str or pathlib.Path
+            A directory where temporary files can be written to.
+            Callers must create and manage this temporary directory,
+            perhaps using :obj:`tempfile.TemporaryDirectory`.
 
         Returns
         -------
-        :data:`.GridKind`
-
-        Raises
-        ------
-        ValueError
-            If the data array passed in is not indexable using any native index type
-            a ValueError is raised.
-            Depth coordinates or time coordinates are examples of data arrays
-            that will not be indexable and will raise an error.
-
-        Example
-        -------
-        For a :class:`UGRID <.ugrid.UGrid>` dataset
-        with temperature data defined at the cell centres
-        and current defined as flux through the cell edges:
-
-        .. code-block:: python
-
-            >>> dataset.data_vars['temp'].dims
-            ('time', 'depth', 'face')
-            >>> dataset.data_vars['u1'].dims
-            ('time', 'depth', 'edge')
-            >>> dataset.ems.get_grid_kind(dataset.data_vars['temp'])
-            UGridKind.face
-            >>> dataset.ems.get_grid_kind(dataset.data_vars['u1'])
-            UGridKind.edge
+        xarray.Dataset
+            A new :class:`~xarray.Dataset` clipped using the mask
         """
-        pass
-
-    def get_grid_kind_and_size(
-        self, data_array: xarray.DataArray,
-    ) -> Tuple[GridKind, int]:
-        """
-        Determines the relevant index kind and the extent of the linear index space
-        for this data array.
-
-        .. deprecated:: 0.6.0
-            This method is replaced by :meth:`Convention.get_grid_kind()`
-            and :attr:`Convention.grid_size`.
-
-        If the data array is not indexable using the native index types
-        a ValueError is raised.
-
-        Parameters
-        ----------
-        data_array : xarray.DataArray
-            The data array to introspect
-
-        Returns
-        -------
-        tuple of :data:`.GridKind` and int
-
-        Raises
-        ------
-        ValueError
-            If the data array passed in is not indexable using any native index type
-            a ValueError is raised.
-            Depth coordinates or time coordinates are examples of data arrays
-            that will not be indexable and will raise an error.
-
-        Example
-        -------
-        For a :class:`UGRID <.ugrid.UGrid>` dataset
-        with temperature data defined at the cell centres
-        and current defined as flux through the cell edges:
-
-        .. code-block:: python
-
-            >>> dataset.ems.topology.face_count
-            4
-            >>> dataset.ems.topology.edge_count
-            9
-            >>> dataset.data_vars['temp'].dims
-            ('time', 'depth', 'face')
-            >>> dataset.data_vars['u1'].dims
-            ('time', 'depth', 'edge')
-            >>> dataset.ems.get_grid_kind_and_size(dataset.data_vars['temp'])
-            (UGridKind.face, 4)
-            >>> dataset.ems.get_grid_kind_and_size(dataset.data_vars['u1'])
-            (UGridKind.edge, 9)
-        """
-        grid_kind = self.get_grid_kind(data_array)
-        size = self.grid_size[grid_kind]
-        return grid_kind, size
-
-    @abc.abstractmethod
-    def ravel(
-        self,
-        data_array: xarray.DataArray,
-        *,
-        linear_dimension: Optional[Hashable] = None,
-    ) -> xarray.DataArray:
-        """
-        Flatten the surface dimensions of a :class:`~xarray.DataArray`,
-        returning a flatter :class:`numpy.ndarray` indexed in the same order as the linear index.
-
-        For DataArrays with extra dimensions such as time or depth,
-        only the surface dimensions are flattened.
-        Other dimensions are left as is.
-
-        For datasets with multiple grids,
-        with data defined on edges or vertices for example,
-        this will flatten those data arrays in the correct linear order
-        to be indexed by the relevant index type.
-
-        Parameters
-        ----------
-        data_array : xarray.DataArray
-            One of the data variables from this dataset.
-        linear_dimension : Hashable, optional
-            The name of the new dimension to flatten the surface dimensions to.
-            Defaults to 'index'.
-
-        Returns
-        -------
-        xarray.DataArray
-            A new data array, where all the surface dimensions
-            have been flattened in to one linear array.
-            The values for each cell, in the same order as the linear index for this dataset.
-            Any other dimensions, such as depth or time, will be retained.
-
-        See Also
-        --------
-        .utils.ravel_dimensions : A function that ravels some given dimensions in a dataset.
-        Convention.wind : The inverse operation.
-        """
-        pass
-
-    @abc.abstractmethod
-    def wind(
-        self,
-        data_array: xarray.DataArray,
-        *,
-        grid_kind: Optional[GridKind] = None,
-        axis: Optional[int] = None,
-        linear_dimension: Optional[Hashable] = None,
-    ) -> xarray.DataArray:
-        """
-        Wind a flattened :class:`~xarray.DataArray`
-        so that it has the same shape as data variables in this dataset.
-
-        By using :attr:`.grid_size` and :meth:`.wind()` together
-        it is possible to construct new data variables for a dataset
-        of any arbitrary shape.
-
-        Parameters
-        ----------
-        data_array : xarray.DataArray
-            One of the data variables from this dataset.
-        grid_kind : GridKind
-            The kind of grid this data array represents,
-            for those conventions with multiple grid kinds.
-            Optional, defaults to the default grid kind.
-        axis : int, optional
-            The axis number that should be wound.
-            Optional, defaults to the last axis.
-        linear_dimension : Hashable, optional
-            The axis number that should be wound.
-            Optional, defaults to the last dimension.
-
-        Returns
-        -------
-        xarray.DataArray
-            A new data array where the linear data have been wound
-            to match the shape of the convention.
-            Any other dimensions, such as depth or time, will be retained.
-
-        Examples
-        --------
-        The following will construct a data array of the correct shape
-        for any convention supported by emsarray:
-
-        .. code-block:: python
-
-            import emsarray
-            import numpy
-            import xarray
-
-            dataset = emsarray.tutorial.open_dataset('fraser')
-            face_size = dataset.ems.grid_size[dataset.ems.default_grid_kind]
-            flat_array = xarray.DataArray(
-                data=numpy.arange(face_size),
-                dims=['index'],
-            )
-            data_array = dataset.ems.wind(flat_array)
-
-        This will construct a boolean array indicating
-        which cells of a dataset intersect a target geometry:
-
-        .. code-block:: python
-
-            import emsarray
-            import numpy
-            import shapely
-            import xarray
-
-            dataset = emsarray.tutorial.open_dataset('gbr4')
-            target = shapely.Polygon([
-                [152.8088379, -22.7863108],
-                [153.9184570, -22.2280904],
-                [153.4680176, -20.9614396],
-                [151.8255615, -20.4012720],
-                [151.4135742, -21.8309067],
-                [152.0068359, -22.4313402],
-                [152.8088379, -22.7863108],
-            ])
-
-            hits = dataset.ems.strtree.query(target, predicate='intersects')
-            grid_size = dataset.ems.grid_size[dataset.ems.default_grid_kind]
-            intersecting_cells = xarray.DataArray(
-                data=numpy.zeros(grid_size, dtype=bool),
-                dims=['index'],
-            )
-            intersecting_cells.values[hits] = True
-            intersecting_cells = dataset.ems.wind(intersecting_cells)
-
-        See Also
-        --------
-        .utils.wind_dimension : Reshape a particular dimension in a data array.
-        Convention.ravel : The inverse operation.
-        """
-        pass
 
     @utils.deprecated(
         "Convention.make_linear() has been renamed to Convention.ravel().",
@@ -867,98 +683,29 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         """
         return self.ravel(data_array)
 
-    @cached_property  # type: ignore
-    @_requires_plot
-    def data_crs(self) -> CRS:
-        """
-        The coordinate reference system that coordinates in this dataset are
-        defined in.
-        Used by :meth:`.Convention.make_poly_collection` and :meth:`.Convention.make_quiver`.
-        Defaults to :class:`cartopy.crs.PlateCarree`.
-        """
-        # Lazily imported here as cartopy is an optional dependency
-        from cartopy.crs import PlateCarree
-        return PlateCarree()
+    @property
+    @abc.abstractmethod
+    def polygons(self) -> numpy.ndarray:
+        """A :class:`numpy.ndarray` of :class:`shapely.Polygon` instances
+        representing the cells in this dataset.
 
-    @_requires_plot
-    def plot_on_figure(
-        self,
-        figure: Figure,
-        scalar: Optional[DataArrayOrName] = None,
-        vector: Optional[Tuple[DataArrayOrName, DataArrayOrName]] = None,
-        title: Optional[str] = None,
-        **kwargs: Any,
-    ) -> None:
-        """Plot values for a :class:`~xarray.DataArray`
-        on a :mod:`matplotlib` :class:`~matplotlib.figure.Figure`.
+        The order of the polygons in the list
+        corresponds to the linear index of this dataset.
+        Not all valid cell indices have a polygon,
+        these holes are represented as :data:`None` in the list.
+        If you want a list of just polygons, apply the :attr:`mask <Convention.mask>`:
 
-        The data array can either be passed in directly,
-        or the name of a data array on this :attr:`Convention.dataset` instance.
-        The data array does not have to come from the same dataset,
-        as long as the dimensions are the same.
+        .. code-block:: python
 
-        This method will only plot a single time step and depth layer.
-        Callers are responsible for selecting a single slice before calling this method.
-
-        Parameters
-        ----------
-        figure : matplotlib.figure.Figure
-            The :class:`~matplotlib.figure.Figure` instance to plot this on.
-        scalar : xarray.DataArray or str
-            The :class:`~xarray.DataArray` to plot,
-            or the name of an existing DataArray in this Dataset.
-        vector : tuple of xarray.DataArray or str
-            A tuple of the *u* and *v* components of a vector.
-            The components should be a :class:`~xarray.DataArray`,
-            or the name of an existing DataArray in this Dataset.
-        **kwargs
-            Any extra keyword arguments are passed on to
-            :meth:`emsarray.plot.plot_on_figure`
+            dataset = emsarray.open_dataset("...")
+            only_polygons = dataset.ems.polygons[dataset.ems.mask]
 
         See Also
         --------
-        :func:`.plot.plot_on_figure` : The underlying implementation
+        :meth:`ravel_index`
+        :attr:`mask`
         """
-        if scalar is not None:
-            kwargs['scalar'] = self._get_data_array(scalar)
-
-        if vector is not None:
-            kwargs['vector'] = tuple(map(self._get_data_array, vector))
-
-        if title is not None:
-            kwargs['title'] = title
-        elif scalar is not None and vector is None:
-            # Make a title out of the scalar variable, but only if a title
-            # hasn't been supplied and we don't also have vectors to plot.
-            #
-            # We can't make a good name from vectors,
-            # as they are in two variables with names like
-            # 'u component of current' and 'v component of current'.
-            #
-            # Users can supply their own titles
-            # if this automatic behaviour is insufficient
-            kwargs['title'] = make_plot_title(self.dataset, kwargs['scalar'])
-
-        plot_on_figure(figure, self, **kwargs)
-
-    @_requires_plot
-    def plot(self, *args: Any, **kwargs: Any) -> None:
-        """Plot a data array and automatically display it.
-
-        This method is most useful when working in Jupyter notebooks
-        which display figures automatically.
-        This method is a wrapper around :meth:`.plot_on_figure`
-        that creates and shows a :class:`~matplotlib.figure.Figure` for you.
-        All arguments are passed on to :meth:`.plot_on_figure`,
-        refer to that function for details.
-
-        See Also
-        --------
-        :meth:`.plot_on_figure`
-        """
-        from matplotlib import pyplot
-        self.plot_on_figure(pyplot.figure(), *args, **kwargs)
-        pyplot.show()
+        pass
 
     @_requires_plot
     def animate_on_figure(
@@ -1060,96 +807,320 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
 
         return animate_on_figure(figure, self, coordinate=coordinate, **kwargs)
 
-    @_requires_plot
-    @utils.timed_func
-    def make_poly_collection(
-        self,
-        data_array: Optional[DataArrayOrName] = None,
-        **kwargs: Any,
-    ) -> PolyCollection:
-        """
-        Make a :class:`~matplotlib.collections.PolyCollection`
-        from the geometry of this :class:`~xarray.Dataset`.
-        This can be used to make custom matplotlib plots from your data.
+    @utils.deprecated(
+        (
+            "Convention.get_depths() is deprecated. "
+            "Use Convention.depth_coordinate.values instead."
+        ),
+        DeprecationWarning,
+    )
+    def get_depths(self) -> numpy.ndarray:
+        """Get the depth of each vertical layer in this dataset.
 
-        If a :class:`~xarray.DataArray` is passed in,
-        the values of that are assigned to the PolyCollection `array` parameter.
-
-        Parameters
-        ----------
-        data_array : Hashable or :class:`xarray.DataArray`, optional
-            A data array, or the name of a data variable in this dataset. Optional.
-            If given, the data array is :meth:`ravelled <.ravel>`
-            and passed to :meth:`PolyCollection.set_array() <matplotlib.cm.ScalarMappable.set_array>`.
-            The data is used to colour the patches.
-            Refer to the matplotlib documentation for more information on styling.
-        **kwargs
-            Any keyword arguments are passed to the
-            :class:`~matplotlib.collections.PolyCollection` constructor.
+        .. deprecated:: 0.5.0
+            This method is replaced by
+            :attr:`Convention.depth_coordinate.values <Convention.depth_coordinate>`.
 
         Returns
         -------
-        :class:`~matplotlib.collections.PolyCollection`
-            A PolyCollection constructed using the geometry of this dataset.
-
-        Example
-        -------
-
-        .. code-block:: python
-
-            import cartopy.crs as ccrs
-            import matplotlib.pyplot as plt
-            import emsarray
-
-            figure = plt.figure(figsize=(10, 8))
-            axes = plt.subplot(projection=ccrs.PlateCarree())
-            axes.set_aspect(aspect='equal', adjustable='datalim')
-
-            ds = emsarray.open_dataset("./tests/datasets/ugrid_mesh2d.nc")
-            ds = ds.isel(record=0, Mesh2_layers=-1)
-            patches = ds.ems.make_poly_collection('temp')
-            axes.add_collection(patches)
-            figure.colorbar(patches, ax=axes, location='right', label='meters')
-
-            axes.set_title("Depth")
-            axes.autoscale()
-            figure.show()
+        :class:`numpy.ndarray`
+            An array of depths, one per vertical layer in the dataset.
         """
-        if data_array is not None:
-            if 'array' in kwargs:
-                raise TypeError(
-                    "Can not pass both `data_array` and `array` to make_poly_collection"
-                )
+        return cast(numpy.ndarray, self.depth_coordinate.values)
 
-            data_array = self._get_data_array(data_array)
-
-            data_array = self.ravel(data_array)
-            if len(data_array.dims) > 1:
-                raise ValueError(
-                    "Data array has too many dimensions - did you forget to "
-                    "select a single timestep or a single depth layer?")
-
-            values = data_array.values[self.mask]
-            kwargs['array'] = values
-            if 'clim' not in kwargs:
-                kwargs['clim'] = (numpy.nanmin(values), numpy.nanmax(values))
-
-        if 'transform' not in kwargs:
-            kwargs['transform'] = self.data_crs
-
-        return polygons_to_collection(self.polygons[self.mask], **kwargs)
-
-    def make_patch_collection(
+    @_requires_plot
+    def plot_on_figure(
         self,
-        data_array: Optional[DataArrayOrName] = None,
+        figure: Figure,
+        scalar: Optional[DataArrayOrName] = None,
+        vector: Optional[Tuple[DataArrayOrName, DataArrayOrName]] = None,
+        title: Optional[str] = None,
         **kwargs: Any,
-    ) -> PolyCollection:
-        warnings.warn(
-            "Convention.make_patch_collection has been renamed to "
-            "Convention.make_poly_collection, and now returns a PolyCollection",
-            category=DeprecationWarning,
-        )
-        return self.make_poly_collection(data_array, **kwargs)
+    ) -> None:
+        """Plot values for a :class:`~xarray.DataArray`
+        on a :mod:`matplotlib` :class:`~matplotlib.figure.Figure`.
+
+        The data array can either be passed in directly,
+        or the name of a data array on this :attr:`Convention.dataset` instance.
+        The data array does not have to come from the same dataset,
+        as long as the dimensions are the same.
+
+        This method will only plot a single time step and depth layer.
+        Callers are responsible for selecting a single slice before calling this method.
+
+        Parameters
+        ----------
+        figure : matplotlib.figure.Figure
+            The :class:`~matplotlib.figure.Figure` instance to plot this on.
+        scalar : xarray.DataArray or str
+            The :class:`~xarray.DataArray` to plot,
+            or the name of an existing DataArray in this Dataset.
+        vector : tuple of xarray.DataArray or str
+            A tuple of the *u* and *v* components of a vector.
+            The components should be a :class:`~xarray.DataArray`,
+            or the name of an existing DataArray in this Dataset.
+        **kwargs
+            Any extra keyword arguments are passed on to
+            :meth:`emsarray.plot.plot_on_figure`
+
+        See Also
+        --------
+        :func:`.plot.plot_on_figure` : The underlying implementation
+        """
+        if scalar is not None:
+            kwargs['scalar'] = self._get_data_array(scalar)
+
+        if vector is not None:
+            kwargs['vector'] = tuple(map(self._get_data_array, vector))
+
+        if title is not None:
+            kwargs['title'] = title
+        elif scalar is not None and vector is None:
+            # Make a title out of the scalar variable, but only if a title
+            # hasn't been supplied and we don't also have vectors to plot.
+            #
+            # We can't make a good name from vectors,
+            # as they are in two variables with names like
+            # 'u component of current' and 'v component of current'.
+            #
+            # Users can supply their own titles
+            # if this automatic behaviour is insufficient
+            kwargs['title'] = make_plot_title(self.dataset, kwargs['scalar'])
+
+        plot_on_figure(figure, self, **kwargs)
+
+    def clip(
+        self,
+        clip_geomery: BaseGeometry,
+        work_dir: Pathish,
+        *,
+        buffer: int = 0,
+    ) -> xarray.Dataset:
+        """
+        Generates a clip mask and applies it in one step.
+
+        See the documentation for :meth:`.make_clip_mask` and
+        :meth:`.apply_clip_mask` for more details.
+
+        Parameters
+        ----------
+        clip_geometry : shapely.BaseGeometry
+            The desired area to cut out.
+            This can be any shapely geometry type,
+            but will most likely be a polygon
+        work_dir : str or pathlib.Path
+            A directory where temporary files can be written to.
+            Callers must create and manage this temporary directory,
+            perhaps using :obj:`tempfile.TemporaryDirectory`.
+        buffer : int, optional
+            If set to a positive integer,
+            a buffer of that many cells will be added around the clip region.
+            This is useful if you need to clip to a particular area,
+            but also would like to do some interpolation on the output cells.
+
+        Returns
+        -------
+        xarray.Dataset
+            A new :class:`~xarray.Dataset` clipped using the mask
+        """
+        mask = self.make_clip_mask(clip_geomery, buffer=buffer)
+        return self.apply_clip_mask(mask, work_dir=work_dir)
+
+    def select_index(
+        self,
+        index: Index,
+    ) -> xarray.Dataset:
+        """
+        Return a new dataset that contains values only from a single index.
+        This is much like doing a :func:`xarray.Dataset.isel()` on an index,
+        but works with convention native index types.
+
+        An index is associated with a grid kind.
+        The returned dataset will only contain variables that were defined on this grid,
+        with the single indexed point selected.
+        For example, if the index of a face is passed in,
+        the returned dataset will not contain any variables defined on an edge.
+
+        Parameters
+        ----------
+        index : :data:`Index`
+            The index to select.
+            The index must be for the default grid kind for this dataset.
+
+        Returns
+        -------
+        :class:`xarray.Dataset`
+            A new dataset that is subset to the one index.
+
+        Notes
+        -----
+
+        The returned dataset will most likely not have sufficient coordinate data
+        to be used with a particular :class:`Convention` any more.
+        The ``dataset.ems`` accessor will raise an error if accessed on the new dataset.
+        """
+        selector = self.selector_for_index(index)
+
+        # Make a new dataset consisting of only data arrays that use at least
+        # one of these dimensions.
+        dims = set(selector.keys())
+        names = [
+            name for name, data_array in self.dataset.items()
+            if dims.intersection(data_array.dims)
+        ]
+        dataset = utils.extract_vars(self.dataset, names)
+
+        # Select just this point
+        return dataset.isel(selector)
+
+    @_requires_plot
+    def plot(self, *args: Any, **kwargs: Any) -> None:
+        """Plot a data array and automatically display it.
+
+        This method is most useful when working in Jupyter notebooks
+        which display figures automatically.
+        This method is a wrapper around :meth:`.plot_on_figure`
+        that creates and shows a :class:`~matplotlib.figure.Figure` for you.
+        All arguments are passed on to :meth:`.plot_on_figure`,
+        refer to that function for details.
+
+        See Also
+        --------
+        :meth:`.plot_on_figure`
+        """
+        from matplotlib import pyplot
+        self.plot_on_figure(pyplot.figure(), *args, **kwargs)
+        pyplot.show()
+
+    @cached_property
+    @utils.timed_func
+    @utils.deprecated(
+        (
+            "Convention.spatial_index is deprecated. "
+            "Use Convention.strtree instead."
+        ),
+        DeprecationWarning,
+    )
+    def spatial_index(self) -> SpatialIndex[SpatialIndexItem[Index]]:
+        """
+        A :class:`shapely.strtree.STRtree` spatial index of all cells in this dataset.
+        This allows for fast spatial lookups, querying which cells lie at
+        a point, or which cells intersect a geometry.
+
+        .. deprecated:: 0.6.0
+
+            Use :attr:`Convention.strtree` instead.
+
+            This existed as a wrapper around a Shapely STRtree,
+            which changed its interface in Shapely 2.0.
+            Shapely 1.8.x is no longer supported by emsarray
+            so this compatibility wrapper is deprecated.
+            Use :attr:`Convention.strtree` directly instead.
+
+        Querying this spatial index will return a list of
+        (:class:`polygon <shapely.geometry.Polygon>`, :class:`SpatialIndexItem`) tuples
+        corresponding to each matching cell.
+        SpatialIndexItem instances have the cells linear index, native index, and polygon.
+
+        The query results from the STRtree contain all geometries with overlapping bounding boxes.
+        Query results need to be refined further
+        by comparing the cell geometry to the query geometry.
+        Refer to the Shapely 1.8.x STRtree docs for examples.
+
+        See Also
+        --------
+        :class:`.SpatialIndexItem` : The dataclass returned from querying the STRtree.
+
+        `Shapely 1.8.x STRtree docs <https://shapely.readthedocs.io/en/1.8.5.post1/manual.html#str-packed-r-tree>`_
+        """
+        items = [
+            (poly, SpatialIndexItem(index, self.wind_index(index), poly))
+            for index, poly in enumerate(self.polygons)
+            if poly is not None
+        ]
+        return SpatialIndex(items)
+
+    @cached_property
+    def geometry(self) -> Union[Polygon, MultiPolygon]:
+        """
+        A :class:`shapely.Polygon` or :class:`shapely.MultiPolygon` that represents
+        the geometry of the entire dataset.
+
+        This is equivalent to the union of all polygons in the dataset,
+        although specific conventions may have a simpler way of constructing this.
+        """
+        return unary_union(self.polygons[self.mask])
+
+    def select_variables(self, variables: Iterable[Hashable]) -> xarray.Dataset:
+        """Select only a subset of the variables in this dataset, dropping all others.
+
+        This will keep all coordinate variables and all geometry variables.
+
+        Parameters
+        ----------
+        variables : iterable of Hashable
+            The names of all data variables to select.
+
+        Returns
+        -------
+        xarray.DataArray
+            A new dataset with the same geometry and coordinates,
+            but only the selected data variables.
+
+        See also
+        --------
+        get_all_geometry_names
+        drop_geometry
+        """
+        all_vars = set(self.dataset.variables.keys())
+        keep_vars = {
+            *variables,
+            *self.get_all_geometry_names(),
+            *self.get_all_depth_names(),
+        }
+        try:
+            keep_vars.add(self.get_time_name())
+        except NoSuchCoordinateError:
+            pass
+        return self.dataset.drop_vars(all_vars - keep_vars)
+
+    def get_index_for_point(
+        self,
+        point: Point,
+    ) -> Optional[SpatialIndexItem[Index]]:
+        """
+        Find the index for a :class:`~shapely.Point` in the dataset.
+
+        Parameters
+        ----------
+        point : shapely.Point
+            The geographic point to query
+
+        Returns
+        -------
+        :class:`SpatialIndexItem`, optional
+            The :class:`SpatialIndexItem` for the point queried.
+            This indicates the polygon that intersected the point
+            and the index of that polygon in the dataset.
+
+            If the point does not intersect the dataset, None is returned.
+
+        Notes
+        -----
+        In the case where the point intersects multiple cells
+        the cell with the lowest linear index is returned.
+        This can happen if the point is exactly one of the cell vertices,
+        or falls on a cell edge,
+        or if the geometry of the dataset contains overlapping polygons.
+        """
+        hits = numpy.sort(self.strtree.query(point, predicate='intersects'))
+        if len(hits) > 0:
+            linear_index = hits[0]
+            return SpatialIndexItem(
+                linear_index=linear_index,
+                index=self.wind_index(linear_index),
+                polygon=self.polygons[linear_index])
+        return None
 
     @_requires_plot
     def make_quiver(
@@ -1214,47 +1185,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
 
         return Quiver(axes, x, y, *values, **kwargs)
 
-    @property
-    @abc.abstractmethod
-    def polygons(self) -> numpy.ndarray:
-        """A :class:`numpy.ndarray` of :class:`shapely.Polygon` instances
-        representing the cells in this dataset.
-
-        The order of the polygons in the list
-        corresponds to the linear index of this dataset.
-        Not all valid cell indices have a polygon,
-        these holes are represented as :data:`None` in the list.
-        If you want a list of just polygons, apply the :attr:`mask <Convention.mask>`:
-
-        .. code-block:: python
-
-            dataset = emsarray.open_dataset("...")
-            only_polygons = dataset.ems.polygons[dataset.ems.mask]
-
-        See Also
-        --------
-        :meth:`ravel_index`
-        :attr:`mask`
-        """
-        pass
-
-    @cached_property
-    def face_centres(self) -> numpy.ndarray:
-        """
-        A numpy :class:`~numpy.ndarray` of face centres, which are (x, y) pairs.
-        The first dimension will be the same length and in the same order
-        as :attr:`Convention.polygons`,
-        while the second dimension will always be of size 2.
-        """
-        # This default implementation simply finds the centroid of each polygon.
-        # Subclasses are free to override this if the particular convention and dataset
-        # provides the cell centres as a data array.
-        centres = numpy.array([
-            polygon.centroid.coords[0] if polygon is not None else [numpy.nan, numpy.nan]
-            for polygon in self.polygons
-        ])
-        return cast(numpy.ndarray, centres)
-
     @cached_property
     def mask(self) -> numpy.ndarray:
         """
@@ -1278,252 +1208,392 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             dtype=bool, count=self.polygons.size)
         return cast(numpy.ndarray, mask)
 
-    @cached_property
-    def geometry(self) -> Union[Polygon, MultiPolygon]:
+    @property
+    @abc.abstractmethod
+    def grid_size(self) -> Dict[GridKind, int]:
+        """The linear size of each grid kind."""
+        pass
+
+    @abc.abstractmethod
+    def get_grid_kind(self, data_array: xarray.DataArray) -> GridKind:
         """
-        A :class:`shapely.Polygon` or :class:`shapely.MultiPolygon` that represents
-        the geometry of the entire dataset.
+        Determines the relevant grid kind for this data array.
 
-        This is equivalent to the union of all polygons in the dataset,
-        although specific conventions may have a simpler way of constructing this.
-        """
-        return unary_union(self.polygons[self.mask])
+        If the data array is not indexable using the native index types
+        a ValueError is raised.
 
-    @cached_property
-    def bounds(self) -> Bounds:
-        """
-        Returns minimum bounding region (minx, miny, maxx, maxy) of the entire dataset.
+        Parameters
+        ----------
+        data_array : xarray.DataArray
+            The data array to inspect
 
-        This is equivalent to the bounds of the dataset :attr:`geometry`,
-        although specific conventons may have a simpler way of constructing this.
-        """
-        return cast(Bounds, self.geometry.bounds)
+        Returns
+        -------
+        :data:`.GridKind`
 
-    @cached_property
-    @utils.timed_func
-    def strtree(self) -> STRtree:
-        """
-        A :class:`shapely.strtree.STRtree` spatial index of all cells in this dataset.
-        This allows for fast spatial lookups, querying which cells lie at
-        a point, or which cells intersect a geometry.
+        Raises
+        ------
+        ValueError
+            If the data array passed in is not indexable using any native index type
+            a ValueError is raised.
+            Depth coordinates or time coordinates are examples of data arrays
+            that will not be indexable and will raise an error.
 
-        Querying the STRtree will return the linear indices of any matching cells.
-        Use :attr:`polygons` to find the geometries associated with each index.
-        Use :meth:`wind_index()` to transform this back to a native index,
-        or :meth:`ravel` to linearise a variable.
-
-        Examples
-        --------
-
-        Find the indices of all cells that intersect a line:
+        Example
+        -------
+        For a :class:`UGRID <.ugrid.UGrid>` dataset
+        with temperature data defined at the cell centres
+        and current defined as flux through the cell edges:
 
         .. code-block:: python
 
-            dataset = emsarray.tutorial.open_dataset('austen')
-            geometry = shapely.linestring([
-                [146.9311523, -15.7076628],
-                [149.3261719, -19.0413488],
-                [152.2485352, -21.6778483],
-                [154.2480469, -24.2469646],
-                [155.1049805, -27.5082714],
-                [154.7753906, -31.2973280],
-                [153.3911133, -34.1072564],
-                [152.0947266, -36.0846213],
-                [150.6005859, -38.7712164],
-            ])
-            hits = dataset.ems.strtree.query(geometry, predicate='intersects')
-        """
-        return STRtree(self.polygons)
-
-    @cached_property
-    @utils.timed_func
-    @utils.deprecated(
-        (
-            "Convention.spatial_index is deprecated. "
-            "Use Convention.strtree instead."
-        ),
-        DeprecationWarning,
-    )
-    def spatial_index(self) -> SpatialIndex[SpatialIndexItem[Index]]:
-        """
-        A :class:`shapely.strtree.STRtree` spatial index of all cells in this dataset.
-        This allows for fast spatial lookups, querying which cells lie at
-        a point, or which cells intersect a geometry.
-
-        .. deprecated:: 0.6.0
-
-            Use :attr:`Convention.strtree` instead.
-
-            This existed as a wrapper around a Shapely STRtree,
-            which changed its interface in Shapely 2.0.
-            Shapely 1.8.x is no longer supported by emsarray
-            so this compatibility wrapper is deprecated.
-            Use :attr:`Convention.strtree` directly instead.
-
-        Querying this spatial index will return a list of
-        (:class:`polygon <shapely.geometry.Polygon>`, :class:`SpatialIndexItem`) tuples
-        corresponding to each matching cell.
-        SpatialIndexItem instances have the cells linear index, native index, and polygon.
-
-        The query results from the STRtree contain all geometries with overlapping bounding boxes.
-        Query results need to be refined further
-        by comparing the cell geometry to the query geometry.
-        Refer to the Shapely 1.8.x STRtree docs for examples.
-
-        See Also
-        --------
-        :class:`.SpatialIndexItem` : The dataclass returned from querying the STRtree.
-
-        `Shapely 1.8.x STRtree docs <https://shapely.readthedocs.io/en/1.8.5.post1/manual.html#str-packed-r-tree>`_
-        """
-        items = [
-            (poly, SpatialIndexItem(index, self.wind_index(index), poly))
-            for index, poly in enumerate(self.polygons)
-            if poly is not None
-        ]
-        return SpatialIndex(items)
-
-    def get_index_for_point(
-        self,
-        point: Point,
-    ) -> Optional[SpatialIndexItem[Index]]:
-        """
-        Find the index for a :class:`~shapely.Point` in the dataset.
-
-        Parameters
-        ----------
-        point : shapely.Point
-            The geographic point to query
-
-        Returns
-        -------
-        :class:`SpatialIndexItem`, optional
-            The :class:`SpatialIndexItem` for the point queried.
-            This indicates the polygon that intersected the point
-            and the index of that polygon in the dataset.
-
-            If the point does not intersect the dataset, None is returned.
-
-        Notes
-        -----
-        In the case where the point intersects multiple cells
-        the cell with the lowest linear index is returned.
-        This can happen if the point is exactly one of the cell vertices,
-        or falls on a cell edge,
-        or if the geometry of the dataset contains overlapping polygons.
-        """
-        hits = numpy.sort(self.strtree.query(point, predicate='intersects'))
-        if len(hits) > 0:
-            linear_index = hits[0]
-            return SpatialIndexItem(
-                linear_index=linear_index,
-                index=self.wind_index(linear_index),
-                polygon=self.polygons[linear_index])
-        return None
-
-    @abc.abstractmethod
-    def selector_for_index(self, index: Index) -> Dict[Hashable, int]:
-        """
-        Convert a convention native index into a selector
-        that can be passed to :meth:`Dataset.isel <xarray.Dataset.isel>`.
-
-        Parameters
-        ----------
-        index : :data:`Index`
-            A convention native index
-
-        Returns
-        -------
-        selector
-            A dict suitable for passing to :meth:`xarray.Dataset.isel`
-            that will select values at this index.
-
-        See Also
-        --------
-        :meth:`.select_index`
-        :meth:`.select_point`
-        :ref:`indexing`
+            >>> dataset.data_vars['temp'].dims
+            ('time', 'depth', 'face')
+            >>> dataset.data_vars['u1'].dims
+            ('time', 'depth', 'edge')
+            >>> dataset.ems.get_grid_kind(dataset.data_vars['temp'])
+            UGridKind.face
+            >>> dataset.ems.get_grid_kind(dataset.data_vars['u1'])
+            UGridKind.edge
         """
         pass
 
-    def select_index(
-        self,
-        index: Index,
-    ) -> xarray.Dataset:
+    @cached_property
+    def face_centres(self) -> numpy.ndarray:
         """
-        Return a new dataset that contains values only from a single index.
-        This is much like doing a :func:`xarray.Dataset.isel()` on an index,
-        but works with convention native index types.
-
-        An index is associated with a grid kind.
-        The returned dataset will only contain variables that were defined on this grid,
-        with the single indexed point selected.
-        For example, if the index of a face is passed in,
-        the returned dataset will not contain any variables defined on an edge.
-
-        Parameters
-        ----------
-        index : :data:`Index`
-            The index to select.
-            The index must be for the default grid kind for this dataset.
-
-        Returns
-        -------
-        :class:`xarray.Dataset`
-            A new dataset that is subset to the one index.
-
-        Notes
-        -----
-
-        The returned dataset will most likely not have sufficient coordinate data
-        to be used with a particular :class:`Convention` any more.
-        The ``dataset.ems`` accessor will raise an error if accessed on the new dataset.
+        A numpy :class:`~numpy.ndarray` of face centres, which are (x, y) pairs.
+        The first dimension will be the same length and in the same order
+        as :attr:`Convention.polygons`,
+        while the second dimension will always be of size 2.
         """
-        selector = self.selector_for_index(index)
+        # This default implementation simply finds the centroid of each polygon.
+        # Subclasses are free to override this if the particular convention and dataset
+        # provides the cell centres as a data array.
+        centres = numpy.array([
+            polygon.centroid.coords[0] if polygon is not None else [numpy.nan, numpy.nan]
+            for polygon in self.polygons
+        ])
+        return cast(numpy.ndarray, centres)
 
-        # Make a new dataset consisting of only data arrays that use at least
-        # one of these dimensions.
-        dims = set(selector.keys())
-        names = [
-            name for name, data_array in self.dataset.items()
-            if dims.intersection(data_array.dims)
-        ]
-        dataset = utils.extract_vars(self.dataset, names)
+    def get_all_depth_names(self) -> List[Hashable]:
+        """Get the names of all depth layers.
+        Some datasets include both a depth layer centre,
+        and the depth layer 'edges'.
 
-        # Select just this point
-        return dataset.isel(selector)
-
-    def select_point(self, point: Point) -> xarray.Dataset:
+        Note that this is the names of the coordinate variables,
+        not the names of the dimensions, for datasets where these differ.
         """
-        Return a new dataset that contains values for a single point.
-        This is a shortcut for :meth:`get_index_for_point` and :meth:`select_index`.
+        depth_names = []
+        for name in self.dataset.variables.keys():
+            data_array = self.dataset[name]
 
-        If the point is not inside the dataset a :class:`ValueError` is raised.
+            if not (
+                data_array.attrs.get('positive', '').lower() in {'up', 'down'}
+                or data_array.attrs.get('axis') == 'Z'
+                or data_array.attrs.get('cartesian_axis') == 'Z'
+                or data_array.attrs.get('coordinate_type') == 'Z'
+                or data_array.attrs.get('standard_name') == 'depth'
+            ):
+                continue
 
-        Parameters
-        ----------
-        point : shapely.Point
-            The point to select
+            try:
+                # If the variable is defined on a grid,
+                # it is more likely to be a bathymetry variable
+                # not the coordinate for the depth layers.
+                self.get_grid_kind(data_array)
+                continue
+            except ValueError:
+                # The variable isn't on a grid - this is good!
+                pass
 
-        Returns
-        -------
-        xarray.Dataset
-            A dataset of values at the point
-        """
-        index = self.get_index_for_point(point)
-        if index is None:
-            raise ValueError("Point did not intersect dataset")
-        return self.select_index(index.index)
+            depth_names.append(name)
 
+        return depth_names
+
+    @property
     @abc.abstractmethod
-    def get_all_geometry_names(self) -> List[Hashable]:
+    def grid_kinds(self) -> FrozenSet[GridKind]:
         """
-        Return a list of the names of all geometry variables used by this convention.
+        All of the :data:`grid kinds <.GridKind>` this dataset includes.
+        """
+        pass
+
+    @cached_property
+    def depth_coordinate(self) -> xarray.DataArray:
+        """The depth coordinate for this dataset.
+
+        Returns
+        -------
+        xarray.DataArray
+            The variable for the depth coordinate for this dataset.
+
+        Raises
+        ------
+        exceptions.NoSuchCoordinateError
+            If no depth coordinate was found
 
         See Also
         --------
-        drop_geometry
-        select_variables
+        get_depth_name
+        """
+        return self.dataset[self.get_depth_name()]
+
+    def normalize_depth_variables(
+        self,
+        *,
+        positive_down: Optional[bool] = None,
+        deep_to_shallow: Optional[bool] = None,
+    ) -> xarray.Dataset:
+        """An alias for :func:`emsarray.operations.depth.normalize_depth_variables`"""
+        return depth.normalize_depth_variables(
+            self.dataset, self.get_all_depth_names(),
+            positive_down=positive_down, deep_to_shallow=deep_to_shallow)
+
+    # Aliases for emsarray.operations
+
+    def ocean_floor(self) -> xarray.Dataset:
+        """An alias for :func:`emsarray.operations.depth.ocean_floor`"""
+        return depth.ocean_floor(
+            self.dataset, self.get_all_depth_names(),
+            non_spatial_variables=[self.get_time_name()])
+
+    @abc.abstractmethod
+    def wind(
+        self,
+        data_array: xarray.DataArray,
+        *,
+        grid_kind: Optional[GridKind] = None,
+        axis: Optional[int] = None,
+        linear_dimension: Optional[Hashable] = None,
+    ) -> xarray.DataArray:
+        """
+        Wind a flattened :class:`~xarray.DataArray`
+        so that it has the same shape as data variables in this dataset.
+
+        By using :attr:`.grid_size` and :meth:`.wind()` together
+        it is possible to construct new data variables for a dataset
+        of any arbitrary shape.
+
+        Parameters
+        ----------
+        data_array : xarray.DataArray
+            One of the data variables from this dataset.
+        grid_kind : GridKind
+            The kind of grid this data array represents,
+            for those conventions with multiple grid kinds.
+            Optional, defaults to the default grid kind.
+        axis : int, optional
+            The axis number that should be wound.
+            Optional, defaults to the last axis.
+        linear_dimension : Hashable, optional
+            The axis number that should be wound.
+            Optional, defaults to the last dimension.
+
+        Returns
+        -------
+        xarray.DataArray
+            A new data array where the linear data have been wound
+            to match the shape of the convention.
+            Any other dimensions, such as depth or time, will be retained.
+
+        Examples
+        --------
+        The following will construct a data array of the correct shape
+        for any convention supported by emsarray:
+
+        .. code-block:: python
+
+            import emsarray
+            import numpy
+            import xarray
+
+            dataset = emsarray.tutorial.open_dataset('fraser')
+            face_size = dataset.ems.grid_size[dataset.ems.default_grid_kind]
+            flat_array = xarray.DataArray(
+                data=numpy.arange(face_size),
+                dims=['index'],
+            )
+            data_array = dataset.ems.wind(flat_array)
+
+        This will construct a boolean array indicating
+        which cells of a dataset intersect a target geometry:
+
+        .. code-block:: python
+
+            import emsarray
+            import numpy
+            import shapely
+            import xarray
+
+            dataset = emsarray.tutorial.open_dataset('gbr4')
+            target = shapely.Polygon([
+                [152.8088379, -22.7863108],
+                [153.9184570, -22.2280904],
+                [153.4680176, -20.9614396],
+                [151.8255615, -20.4012720],
+                [151.4135742, -21.8309067],
+                [152.0068359, -22.4313402],
+                [152.8088379, -22.7863108],
+            ])
+
+            hits = dataset.ems.strtree.query(target, predicate='intersects')
+            grid_size = dataset.ems.grid_size[dataset.ems.default_grid_kind]
+            intersecting_cells = xarray.DataArray(
+                data=numpy.zeros(grid_size, dtype=bool),
+                dims=['index'],
+            )
+            intersecting_cells.values[hits] = True
+            intersecting_cells = dataset.ems.wind(intersecting_cells)
+
+        See Also
+        --------
+        .utils.wind_dimension : Reshape a particular dimension in a data array.
+        Convention.ravel : The inverse operation.
+        """
+        pass
+
+    @abc.abstractmethod
+    def ravel(
+        self,
+        data_array: xarray.DataArray,
+        *,
+        linear_dimension: Optional[Hashable] = None,
+    ) -> xarray.DataArray:
+        """
+        Flatten the surface dimensions of a :class:`~xarray.DataArray`,
+        returning a flatter :class:`numpy.ndarray` indexed in the same order as the linear index.
+
+        For DataArrays with extra dimensions such as time or depth,
+        only the surface dimensions are flattened.
+        Other dimensions are left as is.
+
+        For datasets with multiple grids,
+        with data defined on edges or vertices for example,
+        this will flatten those data arrays in the correct linear order
+        to be indexed by the relevant index type.
+
+        Parameters
+        ----------
+        data_array : xarray.DataArray
+            One of the data variables from this dataset.
+        linear_dimension : Hashable, optional
+            The name of the new dimension to flatten the surface dimensions to.
+            Defaults to 'index'.
+
+        Returns
+        -------
+        xarray.DataArray
+            A new data array, where all the surface dimensions
+            have been flattened in to one linear array.
+            The values for each cell, in the same order as the linear index for this dataset.
+            Any other dimensions, such as depth or time, will be retained.
+
+        See Also
+        --------
+        .utils.ravel_dimensions : A function that ravels some given dimensions in a dataset.
+        Convention.wind : The inverse operation.
+        """
+        pass
+
+    @abc.abstractmethod
+    def wind_index(
+        self,
+        linear_index: int,
+        *,
+        grid_kind: Optional[GridKind] = None,
+    ) -> Index:
+        """Convert a linear index to a conventnion native index.
+
+        Each conventnion has a different native index type,
+        read the specific conventnion documentation for more information.
+
+        Parameters
+        ----------
+        linear_index : int
+            The linear index to wind.
+        grid_kind : :data:`.GridKind`, optional
+            Used to indicate what kind of index is being wound,
+            for conventions with multiple grids.
+            Optional, if not provided the default grid kind will be used.
+
+        Returns
+        -------
+        :data:`.Index`
+            The convention native index for that same cell
+
+        Example
+        -------
+
+        If the dataset used the CF Grid conventions,
+        across a (latitude, longitude) grid of size (30, 40):
+
+        .. code-block:: python
+
+            >>> temp = dataset.data_vars['temp']
+            >>> temp.dims
+            ('t', 'z', 'y', 'x')
+            >>> temp.shape
+            (10, 20, 30, 40)
+            >>> dataset.ems.wind_index(124)
+            (3, 4)
+
+        See Also
+        --------
+        :meth:`.Convention.ravel_index` : The inverse operation
+        """
+        pass
+
+    @classmethod
+    @abc.abstractmethod
+    def check_dataset(cls, dataset: xarray.Dataset) -> Optional[int]:
+        """
+        Check if a dataset uses this convention.
+
+        This may check for variables of the correct dimensions,
+        the presence of specific attributes,
+        or the layout of the dataset dimensions.
+
+        Specific subclasses must implement this function.
+        It will be called by the convention autodetector
+        when guessing the correct convention for a dataset.
+
+        If the dataset matches, the return value indicates how specific the match is.
+        When autodetecting the correct convention implementation
+        the convention with the highest specicifity will be used.
+        Many conventions extend the CF grid conventions,
+        so the CF Grid convention classes will match many datasets.
+        However this match is very generic.
+        A more specific implementation such as SHOC may be supported.
+        The SHOC convention implementation should return a higher specicifity
+        than the CF grid convention.
+
+        Parameters
+        ----------
+        dataset : xarray.Dataset
+            The dataset instance to inspect.
+
+        Returns
+        -------
+        int, optional
+            If this convention implementation can handle this dataset
+            some integer greater than zero is returned.
+            The higher the number, the more specific the support.
+            If the dataset does not match this convention, None is returned.
+            Values on the :class:`~emsarray.conventions.Specificity` enum
+            are used by :mod:`emsarray` itself to indicated specificity.
+            New convention implementations are free to use these values,
+            or use any integer value.
+
+        Example
+        -------
+        >>> import xarray
+        ... from emsarray.conventions.shoc import ShocStandard
+        ... from emsarray.conventions.ugrid import UGrid
+        ... dataset = xarray.open_dataset("./tests/datasets/shoc_standard.nc")
+        >>> ShocStandard.check_dataset(dataset)
+        True
+        >>> UGrid.check_dataset(dataset)
+        False
         """
         pass
 
@@ -1541,180 +1611,110 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         """
         return self.dataset.drop_vars(self.get_all_geometry_names())
 
-    def select_variables(self, variables: Iterable[Hashable]) -> xarray.Dataset:
-        """Select only a subset of the variables in this dataset, dropping all others.
-
-        This will keep all coordinate variables and all geometry variables.
-
-        Parameters
-        ----------
-        variables : iterable of Hashable
-            The names of all data variables to select.
-
-        Returns
-        -------
-        xarray.DataArray
-            A new dataset with the same geometry and coordinates,
-            but only the selected data variables.
-
-        See also
-        --------
-        get_all_geometry_names
-        drop_geometry
+    @cached_property  # type: ignore
+    @_requires_plot
+    def data_crs(self) -> CRS:
         """
-        all_vars = set(self.dataset.variables.keys())
-        keep_vars = {
-            *variables,
-            *self.get_all_geometry_names(),
-            *self.get_all_depth_names(),
-        }
-        try:
-            keep_vars.add(self.get_time_name())
-        except NoSuchCoordinateError:
-            pass
-        return self.dataset.drop_vars(all_vars - keep_vars)
+        The coordinate reference system that coordinates in this dataset are
+        defined in.
+        Used by :meth:`.Convention.make_poly_collection` and :meth:`.Convention.make_quiver`.
+        Defaults to :class:`cartopy.crs.PlateCarree`.
+        """
+        # Lazily imported here as cartopy is an optional dependency
+        from cartopy.crs import PlateCarree
+        return PlateCarree()
 
     @abc.abstractmethod
-    def make_clip_mask(
-        self,
-        clip_geometry: BaseGeometry,
-        *,
-        buffer: int = 0,
-    ) -> xarray.Dataset:
+    def get_all_geometry_names(self) -> List[Hashable]:
         """
-        Make a new Dataset that can be used to clip this dataset to only the
-        cells that intersect some geometry.
-
-        This dataset can be saved to a file to be reused to cut multiple
-        datasets with identical shapes, such as a series of files representing
-        multiple time series of a model.
-
-        The mask can be applied to this dataset (or other datasets identical in
-        shape) using :meth:`apply_clip_mask`.
-
-        Parameters
-        ----------
-        clip_geometry : shapely.BaseGeometry
-            The desired area to cut out. This can be any shapely geometry type,
-            but will most likely be a polygon
-        buffer : int, optional
-            If set to a positive integer,
-            a buffer of that many cells will be added around the clip region.
-            This is useful if you need to clip to a particular area,
-            but also would like to do some interpolation on the output cells.
-
-        Returns
-        -------
-        :class:`xarray.Dataset`
-            The mask
+        Return a list of the names of all geometry variables used by this convention.
 
         See Also
         --------
-        :func:`apply_clip_mask`
-        :func:`clip`
+        drop_geometry
+        select_variables
         """
         pass
 
+    @cached_property
+    def bounds(self) -> Bounds:
+        """
+        Returns minimum bounding region (minx, miny, maxx, maxy) of the entire dataset.
+
+        This is equivalent to the bounds of the dataset :attr:`geometry`,
+        although specific conventons may have a simpler way of constructing this.
+        """
+        return cast(Bounds, self.geometry.bounds)
+
     @abc.abstractmethod
-    def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish) -> xarray.Dataset:
+    def _get_data_array(self, data_array: DataArrayOrName) -> xarray.DataArray:
         """
-        Apply a clip mask to this dataset, and return a new dataset.
-        Call :func:`make_clip_mask` to create a clip mask from a clip geometry.
+        Utility to help get a data array for this dataset.
+        If a string is passed in, the matching data array is fetched from the dataset.
+        If a data array is passed in,
+        it is inspected to ensure the surface dimensions align
+        before being returned as-is.
 
-        The ``clip_mask`` can be saved and loaded to disk if the mask needs to
-        be reused across multiple datasets, such as multiple time series from
-        one model.
+        This is useful for methods that support being passed either
+        the name of a data array or a data array instance.
+        """
+        pass
 
-        Depending on the implementation, the input dataset may be sliced in to
-        multiple files during cutting, and the returned :class:`~xarray.Dataset`
-        might be a multi-file :class:`~xarray.Dataset` built from these
-        temporary files. The caller must either load the dataset in to memory
-        using :meth:`~xarray.Dataset.load` or :meth:`~xarray.Dataset.compute`,
-        or save the dataset to disk somewhere outside of the working directory
-        before the working directory is cleaned up.
+    def get_grid_kind_and_size(
+        self, data_array: xarray.DataArray,
+    ) -> Tuple[GridKind, int]:
+        """
+        Determines the relevant index kind and the extent of the linear index space
+        for this data array.
+
+        .. deprecated:: 0.6.0
+            This method is replaced by :meth:`Convention.get_grid_kind()`
+            and :attr:`Convention.grid_size`.
+
+        If the data array is not indexable using the native index types
+        a ValueError is raised.
 
         Parameters
         ----------
-        clip_mask : xarray.Dataset
-            The mask, as made by :meth:`make_clip_mask`.
-        work_dir : str or pathlib.Path
-            A directory where temporary files can be written to.
-            Callers must create and manage this temporary directory,
-            perhaps using :obj:`tempfile.TemporaryDirectory`.
+        data_array : xarray.DataArray
+            The data array to introspect
 
         Returns
         -------
-        xarray.Dataset
-            A new :class:`~xarray.Dataset` clipped using the mask
-        """
+        tuple of :data:`.GridKind` and int
 
-    def clip(
-        self,
-        clip_geomery: BaseGeometry,
-        work_dir: Pathish,
-        *,
-        buffer: int = 0,
-    ) -> xarray.Dataset:
-        """
-        Generates a clip mask and applies it in one step.
+        Raises
+        ------
+        ValueError
+            If the data array passed in is not indexable using any native index type
+            a ValueError is raised.
+            Depth coordinates or time coordinates are examples of data arrays
+            that will not be indexable and will raise an error.
 
-        See the documentation for :meth:`.make_clip_mask` and
-        :meth:`.apply_clip_mask` for more details.
-
-        Parameters
-        ----------
-        clip_geometry : shapely.BaseGeometry
-            The desired area to cut out.
-            This can be any shapely geometry type,
-            but will most likely be a polygon
-        work_dir : str or pathlib.Path
-            A directory where temporary files can be written to.
-            Callers must create and manage this temporary directory,
-            perhaps using :obj:`tempfile.TemporaryDirectory`.
-        buffer : int, optional
-            If set to a positive integer,
-            a buffer of that many cells will be added around the clip region.
-            This is useful if you need to clip to a particular area,
-            but also would like to do some interpolation on the output cells.
-
-        Returns
+        Example
         -------
-        xarray.Dataset
-            A new :class:`~xarray.Dataset` clipped using the mask
+        For a :class:`UGRID <.ugrid.UGrid>` dataset
+        with temperature data defined at the cell centres
+        and current defined as flux through the cell edges:
+
+        .. code-block:: python
+
+            >>> dataset.ems.topology.face_count
+            4
+            >>> dataset.ems.topology.edge_count
+            9
+            >>> dataset.data_vars['temp'].dims
+            ('time', 'depth', 'face')
+            >>> dataset.data_vars['u1'].dims
+            ('time', 'depth', 'edge')
+            >>> dataset.ems.get_grid_kind_and_size(dataset.data_vars['temp'])
+            (UGridKind.face, 4)
+            >>> dataset.ems.get_grid_kind_and_size(dataset.data_vars['u1'])
+            (UGridKind.edge, 9)
         """
-        mask = self.make_clip_mask(clip_geomery, buffer=buffer)
-        return self.apply_clip_mask(mask, work_dir=work_dir)
-
-    def to_netcdf(self, path: Pathish, **kwargs: Any) -> None:
-        """
-        Save this dataset to a netCDF file, and also fix up the time units to
-        make the EMS compatible.
-        """
-        try:
-            time_variable = self.get_time_name()
-        except KeyError:
-            time_variable = None
-        utils.to_netcdf_with_fixes(
-            self.dataset, path, time_variable=time_variable, **kwargs)
-
-    # Aliases for emsarray.operations
-
-    def ocean_floor(self) -> xarray.Dataset:
-        """An alias for :func:`emsarray.operations.depth.ocean_floor`"""
-        return depth.ocean_floor(
-            self.dataset, self.get_all_depth_names(),
-            non_spatial_variables=[self.get_time_name()])
-
-    def normalize_depth_variables(
-        self,
-        *,
-        positive_down: Optional[bool] = None,
-        deep_to_shallow: Optional[bool] = None,
-    ) -> xarray.Dataset:
-        """An alias for :func:`emsarray.operations.depth.normalize_depth_variables`"""
-        return depth.normalize_depth_variables(
-            self.dataset, self.get_all_depth_names(),
-            positive_down=positive_down, deep_to_shallow=deep_to_shallow)
+        grid_kind = self.get_grid_kind(data_array)
+        size = self.grid_size[grid_kind]
+        return grid_kind, size
 
 
 class DimensionConvention(Convention[GridKind, Index]):
