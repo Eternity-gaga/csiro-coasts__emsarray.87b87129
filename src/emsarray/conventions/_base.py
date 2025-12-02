@@ -1134,9 +1134,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             if 'clim' not in kwargs:
                 kwargs['clim'] = (numpy.nanmin(values), numpy.nanmax(values))
 
-        if 'transform' not in kwargs:
-            kwargs['transform'] = self.data_crs
-
         return polygons_to_collection(self.polygons[self.mask], **kwargs)
 
     def make_patch_collection(
