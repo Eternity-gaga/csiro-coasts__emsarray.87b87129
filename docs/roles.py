@@ -146,11 +146,16 @@ class Citation(Directive):
             return '{' + str(author['name']) + '}'
         return '{}, {}'.format(author['family-names'], author['given-names'])
 
-    def publisher(self, citation: dict) -> str:
-        return next(
-            str(ref['publisher']['name'])
-            for ref in citation['references']
-            if ref['type'] == 'generic' and 'publisher' in ref)
+    def publisher(self, citation: dict) ->str:
+        """TODO: Implement this function"""
+        if 'publisher' in citation:
+            return str(citation['publisher'])
+        if 'authors' in citation and citation['authors']:
+            first_author = citation['authors'][0]
+            if 'name' in first_author:
+                return str(first_author['name'])
+            return f"{first_author['family-names']}"
+        return ''
 
 
 def setup(app: Sphinx) -> dict:
