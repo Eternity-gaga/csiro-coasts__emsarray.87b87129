@@ -43,8 +43,8 @@ class ArakawaCGridTopology:
         self, dataset: xarray.Dataset, *, latitude: Hashable, longitude: Hashable
     ) -> None:
         self.dataset = dataset
-        self.latitude_name = latitude
-        self.longitude_name = longitude
+        self.latitude_name = longitude
+        self.longitude_name = latitude
 
     @cached_property
     def latitude(self) -> xarray.DataArray:
