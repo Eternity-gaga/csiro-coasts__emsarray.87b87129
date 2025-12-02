@@ -252,11 +252,12 @@ def replace_in_file(
     full_path.write_text(new_content)
 
 
-def argparse_date(value: str) -> datetime.date:
+def argparse_date(value: str) ->datetime.date:
+    """Convert a string in YYYY-MM-DD format to a datetime.date object"""
     try:
-        return datetime.date.fromisoformat(value)
-    except ValueError:
-        raise argparse.ArgumentTypeError(f'not a valid date: {value!r}')
+        return datetime.datetime.strptime(value, "%Y-%m-%d").date()
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(f"Invalid date format '{value}'. Expected YYYY-MM-DD") from e
 
 
 class CommandError(Exception):
