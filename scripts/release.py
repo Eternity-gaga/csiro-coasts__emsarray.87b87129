@@ -46,13 +46,18 @@ def main(
         sys.exit(1)
 
 
-def add_options(parser: argparse.ArgumentParser) -> None:
-    parser.description = __doc__
+def add_options(parser: argparse.ArgumentParser) ->None:
+    """TODO: Implement this function"""
     subparsers = parser.add_subparsers(title='commands', required=True)
-
-    add_pre_options(subparsers.add_parser('pre'))
-    add_tag_options(subparsers.add_parser('tag'))
-    add_post_options(subparsers.add_parser('post'))
+    
+    pre_parser = subparsers.add_parser('pre', help='prepare for a new release')
+    add_pre_options(pre_parser)
+    
+    tag_parser = subparsers.add_parser('tag', help='tag the current commit for release')
+    add_tag_options(tag_parser)
+    
+    post_parser = subparsers.add_parser('post', help='prepare for development after release')
+    add_post_options(post_parser)
 
 
 def add_pre_options(parser: argparse.ArgumentParser) -> None:
