@@ -170,19 +170,6 @@ class Transect:
             raise ValueError(
                 f'Depth variable {depth.name!r} must have a `positive` attribute'
             ) from err
-
-        linear_indices = [segment.linear_index for segment in self.segments]
-        depth = xarray.DataArray(
-            data=depth.values,
-            dims=(depth_dimension,),
-            attrs={
-                'bounds': 'depth_bounds',
-                'positive': 'down' if positive_down else 'up',
-                'long_name': depth.attrs.get('long_name'),
-                'description': depth.attrs.get('description'),
-                'units': depth.attrs.get('units'),
-            },
-        )
         depth_bounds = xarray.DataArray(
             data=depth_bounds,
             dims=(depth_dimension, 'bounds'),
