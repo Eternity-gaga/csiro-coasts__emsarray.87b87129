@@ -168,7 +168,7 @@ class CFGridTopology(abc.ABC):
         For 1D coordinates, this is the the longitude dimension.
         For 2D coordinates, this is the second dimension of the coordinate variables.
         """
-        pass
+        return self.latitude.dims[1]
 
     @cached_property
     def shape(self) -> Tuple[int, int]:
