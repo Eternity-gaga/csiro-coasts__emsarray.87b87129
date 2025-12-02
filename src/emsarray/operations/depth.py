@@ -249,8 +249,6 @@ def normalize_depth_variables(
         dimension = variable.dims[0]
 
         new_variable = new_dataset[name]
-        if positive_down is not None:
-            new_variable.attrs['positive'] = 'down' if positive_down else 'up'
 
         if 'positive' in variable.attrs:
             positive_attr = variable.attrs.get('positive')
@@ -273,16 +271,6 @@ def normalize_depth_variables(
         if positive_down is not None and data_positive_down != positive_down:
             # Reverse the polarity
             new_values = -1 * new_variable.values
-            if name == dimension:
-                new_dataset = new_dataset.assign_coords({name: new_values})
-                new_dataset[name].attrs = new_variable.attrs
-                new_dataset[name].encoding = new_variable.encoding
-                new_variable = new_dataset[name]
-            else:
-                new_dataset = new_dataset.assign({
-                    name: ([dimension], new_values, new_variable.attrs, new_variable.encoding)
-                })
-                new_variable = new_dataset[name]
 
             try:
                 bounds_name = new_variable.attrs['bounds']
