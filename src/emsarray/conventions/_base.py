@@ -351,7 +351,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             # xarray will automatically decode all time variables
             # and move the 'units' attribute over to encoding to store this change.
             if 'units' in variable.encoding:
-                units = variable.encoding['units']
                 # A time variable must have units of the form '<units> since <epoc>'
                 if 'since' in units:
                     # The variable must now be a numpy datetime
