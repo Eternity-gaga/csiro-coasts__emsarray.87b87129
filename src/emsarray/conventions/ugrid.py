@@ -1028,20 +1028,29 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
         and a variable with attribute cf_role = 'mesh_topology'
         and topology_dimension = 2
         """
-        conventions = str(dataset.attrs.get('Conventions', ''))
-        if 'UGRID' not in conventions:
+        # Check for UGRID in Conventions attribute
+        if 'Conventions' not in dataset.attrs:
+            return None
+        conventions = dataset.attrs['Conventions']
+        if not str(conventions).startswith('UGRID'):
             return None
 
-        topology = Mesh2DTopology(dataset)
-        try:
-            mesh = topology.mesh_variable
-        except ValueError:
+        # Find mesh topology variable
+        mesh_var = None
+        for var in dataset.data_vars.values():
+            if var.attrs.get('cf_role') == 'mesh_topology':
+                mesh_var = var
+                break
+    
+        if mesh_var is None:
             return None
 
-        if mesh.attrs.get('topology_dimension') != 2:
+        # Check topology dimension is 2
+        if mesh_var.attrs.get('topology_dimension') != 2:
             return None
 
-        return Specificity.HIGH
+        # All checks passed
+        return 1
 
     @cached_property
     def topology(self) -> Mesh2DTopology:
