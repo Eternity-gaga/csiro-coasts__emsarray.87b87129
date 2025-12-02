@@ -24,7 +24,6 @@ def __getattr__(name: str) -> Any:
         'get_file_format': ('get_dataset_convention', 'emsarray.formats.get_file_format'),
     }
     if name in old_new:
-        new, old_path = old_new[name]
         warnings.warn(
             f"emsarray.{name} has been renamed to emsarray.{new}",
             category=DeprecationWarning,
