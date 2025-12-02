@@ -153,9 +153,13 @@ class Citation(Directive):
             if ref['type'] == 'generic' and 'publisher' in ref)
 
 
-def setup(app: Sphinx) -> dict:
-    app.add_role('pr', github_pr)
-    app.add_role('issue', github_issue)
+def setup(app: Sphinx) ->dict:
+    """Setup the Sphinx extension by registering custom roles and directives."""
+    app.add_role('gh-pr', github_pr)
+    app.add_role('gh-issue', github_issue)
     app.add_directive('citation', Citation)
-
-    return {'parallel_read_safe': True}
+    return {
+        'version': '0.1',
+        'parallel_read_safe': True,
+        'parallel_write_safe': True,
+    }
