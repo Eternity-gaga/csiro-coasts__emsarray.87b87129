@@ -1895,7 +1895,6 @@ class DimensionConvention(Convention[GridKind, Index]):
             grid_kind = self.default_grid_kind
 
         dimensions = self.grid_dimensions[grid_kind]
-        sizes = [self.dataset.sizes[dim] for dim in dimensions]
 
         return utils.wind_dimension(
             data_array,
