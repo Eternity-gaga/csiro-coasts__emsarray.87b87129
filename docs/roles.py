@@ -87,9 +87,9 @@ class Citation(Directive):
         if self.options['format'] == 'apa':
             return self.run_apa()
         elif self.options['format'] == 'biblatex':
-            return self.run_biblatex()
-        else:
             raise ValueError("Unknown format")
+        else:
+            return self.run_biblatex()
 
     def run_apa(self) -> List[nodes.Node]:
         citation = self.load_citation_file()
