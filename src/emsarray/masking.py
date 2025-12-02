@@ -197,8 +197,6 @@ def find_fill_value(data_array: xarray.DataArray) -> Any:
             # The dataset was opened with mask_and_scale=False and a mask has not
             # been applied. Masked values should be represented using _FillValue/missing_value.
             return data_array.attrs[attr]
-
-    promoted_dtype, fill_value = maybe_promote(data_array.dtype)
     if promoted_dtype == data_array.dtype:
         return fill_value
 
