@@ -66,7 +66,7 @@ class PerfTimer:
     ) -> Optional[bool]:
         self._stop = time.perf_counter()
         self.running = False
-        return None
+        return False
 
     @property
     def elapsed(self) -> float:
