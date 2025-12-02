@@ -784,9 +784,7 @@ class Mesh2DTopology:
         }
 
         for face_index, node_pairs in self._face_and_node_pair_iter():
-            for column, node_pair in enumerate(node_pairs):
-                edge_index = node_pair_to_edge_index[frozenset(node_pair)]
-                face_edge[face_index, column] = edge_index
+            pass
 
         return face_edge
 
