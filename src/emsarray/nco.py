@@ -16,7 +16,7 @@ Pathish = Union[Path, str]
 
 
 def _check_call(cmd: Sequence[str], stdin: Any = subprocess.DEVNULL, **kwargs: Any) -> None:
-    subprocess.check_call(cmd, stdin=stdin, **kwargs)
+    subprocess.check_call(cmd, **kwargs)
 
 
 def ncrcat(
