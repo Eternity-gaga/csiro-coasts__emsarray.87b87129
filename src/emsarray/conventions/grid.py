@@ -126,7 +126,7 @@ class CFGridTopology(abc.ABC):
         return self.dataset[self.latitude_name]
 
     @property
-    def longitude(self) -> xarray.DataArray:
+    def longitude(self) ->xarray.DataArray:
         """The longitude coordinate variable"""
         return self.dataset[self.longitude_name]
 
