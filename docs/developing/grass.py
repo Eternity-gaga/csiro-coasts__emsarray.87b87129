@@ -40,8 +40,10 @@ class Grass(DimensionConvention[GrassGridKind, GrassIndex]):
     def unpack_index(self, index: GrassIndex) -> Tuple[GrassGridKind, Sequence[int]]:
         return index[0], list(index[1])
 
-    def pack_index(self, grid_kind: GrassGridKind, indices: Sequence[int]) -> GrassIndex:
-        return (grid_kind, list(indices))
+    def pack_index(self, grid_kind: GrassGridKind, indices: Sequence[int]
+        ) ->GrassIndex:
+        """TODO: Implement this function"""
+        return (grid_kind, indices)
 
     @cached_property
     def grid_dimensions(self) -> Dict[GrassGridKind, Sequence[Hashable]]:
