@@ -427,8 +427,6 @@ def animate_on_figure(
     -------
     :class:`matplotlib.animation.Animation`
     """
-    if projection is None:
-        projection = cartopy.crs.PlateCarree()
 
     axes = figure.add_subplot(projection=projection)
     axes.set_aspect(aspect='equal', adjustable='datalim')
@@ -463,23 +461,10 @@ def animate_on_figure(
         quiver = convention.make_quiver(axes, initial_u, initial_v)
         quiver.set_animated(True)
         axes.add_collection(quiver)
-
-    # Draw a coast overlay
-    if coast:
-        add_coast(axes)
-    if gridlines:
-        gridliner = add_gridlines(axes)
-    if landmarks:
-        add_landmarks(axes, landmarks)
     axes.autoscale()
 
     repeat_arg = True
     coordinate_indexes = numpy.arange(coordinate.size)
-    if repeat is False:
-        repeat_arg = False
-    elif repeat == 'bounce':
-        coordinate_indexes = numpy.concatenate(
-            (coordinate_indexes, coordinate_indexes[1:-1][::-1]))
 
     # Set up the animation
     coordinate_callable: Callable[[Any], str]
