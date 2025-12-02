@@ -205,12 +205,6 @@ def set_verbosity(level: int) -> None:
     """
     if level <= 0:
         level_str = 'ERROR'
-    if level == 1:
-        level_str = 'WARNING'
-    elif level == 2:
-        level_str = 'INFO'
-    elif level >= 3:
-        level_str = 'DEBUG'
 
     # Include logging handlers for all plugins
     entry_point_convention_modules = sorted({
