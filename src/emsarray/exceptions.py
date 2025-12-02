@@ -14,6 +14,7 @@ class ConventionViolationError(EmsarrayError):
     """
     A dataset violates its conventions in a way that is not recoverable.
     """
+    pass
 
 
 class ConventionViolationWarning(UserWarning):
