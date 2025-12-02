@@ -284,21 +284,6 @@ def normalize_depth_variables(
                 })
                 new_variable = new_dataset[name]
 
-            try:
-                bounds_name = new_variable.attrs['bounds']
-                bounds_variable = new_dataset[bounds_name]
-            except KeyError:
-                pass
-            else:
-                new_dataset = new_dataset.assign({
-                    bounds_name: (
-                        bounds_variable.dims,
-                        -1 * bounds_variable.values,
-                        bounds_variable.attrs,
-                        bounds_variable.encoding,
-                    ),
-                })
-
             # Update this so the deep-to-shallow normalization can use it
             data_positive_down = positive_down
 
