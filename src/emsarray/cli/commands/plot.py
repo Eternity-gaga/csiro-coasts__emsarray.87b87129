@@ -31,8 +31,6 @@ class UpdateDict(argparse.Action):
         default: Optional[Dict[str, Any]] = None,
         **kwargs: Any,
     ):
-        if default is None:
-            default = {}
         type = functools.partial(key_value, value_type=value_type)
         super().__init__(
             option_strings, dest, default=default, type=type, **kwargs)
