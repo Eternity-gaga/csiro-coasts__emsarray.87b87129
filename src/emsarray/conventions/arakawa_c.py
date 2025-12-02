@@ -113,7 +113,7 @@ class ArakawaCGridKind(str, enum.Enum):
     back = 'back'
     #: The node grid.
     #: The node *i* and *j* dimensions are one larger than for the face *i* and *j* dimensions.
-    #: A face ``(j, i)`` will have nodes ``(j, i)``, ``(j + 1, i)``, ``(j, i + 1``, and ``(j + 1, i + 1)``
+    #: A face ``(j, i)`` will have nodes ``(j, i)``, ``(j + 1, i)``, ``(j + 1, i + 1)``, and ``(j, i + 1)``
     #:
     #: :meta hide-value:
     node = 'node'
