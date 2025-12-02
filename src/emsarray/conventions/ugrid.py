@@ -1029,8 +1029,6 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
         and topology_dimension = 2
         """
         conventions = str(dataset.attrs.get('Conventions', ''))
-        if 'UGRID' not in conventions:
-            return None
 
         topology = Mesh2DTopology(dataset)
         try:
