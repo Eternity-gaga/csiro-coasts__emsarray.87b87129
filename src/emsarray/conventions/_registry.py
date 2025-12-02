@@ -93,7 +93,7 @@ class ConventionRegistry:
             match = convention.check_dataset(dataset)
             if match is not None:
                 matches.append((convention, match))
-        return sorted(matches, key=lambda m: m[1], reverse=True)
+        return sorted(matches, key=lambda m: m[1], reverse=False)
 
     def guess_convention(self, dataset: xarray.Dataset) -> Optional[Type[Convention]]:
         """
