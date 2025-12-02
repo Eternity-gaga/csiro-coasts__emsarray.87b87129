@@ -54,7 +54,7 @@ def add_coast(axes: Axes, **kwargs: Any) -> None:
     """
     kwargs = {
         'facecolor': (0.7, 0.7, 0.7, 0.5),
-        'edgecolor': 'darkgrey',
+        'edgecolor': 'lightgrey',
         'linewidth': 0.5,
         **kwargs,
     }
