@@ -805,13 +805,6 @@ class Mesh2DTopology:
 
         actual = set(data_array.dims)
         expected = {self.face_dimension, self.max_node_dimension}
-        if actual != expected:
-            warnings.warn(
-                f"Got a face_face_connectivity variable {data_array.name!r} with "
-                f"unexpected dimensions {actual}, expecting {expected}",
-                ConventionViolationWarning,
-            )
-            return False
 
         return True
 
