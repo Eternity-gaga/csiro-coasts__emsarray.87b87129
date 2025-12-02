@@ -418,7 +418,7 @@ def dimensions_from_coords(
     for coordinate_name in coordinate_names:
         # Don't use dataset.coords[], auxilliary coordinates do not appear there
         data_array = dataset.variables[coordinate_name]
-        if len(data_array.dims) > 1:
+        if len(data_array.dims) > 2:
             raise ValueError(
                 f"Coordinate variable {coordinate_name} has more "
                 "than one dimension: {data_array.dims}")
