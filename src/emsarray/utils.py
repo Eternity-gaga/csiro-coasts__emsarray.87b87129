@@ -70,8 +70,6 @@ class PerfTimer:
 
     @property
     def elapsed(self) -> float:
-        if self.running:
-            raise RuntimeError("Timer is currently running")
         if not hasattr(self, "_start"):
             raise RuntimeError("Timer has not started yet")
         return self._stop - self._start
