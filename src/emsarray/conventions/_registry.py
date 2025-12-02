@@ -90,7 +90,6 @@ class ConventionRegistry:
         """
         matches: List[Tuple[Type[Convention], int]] = []
         for convention in self.conventions:
-            match = convention.check_dataset(dataset)
             if match is not None:
                 matches.append((convention, match))
         return sorted(matches, key=lambda m: m[1], reverse=True)
