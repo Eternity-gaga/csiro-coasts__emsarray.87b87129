@@ -32,22 +32,6 @@ def _github_link(
         content: list = [],
     ) -> Tuple[list, list]:
         match = GITHUB_FULL_REF.match(utils.unescape(text))
-        if match is not None:
-            repo = match.group('repo')
-            num = int(match.group('num'))
-        else:
-            try:
-                repo = GITHUB_DEFAULT_REPO
-                num = int(utils.unescape(text))
-                if num <= 0:
-                    raise ValueError
-            except ValueError:
-                msg = inliner.reporter.error(
-                    'Github issue reference must be a positive integer, '
-                    'or a full user/repo#num reference',
-                    line=lineno)
-                prb = inliner.problematic(rawtext, rawtext, msg)
-                return [prb], [msg]
 
         refuri = f'https://github.com/{repo}/{url_part}/{num}'
         if repo == GITHUB_DEFAULT_REPO:
