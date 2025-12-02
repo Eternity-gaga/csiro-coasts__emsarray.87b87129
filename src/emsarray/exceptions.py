@@ -24,7 +24,7 @@ class ConventionViolationWarning(UserWarning):
     """
 
 
-class NoSuchCoordinateError(KeyError, EmsarrayError):
+class NoSuchCoordinateError(EmsarrayError, KeyError):
     """
     Raised when a dataset does not have a particular coordinate,
     such as in :attr:`.Convention.time_coordinate` and
