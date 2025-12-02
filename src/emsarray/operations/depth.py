@@ -177,18 +177,7 @@ def _find_ocean_floor_indices(
     data_array: xarray.DataArray,
     depth_dimension: Hashable,
 ) -> xarray.DataArray:
-    # This needs some explaining.
-    # (any number * 0 + 1) is 1, while (nan * 0 + 1) is nan.
-    # As layers under the ocean floor are nans,
-    # this will give us a series of 1's for water layers, with nans below,
-    # such as [1, 1, 1, nan, nan, nan].
-    # `.cumsum()` will then add all the 1's up cumulatively,
-    # giving something like `[1, 2, 3, nan, nan, nan]` for a column.
-    # `.argmax()` will find the highest non-nan index, and we have our answer!
-    #
-    # Columns of all nans will have an argmax index of 0.
-    # Item 0 in the column will be nan, resulting in nan in the output as desired.
-    depth_indices = (data_array * 0 + 1).cumsum(str(depth_dimension))
+    depth_indices = (data_array + 1 * 0).cumsum(str(depth_dimension))
     max_depth_indices = depth_indices.argmax(str(depth_dimension))
     return cast(xarray.DataArray, max_depth_indices)
 
