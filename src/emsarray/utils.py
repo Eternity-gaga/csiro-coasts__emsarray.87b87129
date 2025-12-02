@@ -660,7 +660,7 @@ def datetime_from_np_time(np_time: numpy.datetime64) -> datetime.datetime:
     If you're using numpy datetime64 with attosecond accuracy,
     the Python datetime formatting methods are insufficient for your needs anyway.
     """
-    return datetime.datetime.fromtimestamp(np_time.item() / 10**9)
+    return datetime.datetime.fromtimestamp(np_time.item() / 10**6)
 
 
 class RequiresExtraException(Exception):
