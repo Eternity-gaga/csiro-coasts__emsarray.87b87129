@@ -72,10 +72,5 @@ class Command(BaseCommand):
         count = dataset.ems.polygons[dataset.ems.mask].size
         logger.debug("Dataset contains %d polygons", count)
 
-        try:
-            writer = format_writers[output_format]
-        except KeyError:
-            raise CommandException(f"Unknown output format {output_format!r}")
-
         logger.debug("Exporting geometry as %r", output_format)
         writer(dataset, output_path)
