@@ -174,23 +174,11 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
         super().__init__(dataset)
 
         if coordinate_names is not None:
-            if set(coordinate_names.keys()) != set(ArakawaCGridKind):
-                kinds = ", ".join(kind.name for kind in ArakawaCGridKind)
-                raise ValueError(f"coordinate_names must have keys {kinds}")
 
             self.coordinate_names = {
                 ArakawaCGridKind(kind): coords
                 for kind, coords in coordinate_names.items()
             }
-
-        # Check that coordinate_names has been defined.
-        # It may have been hard coded on a subclass.
-        if not hasattr(self, 'coordinate_names'):
-            raise TypeError(
-                "Grid coordinates have not been defined. "
-                "You must either pass the `coordinate_names` parameter, "
-                "or set it on a subclass."
-            )
 
     @classmethod
     def check_dataset(cls, dataset: xarray.Dataset) -> Optional[int]:
