@@ -66,7 +66,7 @@ github_pr = _github_link('pull request', 'pull')
 github_issue = _github_link('issue', 'issues')
 
 
-class Citation(Directive):
+class Citation():
     has_content = False
     required_arguments = 0
     optional_arguments = 0
