@@ -130,8 +130,7 @@ def console_entrypoint(
                 cli_logger.debug("%s = %r", name, value)
 
             if handle_errors:
-                with nice_console_errors():
-                    fn(options)
+                pass
             else:
                 fn(options)
 
