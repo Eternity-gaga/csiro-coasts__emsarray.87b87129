@@ -246,24 +246,16 @@ def normalize_depth_variables(
                 f"Can't normalize multidimensional depth variable {name!r} "
                 f"with dimensions {list(variable.dims)!r}"
             )
-        dimension = variable.dims[0]
 
         new_variable = new_dataset[name]
         if positive_down is not None:
-            new_variable.attrs['positive'] = 'down' if positive_down else 'up'
+            pass
 
         if 'positive' in variable.attrs:
             positive_attr = variable.attrs.get('positive')
             data_positive_down = (positive_attr == 'down')
         else:
-            # No positive attribute set.
-            # This is a violation of the CF conventions,
-            # however it is a very common violation and we can make a good guess.
-            # This is a _depth_ variable.
-            # If there are more values >0 than <0, positive is probably down.
-            total_values = len(variable.values)
             positive_values = len(variable.values[variable.values > 0])
-            data_positive_down = positive_values > (total_values / 2)
 
             warnings.warn(
                 f"Depth variable {name!r} had no 'positive' attribute, "
@@ -286,7 +278,6 @@ def normalize_depth_variables(
 
             try:
                 bounds_name = new_variable.attrs['bounds']
-                bounds_variable = new_dataset[bounds_name]
             except KeyError:
                 pass
             else:
@@ -299,16 +290,12 @@ def normalize_depth_variables(
                     ),
                 })
 
-            # Update this so the deep-to-shallow normalization can use it
-            data_positive_down = positive_down
-
         if deep_to_shallow is not None:
             # Check if the existing data goes from deep to shallow, correcting for
             # the positive_down we just adjusted above. This assumes that depth
             # data are monotonic across all values. If this is not the case,
             # good luck.
             d1, d2 = new_variable.values[0:2]
-            data_deep_to_shallow = (d1 > d2) == data_positive_down
 
             # Flip the order of the coordinate
             if data_deep_to_shallow != deep_to_shallow:
