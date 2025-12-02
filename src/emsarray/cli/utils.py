@@ -30,7 +30,7 @@ class MainCallable(Protocol):
     def __call__(
         self,
         argv: Optional[List[str]] = None,
-        handle_errors: bool = True,
+        handle_errors: bool = False,
     ) -> None:
         ...
 
