@@ -1153,7 +1153,8 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
         # Make a mask dataset
         return mask_from_face_indices(face_indices, self.topology)
 
-    def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish) -> xarray.Dataset:
+    def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish
+        ) ->xarray.Dataset:
         """
         Make a new dataset by applying a clip mask to this dataset.
 
@@ -1162,130 +1163,114 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
         :meth:`make_clip_mask`
         :func:`mask_from_face_indices`
         """
-        logger.info("Applying clip mask")
-        dataset = self.dataset
         topology = self.topology
-        work_path = pathlib.Path(work_dir)
+        fill_value = topology.sensible_fill_value
 
-        # Each variable will be sliced and saved to a separate file in the
-        # working directory, then reassembled later as a multifile dataset.
-        # This list keeps track of all the individual files.
-        mfdataset_paths = []
+        # Get the new indices for each element type
+        new_face_index = clip_mask['new_face_index']
+        new_node_index = clip_mask['new_node_index']
+        new_edge_index = clip_mask.get('new_edge_index')
 
-        logger.debug("Slicing topology variables...")
-        # Collect all the topology variables here. These need special handling,
-        # compared to data variables. The mesh variable can be reused without
-        # any changes.
-        topology_variables: List[xarray.DataArray] = [topology.mesh_variable]
+        # Create a new dataset with the same attributes
+        new_dataset = xarray.Dataset(attrs=self.dataset.attrs)
 
-        # This is the fill value used in the mask.
-        new_fill_value = clip_mask.data_vars['new_node_index'].encoding['_FillValue']
+        # Copy over the mesh topology variable unchanged
+        new_dataset[topology.mesh_variable.name] = topology.mesh_variable
 
-        def integer_indices(data_array: xarray.DataArray) -> numpy.ndarray:
-            masked_values = numpy.ma.masked_invalid(data_array.values)
-            # numpy will emit a warning when converting an array with numpy.nan to int,
-            # even if the nans are masked out.
-            masked_values.data[masked_values.mask] = new_fill_value
-            masked_integers: numpy.ndarray = masked_values.astype(numpy.int_)
-            return masked_integers
+        # Update node coordinates
+        node_mask = ~numpy.ma.getmaskarray(new_node_index)
+        new_dataset[topology.node_x.name] = topology.node_x[node_mask]
+        new_dataset[topology.node_y.name] = topology.node_y[node_mask]
 
-        new_node_indices = integer_indices(clip_mask.data_vars['new_node_index'])
-        new_face_indices = integer_indices(clip_mask.data_vars['new_face_index'])
-        has_edges = 'new_edge_index' in clip_mask.data_vars
-        if has_edges:
-            new_edge_indices = integer_indices(clip_mask.data_vars['new_edge_index'])
+        # Update face coordinates if they exist
+        if topology.face_x is not None and topology.face_y is not None:
+            face_mask = ~numpy.ma.getmaskarray(new_face_index)
+            new_dataset[topology.face_x.name] = topology.face_x[face_mask]
+            new_dataset[topology.face_y.name] = topology.face_y[face_mask]
 
-        # Re-index the face_node_connectivity variable
-        topology_variables.append(update_connectivity(
-            topology.face_node_connectivity, topology.face_node_array,
-            new_face_indices, new_node_indices,
-            primary_dimension=topology.face_dimension, fill_value=new_fill_value))
+        # Update edge coordinates if they exist
+        if topology.has_edge_dimension and topology.edge_x is not None and topology.edge_y is not None:
+            edge_mask = ~numpy.ma.getmaskarray(new_edge_index)
+            new_dataset[topology.edge_x.name] = topology.edge_x[edge_mask]
+            new_dataset[topology.edge_y.name] = topology.edge_y[edge_mask]
 
-        # Re-index each of the optional connectivity variables
-        if has_edges and topology.has_valid_face_edge_connectivity:
-            topology_variables.append(update_connectivity(
-                topology.face_edge_connectivity, topology.face_edge_array,
-                new_face_indices, new_edge_indices,
-                primary_dimension=topology.edge_dimension, fill_value=new_fill_value))
+        # Update face_node connectivity
+        face_node = update_connectivity(
+            topology.face_node_connectivity,
+            topology.face_node_array,
+            new_face_index,
+            new_node_index,
+            topology.face_dimension,
+            fill_value,
+        )
+        new_dataset[face_node.name] = face_node
+
+        # Update other connectivity variables if they exist
+        if topology.has_valid_face_edge_connectivity and new_edge_index is not None:
+            face_edge = update_connectivity(
+                topology.face_edge_connectivity,
+                topology.face_edge_array,
+                new_face_index,
+                new_edge_index,
+                topology.face_dimension,
+                fill_value,
+            )
+            new_dataset[face_edge.name] = face_edge
 
         if topology.has_valid_face_face_connectivity:
-            topology_variables.append(update_connectivity(
-                topology.face_face_connectivity, topology.face_face_array,
-                new_face_indices, new_face_indices,
-                primary_dimension=topology.face_dimension, fill_value=new_fill_value))
+            face_face = update_connectivity(
+                topology.face_face_connectivity,
+                topology.face_face_array,
+                new_face_index,
+                new_face_index,
+                topology.face_dimension,
+                fill_value,
+            )
+            new_dataset[face_face.name] = face_face
 
-        if has_edges and topology.has_valid_edge_face_connectivity:
-            topology_variables.append(update_connectivity(
-                topology.edge_face_connectivity, topology.edge_face_array,
-                new_edge_indices, new_face_indices,
-                primary_dimension=topology.face_dimension, fill_value=new_fill_value))
+        if topology.has_valid_edge_node_connectivity and new_edge_index is not None:
+            edge_node = update_connectivity(
+                topology.edge_node_connectivity,
+                topology.edge_node_array,
+                new_edge_index,
+                new_node_index,
+                topology.edge_dimension,
+                fill_value,
+            )
+            new_dataset[edge_node.name] = edge_node
 
-        if has_edges and topology.has_valid_edge_node_connectivity:
-            topology_variables.append(update_connectivity(
-                topology.edge_node_connectivity, topology.edge_node_array,
-                new_edge_indices, new_node_indices,
-                primary_dimension=topology.edge_dimension, fill_value=new_fill_value))
+        if topology.has_valid_edge_face_connectivity and new_edge_index is not None:
+            edge_face = update_connectivity(
+                topology.edge_face_connectivity,
+                topology.edge_face_array,
+                new_edge_index,
+                new_face_index,
+                topology.edge_dimension,
+                fill_value,
+            )
+            new_dataset[edge_face.name] = edge_face
 
-        # Save all the topology variables to one combined dataset
-        topology_path = work_path / (str(topology.mesh_variable.name) + ".nc")
-        topology_dataset = xarray.Dataset(
-            data_vars={variable.name: variable for variable in topology_variables},
-            coords=dataset.coords,
-        )
-        topology_dataset.to_netcdf(topology_path)
-        mfdataset_paths.append(topology_path)
+        # Copy over all other variables, applying masks where needed
+        for name, variable in self.dataset.variables.items():
+            if name in new_dataset:
+                continue  # Skip variables we've already processed
 
-        topology_variable_names = list(topology_dataset.variables.keys())
-        del topology_dataset
-        del topology_variables
-
-        logger.debug("Slicing data variables...")
-        dimension_masks: Dict[Hashable, numpy.ndarray] = {
-            topology.node_dimension: ~numpy.ma.getmask(new_node_indices),
-            topology.face_dimension: ~numpy.ma.getmask(new_face_indices),
-        }
-        if has_edges:
-            dimension_masks[topology.edge_dimension] = ~numpy.ma.getmask(new_edge_indices)
-        mesh_dimensions = set(dimension_masks.keys())
-
-        for name, data_array in dataset.data_vars.items():
-            data_array_path = work_path / (str(name) + '.nc')
-            if name in topology_variable_names:
-                logger.debug("Skipping %r as it is a topology variable", name)
-
-            elif set(data_array.dims).isdisjoint(mesh_dimensions):
-                logger.debug("Using %r as-is, as it has no mesh dimensions", name)
-                data_array = data_array.copy()
-                utils.disable_default_fill_value(data_array)
-                data_array.to_netcdf(data_array_path)
-                mfdataset_paths.append(data_array_path)
-                del data_array
-
+            # Check if this variable uses any of our dimensions
+            dims = set(variable.dims)
+            if topology.face_dimension in dims:
+                mask = ~numpy.ma.getmaskarray(new_face_index)
+                new_dataset[name] = variable[mask]
+            elif topology.has_edge_dimension and topology.edge_dimension in dims and new_edge_index is not None:
+                mask = ~numpy.ma.getmaskarray(new_edge_index)
+                new_dataset[name] = variable[mask]
+            elif topology.node_dimension in dims:
+                mask = ~numpy.ma.getmaskarray(new_node_index)
+                new_dataset[name] = variable[mask]
             else:
-                logger.debug("Slicing %r, dimensions %r", name, data_array.dims)
-                # This is basically doing `data_array.isel({dimension: rows})`,
-                # except that `isel` does this _very_ slowly.
-                values = data_array.values
-                for index, dim in enumerate(data_array.dims):
-                    # For each dimension in the data array, if it is one of
-                    # the dimensions that we want to subset on...
-                    if dim in dimension_masks:
-                        # ... make a tuple slice like (:, :, :, bool_array)
-                        # where bool_array indicates which rows to include
-                        slice_index = tuple([numpy.s_[:]] * index + [dimension_masks[dim]])  # type: ignore
-                        values = values[slice_index]
+                # Copy variables that don't use our dimensions unchanged
+                new_dataset[name] = variable
 
-                data_array = xarray.DataArray(data=values, dims=data_array.dims, name=name)
-                utils.disable_default_fill_value(data_array)
-                data_array.to_netcdf(data_array_path)
-                mfdataset_paths.append(data_array_path)
-
-                del data_array
-                del values
-
-        logger.debug("Merging individual variables...")
-        new_dataset = xarray.open_mfdataset(mfdataset_paths, lock=False)
-        return utils.dataset_like(dataset, new_dataset)
+        return new_dataset
 
     def get_all_geometry_names(self) -> List[Hashable]:
         topology = self.topology
