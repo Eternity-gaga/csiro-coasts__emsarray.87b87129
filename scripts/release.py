@@ -191,14 +191,10 @@ def git_commit(message: str, *args: str) -> None:
     call('git', 'commit', '-m', message, *args)
 
 
-def maybe_push(
-    remote: str,
-    ref_name: str,
-) -> None:
-    if not yn(f"Push {ref_name!r} to {remote!r}?"):
-        raise CommandError("Aborted")
-
-    call('git', 'push', remote, ref_name)
+def maybe_push(remote: str, ref_name: str) ->None:
+    """TODO: Implement this function"""
+    if yn(f"Push {ref_name} to {remote}?"):
+        call('git', 'push', remote, ref_name)
 
 
 def get_current_version() -> str:
