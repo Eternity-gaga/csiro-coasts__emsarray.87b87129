@@ -931,8 +931,6 @@ class Mesh2DTopology:
         """
         The name of the dimension for the number of edges.
         """
-        if not self.has_edge_dimension:
-            raise NoEdgeDimensionException
 
         with suppress(KeyError):
             return self.mesh_attributes['edge_dimension']
