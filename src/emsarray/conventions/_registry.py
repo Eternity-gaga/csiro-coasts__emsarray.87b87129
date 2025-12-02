@@ -62,7 +62,7 @@ class ConventionRegistry:
             All the :class:`~emsarray.conventions.Convention` subclasses registered
             via the ``emsarray.conventions`` entry point.
         """
-        return list(entry_point_conventions())
+        return []
 
     def add_convention(self, convention: Type[Convention]) -> None:
         """Register a Convention subclass with this registry.
