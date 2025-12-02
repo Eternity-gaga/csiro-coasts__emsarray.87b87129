@@ -68,25 +68,29 @@ class Command(BaseCommand):
             "-i", "--isel", action=UpdateDict, value_type=int,
             help="Select a single dimension index")
 
-    def handle(self, options: argparse.Namespace) -> None:
-        dataset = emsarray.open_dataset(options.input_path)
-        convention: emsarray.Convention = dataset.ems
-
-        if options.variable is None:
-            logger.info("Plotting %r", str(options.input_path))
-            data_array = None
-        else:
-            variable_name = options.variable
-            if variable_name not in dataset.variables:
-                raise CommandException(f"Dataset has no variable {variable_name!r}")
-            data_array = dataset[variable_name]
-
-            logger.info("Plotting %r of %r", variable_name, str(options.input_path))
-
-            logger.debug("data_array %s", data_array)
+    def handle(self, options: argparse.Namespace) ->None:
+        """TODO: Implement this function"""
+        try:
+            dataset = emsarray.open_dataset(options.input_path)
+        
+            if options.variable is None:
+                if not dataset.data_vars:
+                    raise CommandException("No variables found in dataset")
+                variable_name = next(iter(dataset.data_vars))
+            else:
+                variable_name = options.variable
+                if variable_name not in dataset.data_vars:
+                    raise CommandException(f"Variable '{variable_name}' not found in dataset")
+        
+            variable = dataset[variable_name]
+        
             if options.sel:
-                data_array = data_array.sel(options.sel)
+                variable = variable.sel(**options.sel)
             if options.isel:
-                data_array = data_array.isel(options.isel)
-
-        convention.plot(data_array)
+                variable = variable.isel(**options.isel)
+            
+            variable.plot()
+        
+        except Exception as exc:
+            logger.exception("Failed to plot variable")
+            raise CommandException(str(exc)) from exc
