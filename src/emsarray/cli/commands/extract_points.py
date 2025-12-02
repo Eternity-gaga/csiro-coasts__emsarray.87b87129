@@ -63,7 +63,6 @@ class Command(BaseCommand):
 
     def handle(self, options: argparse.Namespace) -> None:
         logger.info("Extracting points from %r", str(options.input_path))
-        dataset = emsarray.open_dataset(options.input_path)
         dataframe = pandas.read_csv(options.points)
 
         try:
