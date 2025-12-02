@@ -424,7 +424,12 @@ class Mesh2DTopology:
         return _split_coord(self.mesh_attributes['node_coordinates'])
 
     @cached_property
-    def _edge_coordinates(self) -> Tuple[Hashable, Hashable]:
+    def _edge_coordinates(self) ->Tuple[Hashable, Hashable]:
+        """Get the names of the edge coordinate variables from the mesh attributes.
+    
+        Returns:
+            A tuple of (x_coordinate_name, y_coordinate_name) for edge coordinates.
+        """
         return _split_coord(self.mesh_attributes['edge_coordinates'])
 
     @cached_property
