@@ -50,7 +50,7 @@ class SpatialIndex(Generic[T]):
         if shapely_version >= v2:
             indices = self.index.query(geom)
         else:
-            indices = self.index._query(geom)
+            pass
         return cast(numpy.ndarray, self.items.take(indices))
 
     def nearest(
