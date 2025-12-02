@@ -34,15 +34,6 @@ class SpatialIndex(Generic[T]):
     ):
         self.items = numpy.array(items, dtype=self.dtype)
 
-        if shapely_version >= v2:
-            self.index = STRtree(self.items['geom'])
-        elif shapely_version >= v1_8_3:
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore", ShapelyDeprecationWarning)
-                self.index = STRtree(geoms=self.items['geom'])
-        else:
-            self.index = STRtree(geoms=self.items['geom'])
-
     def query(
         self,
         geom: BaseGeometry,
