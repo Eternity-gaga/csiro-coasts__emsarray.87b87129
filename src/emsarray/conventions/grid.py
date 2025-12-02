@@ -200,45 +200,6 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
     default_grid_kind = CFGridKind.face
     topology_class: Type[Topology]
 
-    def __init__(
-        self,
-        dataset: xarray.Dataset,
-        *,
-        latitude: Optional[Hashable] = None,
-        longitude: Optional[Hashable] = None,
-        topology: Optional[Topology] = None,
-    ) -> None:
-        """
-        Construct a new :class:`CFGrid` instance.
-
-        Parameters
-        ----------
-        dataset : :class:`xarray.Dataset`
-            A :class:`~xarray.Dataset` that follows the CF conventions.
-            The grid coordinates must be one-dimensional.
-        latitude : Hashable, optional
-            The name of the latitude coordinate variable on this dataset. Optional.
-            By default the coordinate variables are found by introspecting the dataset.
-            You can use this parameter to override this behaviour.
-        longitude : Hashable, optional
-            The name of the longitude coordinate variable on this dataset. Optional.
-            By default the coordinate variables are found by introspecting the dataset.
-            You can use this parameter to override this behaviour.
-        topology : :class:`CFGridTopology`, optional
-            Optional, allows you to override the default topology helper.
-        """
-        super().__init__(dataset)
-        if latitude is not None and longitude is not None:
-            if topology is not None:
-                raise TypeError(
-                    "Can not pass both latitude and longitude arguments, "
-                    "and the topology argument")
-            topology = self.topology_class(
-                self.dataset, latitude=latitude, longitude=longitude)
-
-        if topology is not None:
-            self.topology = topology
-
     @cached_property
     def topology(self) -> Topology:
         """A :class:`CFGridTopology` helper."""
@@ -260,9 +221,6 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
             CFGridKind.face: [self.topology.y_dimension, self.topology.x_dimension],
         }
 
-    def unpack_index(self, index: CFGridIndex) -> Tuple[CFGridKind, Sequence[int]]:
-        return CFGridKind.face, index
-
     def pack_index(self, grid_kind: CFGridKind, indices: Sequence[int]) -> CFGridIndex:
         return cast(CFGridIndex, indices)
 
@@ -283,11 +241,6 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
                 names.append(bounds_name)
 
         return names
-
-    def drop_geometry(self) -> xarray.Dataset:
-        dataset = super().drop_geometry()
-        dataset.attrs.pop('Conventions', None)
-        return dataset
 
     def make_clip_mask(
         self,
@@ -314,9 +267,6 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
             },
             attrs={'type': 'CFGrid mask'},
         )
-
-    def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish) -> xarray.Dataset:
-        return masking.mask_grid_dataset(self.dataset, clip_mask, work_dir)
 
 
 # 1D coordinate grids
