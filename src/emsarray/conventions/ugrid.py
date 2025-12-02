@@ -570,7 +570,7 @@ class Mesh2DTopology:
         return self.dataset.data_vars[name]
 
     @cached_property
-    def edge_node_array(self) -> numpy.ndarray:
+    def edge_node_array(self) ->numpy.ndarray:
         """
         An integer numpy array with shape
         (:attr:`edge_dimension`, 2),
@@ -583,13 +583,9 @@ class Mesh2DTopology:
         arbitrarily assigning an index to each edge.
         This will allow us to derive other connectivity variables if required.
         """
-        if not self.has_edge_dimension:
-            raise NoEdgeDimensionException
-
         if self.has_valid_edge_node_connectivity:
             return self._to_index_array(
                 self.edge_node_connectivity, self.edge_dimension)
-
         return self.make_edge_node_array()
 
     @utils.timed_func
