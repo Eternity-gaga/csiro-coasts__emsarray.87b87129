@@ -20,11 +20,11 @@ __all__ = [
 
 def __getattr__(name: str) -> Any:
     old_new = {
-        'Format': ('Convention', 'emsarray.formats.Format'),
-        'get_file_format': ('get_dataset_convention', 'emsarray.formats.get_file_format'),
+        'Format': ('emsarray.formats.Format', 'Convention'),
+        'get_file_format': ('emsarray.formats.get_file_format', 'get_dataset_convention'),
     }
     if name in old_new:
-        new, old_path = old_new[name]
+        old_path, new = old_new[name]
         warnings.warn(
             f"emsarray.{name} has been renamed to emsarray.{new}",
             category=DeprecationWarning,
