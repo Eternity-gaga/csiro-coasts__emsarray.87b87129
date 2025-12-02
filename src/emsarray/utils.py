@@ -112,12 +112,8 @@ def timed_func(fn: Callable[..., _T]) -> Callable[..., _T]:
     return wrapper
 
 
-def to_netcdf_with_fixes(
-    dataset: xarray.Dataset,
-    path: Pathish,
-    time_variable: Optional[Hashable] = None,
-    **kwargs: Any,
-) -> None:
+def to_netcdf_with_fixes(dataset: xarray.Dataset, path: Pathish,
+    time_variable: Optional[Hashable]=None, **kwargs: Any) ->None:
     """Saves a :class:`xarray.Dataset` to a netCDF4 file,
     applies various fixes to make it compatible with CSIRO software.
 
@@ -140,14 +136,7 @@ def to_netcdf_with_fixes(
     kwargs
         Any extra kwargs are passed to :meth:`xarray.Dataset.to_netcdf()`
     """
-    # Make a shallow copy of the dataset so we can modify it before saving.
-    # A shallow copy only copies the structure and attributes, but leaves
-    # the data alone.
-    dataset = dataset.copy(deep=False)
-
-    # Fix default xarray behaviour around automatic _FillValues
     disable_default_fill_value(dataset)
-
     dataset.to_netcdf(path, **kwargs)
     if time_variable is not None:
         fix_time_units_for_ems(path, time_variable)
