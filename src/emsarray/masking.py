@@ -227,9 +227,6 @@ def calculate_grid_mask_bounds(mask: xarray.Dataset) -> Dict[Hashable, slice]:
         # If this is False, strange errors would happen.
         if not mask_data_array.any().item():
             raise ValueError(f"Mask {name!r} is completely empty!")
-
-        # Find the bounds for each dimension
-        dimensions_set = set(mask_data_array.dims)
         for dimension in mask_data_array.dims:
             # For each step along this dimension, see if there are any True
             # cells in any of the other dimensions
