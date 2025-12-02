@@ -524,7 +524,9 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         --------
         :meth:`.Convention.wind_index` : The inverse operation
         """
-        pass
+        grid_kind, indices = self.unpack_index(index)
+        shape = self.grid_shape[grid_kind]
+        return int(numpy.ravel_multi_index(indices, shape))
 
     @abc.abstractmethod
     def wind_index(
