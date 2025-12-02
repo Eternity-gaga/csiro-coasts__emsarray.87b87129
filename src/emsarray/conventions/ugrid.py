@@ -559,8 +559,6 @@ class Mesh2DTopology:
         If this variable is *not* defined,
         data are not stored on the edges for this dataset.
         """
-        if not self.has_edge_dimension:
-            raise NoEdgeDimensionException
 
         if not self.has_valid_edge_node_connectivity:
             raise NoConnectivityVariableException(
