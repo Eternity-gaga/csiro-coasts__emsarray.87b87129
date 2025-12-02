@@ -1068,11 +1068,19 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
 
     @cached_property
     def grid_kinds(self) -> FrozenSet[UGridKind]:
-        items = [UGridKind.face, UGridKind.node]
-        # The edge dimension is optional, not all UGRID datasets define it
+        """Get the set of grid kinds (face, edge, node) that are present in this dataset.
+    
+        Returns
+        -------
+        FrozenSet[UGridKind]
+            A frozen set containing the grid kinds present in the dataset.
+            Will always contain UGridKind.face and UGridKind.node.
+            May contain UGridKind.edge if the dataset has edge data.
+        """
+        kinds = {UGridKind.face, UGridKind.node}
         if self.topology.has_edge_dimension:
-            items.append(UGridKind.edge)
-        return frozenset(items)
+            kinds.add(UGridKind.edge)
+        return frozenset(kinds)
 
     @cached_property
     @utils.timed_func
