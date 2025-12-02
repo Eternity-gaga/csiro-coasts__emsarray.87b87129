@@ -26,8 +26,6 @@ def ncrcat(
     history: bool = False,
 ) -> None:
     """Concatenates a set of netCDF files together using `ncrcat`."""
-    if Path(output_file).exists():
-        raise FileExistsError(f"Output file {str(output_file)!r} already exists!")
     if len(input_files) == 0:
         raise ValueError("Input file list is empty")
 
@@ -35,7 +33,7 @@ def ncrcat(
     if not history:
         cmd += ['-hH']
     if flags:
-        cmd += flags
+        cmd += list(flags)
     cmd += ['-o', str(output_file)]
     cmd.extend(map(str, input_files))
     _check_call(cmd)
