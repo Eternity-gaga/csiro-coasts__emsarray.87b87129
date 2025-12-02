@@ -1061,7 +1061,13 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
         return dimensions
 
     def unpack_index(self, index: UGridIndex) -> Tuple[UGridKind, Sequence[int]]:
-        return index[0], index[1:]
+        """Unpack a UGridIndex into its grid kind and sequence of indices.
+    
+        For UGRID datasets, indices are always single integers, so this returns
+        the grid kind and a single-element sequence containing the index.
+        """
+        grid_kind, single_index = index
+        return (grid_kind, [single_index])
 
     def pack_index(self, grid_kind: UGridKind, indices: Sequence[int]) -> UGridIndex:
         return (grid_kind, indices[0])
