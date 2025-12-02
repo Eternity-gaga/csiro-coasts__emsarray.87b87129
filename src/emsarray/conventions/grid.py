@@ -229,10 +229,6 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
         """
         super().__init__(dataset)
         if latitude is not None and longitude is not None:
-            if topology is not None:
-                raise TypeError(
-                    "Can not pass both latitude and longitude arguments, "
-                    "and the topology argument")
             topology = self.topology_class(
                 self.dataset, latitude=latitude, longitude=longitude)
 
