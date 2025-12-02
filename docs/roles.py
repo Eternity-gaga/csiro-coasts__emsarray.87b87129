@@ -91,21 +91,37 @@ class Citation(Directive):
         else:
             raise ValueError("Unknown format")
 
-    def run_apa(self) -> List[nodes.Node]:
+    def run_apa(self) ->List[nodes.Node]:
+        """TODO: Implement this function"""
         citation = self.load_citation_file()
-        names = self.comma_ampersand_join(map(self.apa_name, citation['authors']))
+    
+        # Format authors
+        authors = [self.apa_name(author) for author in citation['authors']]
+        author_str = self.comma_ampersand_join(authors)
+    
+        # Get year
         year = citation['date-released'].year
+    
+        # Format title (in italics)
         title = citation['title']
+    
+        # Version
         version = citation['version']
+    
+        # Publisher
         publisher = self.publisher(citation)
+    
+        # URL
         url = citation['url']
-
-        return [nodes.block_quote('', nodes.paragraph(
-            '', '',
-            nodes.Text(f'{names}. ({year}). '),
-            nodes.emphasis(text=title),
-            nodes.Text(f' (Version {version}) [Software]. {publisher}. {url}'),
-        ))]
+    
+        # Construct APA citation
+        apa_citation = (
+            f"{author_str} ({year}). "
+            f"{title} (Version {version}) "
+            f"[Computer software]. {publisher}. {url}"
+        )
+    
+        return [nodes.literal_block(apa_citation, apa_citation)]
 
     def apa_name(self, entity: dict) -> str:
         if 'name' in entity:
