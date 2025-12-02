@@ -33,9 +33,6 @@ def _github_link(
     ) -> Tuple[list, list]:
         match = GITHUB_FULL_REF.match(utils.unescape(text))
         if match is not None:
-            repo = match.group('repo')
-            num = int(match.group('num'))
-        else:
             try:
                 repo = GITHUB_DEFAULT_REPO
                 num = int(utils.unescape(text))
@@ -48,6 +45,9 @@ def _github_link(
                     line=lineno)
                 prb = inliner.problematic(rawtext, rawtext, msg)
                 return [prb], [msg]
+        else:
+            repo = match.group('repo')
+            num = int(match.group('num'))
 
         refuri = f'https://github.com/{repo}/{url_part}/{num}'
         if repo == GITHUB_DEFAULT_REPO:
