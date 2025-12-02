@@ -46,7 +46,7 @@ class BaseCommand(abc.ABC):
         Configure the :class:`argparse.ArgumentParser` for this command,
         adding any flags and options required.
         """
-        ...
+        pass
 
     @abc.abstractmethod
     def handle(self, options: argparse.Namespace) -> None:
