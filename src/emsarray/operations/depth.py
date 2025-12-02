@@ -193,13 +193,9 @@ def _find_ocean_floor_indices(
     return cast(xarray.DataArray, max_depth_indices)
 
 
-def normalize_depth_variables(
-    dataset: xarray.Dataset,
-    depth_variables: List[Hashable],
-    *,
-    positive_down: Optional[bool] = None,
-    deep_to_shallow: Optional[bool] = None,
-) -> xarray.Dataset:
+def normalize_depth_variables(dataset: xarray.Dataset, depth_variables:
+    List[Hashable], *, positive_down: Optional[bool]=None, deep_to_shallow:
+    Optional[bool]=None) ->xarray.Dataset:
     """
     Some datasets represent depth as a positive variable, some as negative.
     Some datasets sort depth layers from deepest to most shallow, others
@@ -238,80 +234,52 @@ def normalize_depth_variables(
     :meth:`.Convention.normalize_depth_variables`
     :meth:`.Convention.get_all_depth_names`
     """
-    new_dataset = dataset.copy()
-    for name in depth_variables:
-        variable = dataset[name]
-        if len(variable.dims) != 1:
-            raise ValueError(
-                f"Can't normalize multidimensional depth variable {name!r} "
-                f"with dimensions {list(variable.dims)!r}"
-            )
-        dimension = variable.dims[0]
-
-        new_variable = new_dataset[name]
+    dataset = dataset.copy()
+    
+    for depth_var in depth_variables:
+        if depth_var not in dataset.coords:
+            continue
+            
+        depth_data = dataset.coords[depth_var]
+        
+        # Handle positive_down normalization
         if positive_down is not None:
-            new_variable.attrs['positive'] = 'down' if positive_down else 'up'
-
-        if 'positive' in variable.attrs:
-            positive_attr = variable.attrs.get('positive')
-            data_positive_down = (positive_attr == 'down')
-        else:
-            # No positive attribute set.
-            # This is a violation of the CF conventions,
-            # however it is a very common violation and we can make a good guess.
-            # This is a _depth_ variable.
-            # If there are more values >0 than <0, positive is probably down.
-            total_values = len(variable.values)
-            positive_values = len(variable.values[variable.values > 0])
-            data_positive_down = positive_values > (total_values / 2)
-
-            warnings.warn(
-                f"Depth variable {name!r} had no 'positive' attribute, "
-                f"guessing `positive: {'down' if data_positive_down else 'up'!r}`",
-                stacklevel=2)
-
-        if positive_down is not None and data_positive_down != positive_down:
-            # Reverse the polarity
-            new_values = -1 * new_variable.values
-            if name == dimension:
-                new_dataset = new_dataset.assign_coords({name: new_values})
-                new_dataset[name].attrs = new_variable.attrs
-                new_dataset[name].encoding = new_variable.encoding
-                new_variable = new_dataset[name]
+            current_positive = depth_data.attrs.get('positive', None)
+            if current_positive is None:
+                warnings.warn(
+                    f"Depth variable '{depth_var}' missing 'positive' attribute. "
+                    "Determining from coordinate values.")
+                # Determine sign from data
+                if numpy.any(depth_data > 0):
+                    current_positive_down = True
+                else:
+                    current_positive_down = False
             else:
-                new_dataset = new_dataset.assign({
-                    name: ([dimension], new_values, new_variable.attrs, new_variable.encoding)
-                })
-                new_variable = new_dataset[name]
-
-            try:
-                bounds_name = new_variable.attrs['bounds']
-                bounds_variable = new_dataset[bounds_name]
-            except KeyError:
-                pass
-            else:
-                new_dataset = new_dataset.assign({
-                    bounds_name: (
-                        bounds_variable.dims,
-                        -1 * bounds_variable.values,
-                        bounds_variable.attrs,
-                        bounds_variable.encoding,
-                    ),
-                })
-
-            # Update this so the deep-to-shallow normalization can use it
-            data_positive_down = positive_down
-
+                current_positive_down = (current_positive.lower() == 'down')
+            
+            if current_positive_down != positive_down:
+                # Flip the sign
+                dataset.coords[depth_var] = -depth_data
+                # Update the attribute
+                dataset.coords[depth_var].attrs['positive'] = 'down' if positive_down else 'up'
+        
+        # Handle deep_to_shallow normalization
         if deep_to_shallow is not None:
-            # Check if the existing data goes from deep to shallow, correcting for
-            # the positive_down we just adjusted above. This assumes that depth
-            # data are monotonic across all values. If this is not the case,
-            # good luck.
-            d1, d2 = new_variable.values[0:2]
-            data_deep_to_shallow = (d1 > d2) == data_positive_down
-
-            # Flip the order of the coordinate
-            if data_deep_to_shallow != deep_to_shallow:
-                new_dataset = new_dataset.isel({dimension: numpy.s_[::-1]})
-
-    return new_dataset
+            # Determine current ordering
+            if len(depth_data) < 2:
+                continue  # Can't determine order for single value
+                
+            first = float(depth_data[0])
+            last = float(depth_data[-1])
+            current_deep_to_shallow = first > last
+            
+            if current_deep_to_shallow != deep_to_shallow:
+                # Reverse the array
+                dataset.coords[depth_var] = depth_data[::-1]
+                # Also need to reverse any variables using this dimension
+                dim_name = depth_data.dims[0]
+                for var_name, var in dataset.variables.items():
+                    if dim_name in var.dims and var_name not in dataset.coords:
+                        dataset[var_name] = var.isel({dim_name: slice(None, None, -1)})
+    
+    return dataset
