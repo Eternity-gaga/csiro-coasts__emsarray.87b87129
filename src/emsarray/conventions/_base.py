@@ -869,14 +869,13 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
 
     @cached_property  # type: ignore
     @_requires_plot
-    def data_crs(self) -> CRS:
+    def data_crs(self) ->CRS:
         """
         The coordinate reference system that coordinates in this dataset are
         defined in.
         Used by :meth:`.Convention.make_poly_collection` and :meth:`.Convention.make_quiver`.
         Defaults to :class:`cartopy.crs.PlateCarree`.
         """
-        # Lazily imported here as cartopy is an optional dependency
         from cartopy.crs import PlateCarree
         return PlateCarree()
 
