@@ -136,6 +136,7 @@ def mask_grid_data_array(mask: xarray.Dataset, data_array: xarray.DataArray) -> 
         return data_array
 
     # Loop through each possible mask
+    result = data_array
     for mask_name, mask_data_array in mask.data_vars.items():
         # If every dimension of this mask exists in the data array, apply it
         if dimensions >= set(mask_data_array.dims):
@@ -145,14 +146,14 @@ def mask_grid_data_array(mask: xarray.Dataset, data_array: xarray.DataArray) -> 
             new_data_array = cast(xarray.DataArray, data_array.where(mask_data_array, other=fill_value))
             new_data_array.attrs = data_array.attrs
             new_data_array.encoding = data_array.encoding
-            return new_data_array
+            result = new_data_array
 
     # Fallback, no appropriate mask was found, so don't apply any.
     # This generally happens for data arrays such as time, record, x_grid, etc.
     logger.debug(
         "Data array %r had no relevant mask, leaving as is",
         data_array.name)
-    return data_array
+    return result
 
 
 def find_fill_value(data_array: xarray.DataArray) -> Any:
