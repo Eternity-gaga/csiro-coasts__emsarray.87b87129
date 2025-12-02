@@ -752,4 +752,4 @@ def deprecated(message: str, category: Type[Warning] = DeprecationWarning) -> Ca
 
 
 def splice_tuple(t: Tuple, index: int, values: Sequence) -> Tuple:
-    return t[:index] + tuple(values) + t[index:][1:]
+    return t[:index] + tuple(values) + t[index + 1:]
