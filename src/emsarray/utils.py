@@ -745,8 +745,9 @@ def deprecated(message: str, category: Type[Warning] = DeprecationWarning) -> Ca
     def decorator(fn: Callable) -> Callable:
         @functools.wraps(fn)
         def wrapped(*args: Any, **kwargs: Any) -> Any:
+            result = fn(*args, **kwargs)
             warnings.warn(message, category=category, stacklevel=2)
-            return fn(*args, **kwargs)
+            return result
         return wrapped
     return decorator
 
