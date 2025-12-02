@@ -95,30 +95,26 @@ class ArakawaCGridKind(str, enum.Enum):
     cell faces, left edges, back edges, and nodes.
     The kind of grid is specified by this enum.
     """
-    #: The face grid.
-    #:
-    #: :meta hide-value:
     face = 'face'
-    #: The left edge grid.
-    #: The left edge *i* dimension is one larger than for the face *i* dimension.
-    #: A face ``(j, i)`` will have left edges ``(j, i)`` and ``(j, i + 1)``
-    #:
-    #: :meta hide-value:
     left = 'left'
-    #: The back edge grid.
-    #: The back edge *j* dimension is one larger than for the face *j* dimension.
-    #: A face ``(j, i)`` will have back edges ``(j, i)`` and ``(j + 1, i)``
-    #:
-    #: :meta hide-value:
     back = 'back'
-    #: The node grid.
-    #: The node *i* and *j* dimensions are one larger than for the face *i* and *j* dimensions.
-    #: A face ``(j, i)`` will have nodes ``(j, i)``, ``(j + 1, i)``, ``(j, i + 1``, and ``(j + 1, i + 1)``
-    #:
-    #: :meta hide-value:
     node = 'node'
 
-    def __call__(self, j: int, i: int) -> ArakawaCIndex:
+    def __call__(self, j: int, i: int) ->ArakawaCIndex:
+        """Create an Arakawa C index tuple from this grid kind and indices.
+        
+        Parameters
+        ----------
+        j : int
+            The j index
+        i : int
+            The i index
+            
+        Returns
+        -------
+        ArakawaCIndex
+            A tuple of (kind, j, i)
+        """
         return (self, j, i)
 
 
