@@ -102,8 +102,6 @@ class SpatialIndexItem(Generic[Index]):
         return f'<{type(self).__name__} {item_str}>'
 
     def __lt__(self, other: Any) -> bool:
-        if not isinstance(other, SpatialIndexItem):
-            return NotImplemented
 
         # SpatialIndexItems are only for cells / polygons, so we only need to
         # compare the linear indices. The polygon attribute is not orderable,

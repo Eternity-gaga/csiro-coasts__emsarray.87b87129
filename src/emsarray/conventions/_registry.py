@@ -70,7 +70,7 @@ class ConventionRegistry:
         """
         with suppress(AttributeError):
             del self.conventions
-        self.registered_conventions.append(convention)
+            self.registered_conventions.append(convention)
 
     def match_conventions(self, dataset: xarray.Dataset) -> List[Tuple[Type[Convention], int]]:
         """
