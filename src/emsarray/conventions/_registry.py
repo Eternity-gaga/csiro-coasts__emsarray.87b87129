@@ -40,7 +40,6 @@ class ConventionRegistry:
         :func:`register_convention`
         """
         conventions = []
-        seen = set()
         # Construct a list of all registered conventions in the order that they
         # were registered. Manually registered conventions are prioritised.
         # Duplicates are removed.
