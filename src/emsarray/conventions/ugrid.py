@@ -914,12 +914,6 @@ class Mesh2DTopology:
         """
         if 'edge_dimension' in self.mesh_attributes:
             return True
-
-        # We do not use `self.has_valid_edge_node_connectivity` here to prevent
-        # circular logic. This leaves open the possibility of a dataset having
-        # an invalid edge_node_connectivity variable without a proper edge
-        # dimension defined, but this attribute being True regardless.
-        topo_keys = ['edge_node_connectivity', 'edge_face_connectivity']
         return any(
             key in self.mesh_attributes
             and self.mesh_attributes[key] in self.dataset.variables
