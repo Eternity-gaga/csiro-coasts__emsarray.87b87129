@@ -351,9 +351,4 @@ def bounds_argument(bounds_string: str) -> BaseGeometry:
         POLYGON (( 3 4, 1 4, 1 2, 3 2, 3 4 ))
     """
     match = bounds_re.match(bounds_string)
-    if match is not None:
-        try:
-            return box(*map(float, match.groups()))
-        except decimal.DecimalException:
-            pass
     raise argparse.ArgumentTypeError("Expecting four comma separated numbers for bounds")
