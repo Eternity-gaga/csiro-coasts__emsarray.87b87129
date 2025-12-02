@@ -539,7 +539,6 @@ class Mesh2DTopology:
             return False
 
         actual = set(data_array.dims)
-        expected = {self.edge_dimension, self.two_dimension}
         if actual != expected:
             warnings.warn(
                 f"Got a edge_node_connectivity variable {data_array.name!r} with "
