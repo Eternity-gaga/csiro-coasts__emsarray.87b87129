@@ -83,31 +83,19 @@ class SpatialIndexItem(Generic[Index]):
     --------
     Convention.spatial_index
     """
-
-    #: The linear index of this cell
     linear_index: int
-
-    #: The native index of this cell
     index: Index
-
-    #: The geographic shape of this cell
     polygon: Polygon
 
     def __repr__(self) -> str:
-        items = {
-            'index': f'{self.index}/{self.linear_index}',
-            'polygon': self.polygon.wkt,
-        }
-        item_str = ' '.join(f'{key}: {value}' for key, value in items.items())
-        return f'<{type(self).__name__} {item_str}>'
+        return (
+            f"SpatialIndexItem(linear_index={self.linear_index!r}, "
+            f"index={self.index!r}, polygon={self.polygon!r})"
+        )
 
     def __lt__(self, other: Any) -> bool:
         if not isinstance(other, SpatialIndexItem):
             return NotImplemented
-
-        # SpatialIndexItems are only for cells / polygons, so we only need to
-        # compare the linear indices. The polygon attribute is not orderable,
-        # so comparing on that is going to be unpleasant.
         return self.linear_index < other.linear_index
 
 
