@@ -152,13 +152,13 @@ class CFGridTopology(abc.ABC):
 
     @property
     @abc.abstractmethod
-    def y_dimension(self) -> Hashable:
+    def y_dimension(self) ->Hashable:
         """
         The name of the 'y' dimension.
         For 1D coordinates, this is the the latitude dimension.
         For 2D coordinates, this is the first dimension of the coordinate variables.
         """
-        pass
+        return self.latitude.dims[0]
 
     @property
     @abc.abstractmethod
