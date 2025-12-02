@@ -83,7 +83,6 @@ class ShocSimple(CFGrid2D):
 
     @cached_property
     def topology(self) -> CFGrid2DTopology:
-        y_dimension, x_dimension = self._dimensions
         try:
             latitude = next(
                 name for name, variable in self.dataset.variables.items()
