@@ -255,8 +255,22 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
             for kind, coordinates in self.coordinate_names.items()
         }
 
-    def unpack_index(self, index: ArakawaCIndex) -> Tuple[ArakawaCGridKind, Sequence[int]]:
-        return index[0], index[1:]
+    def unpack_index(self, index: ArakawaCIndex) ->Tuple[ArakawaCGridKind,
+        Sequence[int]]:
+        """Unpack an ArakawaCIndex into its components: the grid kind and the j,i indices.
+    
+        Parameters
+        ----------
+        index : ArakawaCIndex
+            The index to unpack, in the form (kind, j, i)
+        
+        Returns
+        -------
+        Tuple[ArakawaCGridKind, Sequence[int]]
+            A tuple containing the grid kind and a sequence of [j, i] indices
+        """
+        kind, j, i = index
+        return (kind, [j, i])
 
     def pack_index(self, grid_kind: ArakawaCGridKind, indices: Sequence[int]) -> ArakawaCIndex:
         return cast(ArakawaCIndex, (grid_kind, *indices))

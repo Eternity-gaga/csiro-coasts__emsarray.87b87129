@@ -1759,28 +1759,6 @@ class DimensionConvention(Convention[GridKind, Index]):
         """
         pass
 
-    @property
-    def grid_shape(self) -> Dict[GridKind, Sequence[int]]:
-        """
-        The :attr:`shape <numpy.ndarray.shape>` of each grid kind.
-
-        :meth private:
-        """
-        return {
-            grid_kind: tuple(
-                self.dataset.sizes[dim]
-                for dim in self.grid_dimensions[grid_kind]
-            )
-            for grid_kind in self.grid_kinds
-        }
-
-    @property
-    def grid_size(self) -> Dict[GridKind, int]:
-        return {
-            grid_kind: int(numpy.prod(shape))
-            for grid_kind, shape in self.grid_shape.items()
-        }
-
     def get_grid_kind(self, data_array: xarray.DataArray) -> GridKind:
         actual_dimensions = set(data_array.dims)
         for kind, dimensions in self.grid_dimensions.items():
@@ -1788,72 +1766,22 @@ class DimensionConvention(Convention[GridKind, Index]):
                 return kind
         raise ValueError("Unknown grid kind")
 
-    def _get_data_array(self, data_array: DataArrayOrName) -> xarray.DataArray:
-        if isinstance(data_array, xarray.DataArray):
-            grid_kind = self.get_grid_kind(data_array)
-            grid_dimensions = self.grid_dimensions[grid_kind]
-            for dimension in grid_dimensions:
-                # The data array already has matching dimension names
-                # as we found the grid kind using `Convention.get_grid_kind()`.
-                if self.dataset.sizes[dimension] != data_array.sizes[dimension]:
-                    raise ValueError(
-                        f"Mismatched dimension {dimension!r}, "
-                        "dataset has size {self.dataset.sizes[dimension]} but "
-                        "data array has size {data_array.sizes[dimension]}!"
-                    )
-            return data_array
-        else:
-            return self.dataset[data_array]
-
-    @abc.abstractmethod
-    def unpack_index(self, index: Index) -> Tuple[GridKind, Sequence[int]]:
-        """Convert a native index in to a grid kind and dimension indices.
-
-        Parameters
-        ----------
-        index : Index
-            A native index
-
-        Returns
-        -------
-        grid_kind : GridKind
-            The grid kind
-        indices : sequence of int
-            The dimension indices
-
-        See Also
-        --------
-        pack_index
-        """
-
-        pass
-
-    @abc.abstractmethod
-    def pack_index(self, grid_kind: GridKind, indices: Sequence[int]) -> Index:
-        """Convert a grid kind and dimension indices in to a native index.
-
-        Parameters
-        ----------
-        grid_kind : GridKind
-            The grid kind
-        indices : sequence of int
-            The dimension indices
-
-        Returns
-        -------
-        index : Index
-            The corresponding native index
-
-        See Also
-        --------
-        unpack_index
-        """
-        pass
-
-    def ravel_index(self, index: Index) -> int:
+    def selector_for_index(self, index: Index) -> Dict[Hashable, int]:
         grid_kind, indices = self.unpack_index(index)
-        shape = self.grid_shape[grid_kind]
-        return int(numpy.ravel_multi_index(indices, shape))
+        dimensions = self.grid_dimensions[grid_kind]
+        return dict(zip(dimensions, indices))
+
+    def ravel(
+        self,
+        data_array: xarray.DataArray,
+        *,
+        linear_dimension: Optional[Hashable] = None,
+    ) -> xarray.DataArray:
+        kind = self.get_grid_kind(data_array)
+        dimensions = self.grid_dimensions[kind]
+        return utils.ravel_dimensions(
+            data_array, list(dimensions),
+            linear_dimension=linear_dimension)
 
     def wind_index(
         self,
@@ -1867,17 +1795,12 @@ class DimensionConvention(Convention[GridKind, Index]):
         indices = tuple(map(int, numpy.unravel_index(linear_index, shape)))
         return self.pack_index(grid_kind, indices)
 
-    def ravel(
-        self,
-        data_array: xarray.DataArray,
-        *,
-        linear_dimension: Optional[Hashable] = None,
-    ) -> xarray.DataArray:
-        kind = self.get_grid_kind(data_array)
-        dimensions = self.grid_dimensions[kind]
-        return utils.ravel_dimensions(
-            data_array, list(dimensions),
-            linear_dimension=linear_dimension)
+    @property
+    def grid_size(self) -> Dict[GridKind, int]:
+        return {
+            grid_kind: int(numpy.prod(shape))
+            for grid_kind, shape in self.grid_shape.items()
+        }
 
     def wind(
         self,
@@ -1902,7 +1825,84 @@ class DimensionConvention(Convention[GridKind, Index]):
             dimensions=dimensions, sizes=sizes,
             linear_dimension=linear_dimension)
 
-    def selector_for_index(self, index: Index) -> Dict[Hashable, int]:
+    @abc.abstractmethod
+    def unpack_index(self, index: Index) -> Tuple[GridKind, Sequence[int]]:
+        """Convert a native index in to a grid kind and dimension indices.
+
+        Parameters
+        ----------
+        index : Index
+            A native index
+
+        Returns
+        -------
+        grid_kind : GridKind
+            The grid kind
+        indices : sequence of int
+            The dimension indices
+
+        See Also
+        --------
+        pack_index
+        """
+
+        pass
+
+    def ravel_index(self, index: Index) -> int:
         grid_kind, indices = self.unpack_index(index)
-        dimensions = self.grid_dimensions[grid_kind]
-        return dict(zip(dimensions, indices))
+        shape = self.grid_shape[grid_kind]
+        return int(numpy.ravel_multi_index(indices, shape))
+
+    @property
+    def grid_shape(self) -> Dict[GridKind, Sequence[int]]:
+        """
+        The :attr:`shape <numpy.ndarray.shape>` of each grid kind.
+
+        :meth private:
+        """
+        return {
+            grid_kind: tuple(
+                self.dataset.sizes[dim]
+                for dim in self.grid_dimensions[grid_kind]
+            )
+            for grid_kind in self.grid_kinds
+        }
+
+    @abc.abstractmethod
+    def pack_index(self, grid_kind: GridKind, indices: Sequence[int]) -> Index:
+        """Convert a grid kind and dimension indices in to a native index.
+
+        Parameters
+        ----------
+        grid_kind : GridKind
+            The grid kind
+        indices : sequence of int
+            The dimension indices
+
+        Returns
+        -------
+        index : Index
+            The corresponding native index
+
+        See Also
+        --------
+        unpack_index
+        """
+        pass
+
+    def _get_data_array(self, data_array: DataArrayOrName) -> xarray.DataArray:
+        if isinstance(data_array, xarray.DataArray):
+            grid_kind = self.get_grid_kind(data_array)
+            grid_dimensions = self.grid_dimensions[grid_kind]
+            for dimension in grid_dimensions:
+                # The data array already has matching dimension names
+                # as we found the grid kind using `Convention.get_grid_kind()`.
+                if self.dataset.sizes[dimension] != data_array.sizes[dimension]:
+                    raise ValueError(
+                        f"Mismatched dimension {dimension!r}, "
+                        "dataset has size {self.dataset.sizes[dimension]} but "
+                        "data array has size {data_array.sizes[dimension]}!"
+                    )
+            return data_array
+        else:
+            return self.dataset[data_array]
