@@ -367,24 +367,6 @@ class Mesh2DTopology:
         attr_str = ' '.join(f'{key}: {value!r}' for key, value in attrs.items())
         return f'<{type(self).__name__} {attr_str}>'
 
-    @cached_property
-    def mesh_variable(self) -> xarray.DataArray:
-        """
-        Get the dummy variable that stores the mesh topology information.
-        This is variable is either named using the ``topology_key`` argument to
-        the contructor, or found by looking for a variable with the attribute
-        ``cf_role`` of ``"mesh_topology"``.
-        """
-        if self.topology_key is not None:
-            return self.dataset.data_vars[self.topology_key]
-        try:
-            return next(
-                data_array for data_array in self.dataset.data_vars.values()
-                if data_array.attrs.get('cf_role') == 'mesh_topology'
-            )
-        except StopIteration:
-            raise ValueError("No mesh variable found")
-
     @property
     def mesh_attributes(self) -> Dict[Hashable, str]:
         """
@@ -568,29 +550,6 @@ class Mesh2DTopology:
 
         name = self.mesh_attributes['edge_node_connectivity']
         return self.dataset.data_vars[name]
-
-    @cached_property
-    def edge_node_array(self) -> numpy.ndarray:
-        """
-        An integer numpy array with shape
-        (:attr:`edge_dimension`, 2),
-        indicating which nodes each edge consists of.
-        If data are stored on edges in this dataset,
-        the ordering of these edges matches the ordering of the data.
-
-        If this variable is *not* defined,
-        we can derive it from the existing data,
-        arbitrarily assigning an index to each edge.
-        This will allow us to derive other connectivity variables if required.
-        """
-        if not self.has_edge_dimension:
-            raise NoEdgeDimensionException
-
-        if self.has_valid_edge_node_connectivity:
-            return self._to_index_array(
-                self.edge_node_connectivity, self.edge_dimension)
-
-        return self.make_edge_node_array()
 
     @utils.timed_func
     def make_edge_node_array(self) -> numpy.ndarray:
@@ -791,31 +750,6 @@ class Mesh2DTopology:
         return face_edge
 
     @cached_property
-    def has_valid_face_face_connectivity(self) -> bool:
-        """
-        Does the dataset contain a valid face_face_connectivity variable?
-        Some datasets have an attribute naming a face_face_connectivity
-        variable, but the variable doesn't exist. Other times, the shape of the
-        variable is incorrect.
-        """
-        try:
-            data_array = self.dataset.data_vars[self.mesh_attributes["face_face_connectivity"]]
-        except KeyError:
-            return False
-
-        actual = set(data_array.dims)
-        expected = {self.face_dimension, self.max_node_dimension}
-        if actual != expected:
-            warnings.warn(
-                f"Got a face_face_connectivity variable {data_array.name!r} with "
-                f"unexpected dimensions {actual}, expecting {expected}",
-                ConventionViolationWarning,
-            )
-            return False
-
-        return True
-
-    @cached_property
     def face_face_connectivity(self) -> xarray.DataArray:
         """
         The face_face_connectivity variable from the dataset, if present.
@@ -925,32 +859,6 @@ class Mesh2DTopology:
             and self.mesh_attributes[key] in self.dataset.variables
             for key in topo_keys
         )
-
-    @cached_property
-    def edge_dimension(self) -> Hashable:
-        """
-        The name of the dimension for the number of edges.
-        """
-        if not self.has_edge_dimension:
-            raise NoEdgeDimensionException
-
-        with suppress(KeyError):
-            return self.mesh_attributes['edge_dimension']
-
-        # If there is no edge_dimension attribute,
-        # the edge dimension is implicitly defined as the first dimension
-        # on either of these variables.
-        # Both of these variables are optional,
-        # leaving the possibility that there is no edge dimension defined.
-        topo_keys = ['edge_node_connectivity', 'edge_face_connectivity']
-        names = (self.mesh_attributes[key] for key in topo_keys if key in self.mesh_attributes)
-        variables = (self.dataset.variables[name] for name in names if name in self.dataset.variables)
-
-        try:
-            return next(variable.dims[0] for variable in variables)
-        except StopIteration:
-            # This should have already happened above, but just in case.
-            raise NoEdgeDimensionException
 
     @cached_property
     def face_dimension(self) -> Hashable:
