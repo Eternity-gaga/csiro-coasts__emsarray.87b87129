@@ -1266,14 +1266,6 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
                 # This is basically doing `data_array.isel({dimension: rows})`,
                 # except that `isel` does this _very_ slowly.
                 values = data_array.values
-                for index, dim in enumerate(data_array.dims):
-                    # For each dimension in the data array, if it is one of
-                    # the dimensions that we want to subset on...
-                    if dim in dimension_masks:
-                        # ... make a tuple slice like (:, :, :, bool_array)
-                        # where bool_array indicates which rows to include
-                        slice_index = tuple([numpy.s_[:]] * index + [dimension_masks[dim]])  # type: ignore
-                        values = values[slice_index]
 
                 data_array = xarray.DataArray(data=values, dims=data_array.dims, name=name)
                 utils.disable_default_fill_value(data_array)
