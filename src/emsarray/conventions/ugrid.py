@@ -91,12 +91,34 @@ def mask_from_face_indices(face_indices: numpy.ndarray, topology: Mesh2DTopology
     fill_value = topology.sensible_fill_value
     data_vars = {}
 
-    def new_element_indices(size: int, indices: numpy.ndarray) -> numpy.ma.MaskedArray:
-        new_indices = numpy.full(
-            (size,), fill_value=fill_value, dtype=topology.sensible_dtype)
-        new_indices = numpy.ma.masked_array(new_indices, mask=True)
-        new_indices[indices] = numpy.arange(len(indices))
-        return new_indices
+    def new_element_indices(size: int, indices: numpy.ndarray
+        ) ->numpy.ma.MaskedArray:
+        """Create a mapping from old element indices to new element indices.
+    
+        Parameters
+        ----------
+        size : int
+            The total number of elements in the original array.
+        indices : numpy.ndarray
+            The indices of elements to include in the new array.
+        
+        Returns
+        -------
+        numpy.ma.MaskedArray
+            A masked array where included elements are mapped to their new indices,
+            and excluded elements are masked.
+        """
+        # Create a masked array filled with masked values
+        result = numpy.ma.masked_all(size, dtype=numpy.int32)
+    
+        # Sort the indices to maintain order
+        sorted_indices = numpy.sort(indices)
+    
+        # For each included index, set its value to its position in the sorted array
+        for new_index, old_index in enumerate(sorted_indices):
+            result[old_index] = new_index
+        
+        return result
 
     # Record which old face index maps to which new face index
     data_vars['new_face_index'] = _masked_integer_data_array(
