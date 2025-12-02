@@ -479,10 +479,8 @@ def check_data_array_dimensions_match(
             )
 
 
-def move_dimensions_to_end(
-    data_array: xarray.DataArray,
-    dimensions: List[Hashable],
-) -> xarray.DataArray:
+def move_dimensions_to_end(data_array: xarray.DataArray, dimensions: List[
+    Hashable]) ->xarray.DataArray:
     """
     Transpose the dimensions of a :class:`xarray.DataArray`
     such that the given dimensions appear as the last dimensions,
@@ -509,17 +507,19 @@ def move_dimensions_to_end(
         >>> transposed.dims
         ('a', 'd', 'c', 'b')
     """
-    current_dims = set(data_array.dims)
-    if not current_dims.issuperset(dimensions):
-        missing = sorted(set(dimensions) - set(current_dims), key=str)
-        raise ValueError(f"DataArray does not contain dimensions {missing!r}")
-
-    new_order = [dim for dim in data_array.dims if dim not in dimensions] + dimensions
-    if new_order == list(data_array.dims):
-        # Don't bother transposing if the dimensions are already correct.
-        return data_array.copy(deep=False)
-    else:
-        return data_array.transpose(*new_order)
+    all_dims = list(data_array.dims)
+    # Get dimensions not in the input list, preserving original order
+    front_dims = [dim for dim in all_dims if dim not in dimensions]
+    # Verify all requested dimensions exist in the DataArray
+    missing_dims = set(dimensions) - set(all_dims)
+    if missing_dims:
+        raise ValueError(
+            f"Dimensions {sorted(missing_dims, key=str)!r} "
+            "do not exist in the data array"
+        )
+    # Combine the two groups of dimensions
+    new_order = front_dims + dimensions
+    return data_array.transpose(*new_order)
 
 
 def ravel_dimensions(
