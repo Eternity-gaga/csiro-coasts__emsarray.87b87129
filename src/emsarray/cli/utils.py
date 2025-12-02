@@ -199,65 +199,24 @@ def add_verbosity_group(parser: argparse._ActionsContainer) -> None:
         help="Print nothing except errors to the console.")
 
 
-def set_verbosity(level: int) -> None:
+def set_verbosity(level: int) ->None:
     """
     Configure a sensible logging set up, with configurable verbosity.
     """
     if level <= 0:
-        level_str = 'ERROR'
-    if level == 1:
-        level_str = 'WARNING'
+        log_level = logging.ERROR
+    elif level == 1:
+        log_level = logging.WARNING
     elif level == 2:
-        level_str = 'INFO'
-    elif level >= 3:
-        level_str = 'DEBUG'
+        log_level = logging.INFO
+    else:
+        log_level = logging.DEBUG
 
-    # Include logging handlers for all plugins
-    entry_point_convention_modules = sorted({
-        convention.__module__
-        for convention in entry_point_conventions()
-        if not convention.__module__.startswith('emsarray.')
-    })
-
-    logging.captureWarnings(True)
-    logging.config.dictConfig({
-        'version': 1,
-        'formatters': {
-            'default': {
-                'format': '[%(asctime)s %(levelname)s] %(name)s: %(message)s',
-                'datefmt': '%Y-%m-%d %H:%M:%S',
-            },
-            'error': {
-                'format': '%(message)s',
-            }
-        },
-        'handlers': {
-            'console': {
-                'class': 'logging.StreamHandler',
-                'formatter': 'default',
-                'level': level_str,
-            },
-            'error': {
-                'class': 'logging.StreamHandler',
-                'formatter': 'error',
-                'level': level_str,
-            },
-        },
-        'loggers': {
-            'emsarray': {'handlers': ['console'], 'level': level_str},
-            'emsarray.cli.errors': {
-                'handlers': ['error'], 'level': level_str, 'propagate': False
-            },
-            **{
-                module: {'handlers': ['console'], 'level': level_str}
-                for module in entry_point_convention_modules
-            },
-            'py.warnings': {'handlers': ['console'], 'level': 'WARNING'},
-            '__main__': {'handlers': ['console'], 'level': level_str},
-            'shapely': {'handlers': [], 'level': 60},
-        },
-        'root_logger': {'handlers': ['console'], 'level': 'WARNING'}
-    })
+    logging.basicConfig(
+        level=log_level,
+        format='%(levelname)s: %(message)s',
+    )
+    cli_logger.setLevel(log_level)
 
 
 NUMBER = r'\d+(?:_\d+)*'
