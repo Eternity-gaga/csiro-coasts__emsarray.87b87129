@@ -104,8 +104,6 @@ class ShocSimple(CFGrid2D):
     def check_dataset(cls, dataset: xarray.Dataset) -> Optional[int]:
         if 'ems_version' not in dataset.attrs:
             return None
-        if not set(dataset.dims).issuperset(cls._dimensions):
-            return None
         return Specificity.HIGH
 
     def get_time_name(self) -> Hashable:
