@@ -140,10 +140,6 @@ def to_netcdf_with_fixes(
     kwargs
         Any extra kwargs are passed to :meth:`xarray.Dataset.to_netcdf()`
     """
-    # Make a shallow copy of the dataset so we can modify it before saving.
-    # A shallow copy only copies the structure and attributes, but leaves
-    # the data alone.
-    dataset = dataset.copy(deep=False)
 
     # Fix default xarray behaviour around automatic _FillValues
     disable_default_fill_value(dataset)
