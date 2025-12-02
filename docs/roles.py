@@ -83,41 +83,6 @@ class Citation(Directive):
         with open(citation_file, 'r') as f:
             return cast(dict, yaml.load(f, yaml.Loader))
 
-    def run(self) -> List[nodes.Node]:
-        if self.options['format'] == 'apa':
-            return self.run_apa()
-        elif self.options['format'] == 'biblatex':
-            return self.run_biblatex()
-        else:
-            raise ValueError("Unknown format")
-
-    def run_apa(self) -> List[nodes.Node]:
-        citation = self.load_citation_file()
-        names = self.comma_ampersand_join(map(self.apa_name, citation['authors']))
-        year = citation['date-released'].year
-        title = citation['title']
-        version = citation['version']
-        publisher = self.publisher(citation)
-        url = citation['url']
-
-        return [nodes.block_quote('', nodes.paragraph(
-            '', '',
-            nodes.Text(f'{names}. ({year}). '),
-            nodes.emphasis(text=title),
-            nodes.Text(f' (Version {version}) [Software]. {publisher}. {url}'),
-        ))]
-
-    def apa_name(self, entity: dict) -> str:
-        if 'name' in entity:
-            return str(entity['name'])
-        return '{}, {}.'.format(entity['family-names'], entity['given-names'][0])
-
-    def comma_ampersand_join(self, items: Iterable[str]) -> str:
-        items = list(items)
-        if len(items) == 1:
-            return items[0]
-        return '{}, & {}'.format(', '.join(items[:-1]), items[-1])
-
     def run_biblatex(self) -> List[nodes.Node]:
         citation = self.load_citation_file()
 
@@ -141,16 +106,51 @@ class Citation(Directive):
 
         return [nodes.literal_block(biblatex_entry, biblatex_entry)]
 
-    def biblatex_name(self, author: dict) -> str:
-        if 'name' in author:
-            return '{' + str(author['name']) + '}'
-        return '{}, {}'.format(author['family-names'], author['given-names'])
-
     def publisher(self, citation: dict) -> str:
         return next(
             str(ref['publisher']['name'])
             for ref in citation['references']
             if ref['type'] == 'generic' and 'publisher' in ref)
+
+    def run_apa(self) -> List[nodes.Node]:
+        citation = self.load_citation_file()
+        names = self.comma_ampersand_join(map(self.apa_name, citation['authors']))
+        year = citation['date-released'].year
+        title = citation['title']
+        version = citation['version']
+        publisher = self.publisher(citation)
+        url = citation['url']
+
+        return [nodes.block_quote('', nodes.paragraph(
+            '', '',
+            nodes.Text(f'{names}. ({year}). '),
+            nodes.emphasis(text=title),
+            nodes.Text(f' (Version {version}) [Software]. {publisher}. {url}'),
+        ))]
+
+    def apa_name(self, entity: dict) -> str:
+        if 'name' in entity:
+            return str(entity['name'])
+        return '{}, {}.'.format(entity['family-names'], entity['given-names'][0])
+
+    def biblatex_name(self, author: dict) -> str:
+        if 'name' in author:
+            return '{' + str(author['name']) + '}'
+        return '{}, {}'.format(author['family-names'], author['given-names'])
+
+    def comma_ampersand_join(self, items: Iterable[str]) -> str:
+        items = list(items)
+        if len(items) == 1:
+            return items[0]
+        return '{}, & {}'.format(', '.join(items[:-1]), items[-1])
+
+    def run(self) -> List[nodes.Node]:
+        if self.options['format'] == 'apa':
+            return self.run_apa()
+        elif self.options['format'] == 'biblatex':
+            return self.run_biblatex()
+        else:
+            raise ValueError("Unknown format")
 
 
 def setup(app: Sphinx) -> dict:
