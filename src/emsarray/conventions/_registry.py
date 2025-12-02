@@ -95,16 +95,15 @@ class ConventionRegistry:
                 matches.append((convention, match))
         return sorted(matches, key=lambda m: m[1], reverse=True)
 
-    def guess_convention(self, dataset: xarray.Dataset) -> Optional[Type[Convention]]:
+    def guess_convention(self, dataset: xarray.Dataset) ->Optional[Type[Convention]
+        ]:
         """
         Guess the correct :class:`.Convention` implementation for a dataset.
         """
         matches = self.match_conventions(dataset)
         if matches:
-            # Return the best match
             return matches[0][0]
-        else:
-            return None
+        return None
 
 
 registry = ConventionRegistry()
