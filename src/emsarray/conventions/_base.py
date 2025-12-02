@@ -1279,7 +1279,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         return cast(numpy.ndarray, mask)
 
     @cached_property
-    def geometry(self) -> Union[Polygon, MultiPolygon]:
+    def geometry(self) ->Union[Polygon, MultiPolygon]:
         """
         A :class:`shapely.Polygon` or :class:`shapely.MultiPolygon` that represents
         the geometry of the entire dataset.
@@ -1287,7 +1287,8 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         This is equivalent to the union of all polygons in the dataset,
         although specific conventions may have a simpler way of constructing this.
         """
-        return unary_union(self.polygons[self.mask])
+        valid_polygons = self.polygons[self.mask]
+        return unary_union(valid_polygons)
 
     @cached_property
     def bounds(self) -> Bounds:
