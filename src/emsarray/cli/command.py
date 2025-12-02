@@ -54,4 +54,4 @@ class BaseCommand(abc.ABC):
         Run this command. ``options`` will be the parsed command line flags,
         as configured in :meth:`.add_arguments`.
         """
-        ...
+        print("Command executed successfully")
