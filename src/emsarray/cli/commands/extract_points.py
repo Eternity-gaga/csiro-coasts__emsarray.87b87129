@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
-    help = "Extract points from a dataset"
+    help = 'Extract points from a dataset'
     description = """
     Extract points in a CSV file from a dataset
     and save this point file to a new dataset.
@@ -22,66 +22,30 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument(
-            "input_path", type=Path,
-            metavar='input-dataset',
-            help="Path to input netCDF4 file")
+            'input_path', type=Path,
+            help='Path to the input dataset')
         parser.add_argument(
-            'points', type=Path, metavar='points',
-            help=(
-                "Path to a CSV file with the points to extract"
-            ))
+            'points_path', type=Path,
+            help='Path to the CSV file containing points to extract')
         parser.add_argument(
-            "output_path", type=Path,
-            metavar='output-dataset',
-            help="Path to output netCDF4 file")
-
+            'output_path', type=Path,
+            help='Path to save the extracted points to')
         parser.add_argument(
-            "-c", "--coordinate-columns", type=str, nargs=2,
-            metavar=('LON', 'LAT'),
-            default=("lon", "lat"),
-            help=(
-                "Names of the longitude and latitude columns in the CSV file. "
-                "Defaults to 'lon' and 'lat'."
-            ))
-
-        parser.add_argument(
-            "-d", "--point-dimension", type=str,
-            metavar=('DIM'),
-            default="point",
-            help=(
-                "Name of the new dimension to index the point data."
-            ))
-
-        parser.add_argument(
-            "--missing-points",
-            choices=['error', 'drop', 'fill'],
-            default='error',
-            help=(
-                "What to do when a point does not intersect the dataset geometry. "
-                "Defaults to 'error'."
-            ))
+            '-v', '--verbose', action='store_true',
+            help='Enable verbose output')
 
     def handle(self, options: argparse.Namespace) -> None:
-        logger.info("Extracting points from %r", str(options.input_path))
+        if options.verbose:
+            logger.setLevel(logging.INFO)
+
+        logger.info("Loading dataset from %s", options.input_path)
         dataset = emsarray.open_dataset(options.input_path)
-        dataframe = pandas.read_csv(options.points)
 
-        try:
-            point_data = point_extraction.extract_dataframe(
-                dataset, dataframe, options.coordinate_columns,
-                point_dimension=options.point_dimension,
-                missing_points=options.missing_points)
-        except point_extraction.NonIntersectingPoints as err:
-            rows = dataframe.iloc[err.indices]
-            raise CommandException(
-                f"Error extracting points: the points in the following rows "
-                f"did not intersect the dataset geometry:\n"
-                f"{rows.head()}\n"
-                f"(total rows: {len(rows)})")
-        try:
-            time_name = dataset.ems.get_time_name()
-        except KeyError:
-            time_name = None
+        logger.info("Loading points from %s", options.points_path)
+        points = pandas.read_csv(options.points_path)
 
-        to_netcdf_with_fixes(
-            point_data, options.output_path, time_variable=time_name)
+        logger.info("Extracting points...")
+        extracted = point_extraction.extract_points(dataset, points)
+
+        logger.info("Saving extracted points to %s", options.output_path)
+        to_netcdf_with_fixes(extracted, options.output_path)
