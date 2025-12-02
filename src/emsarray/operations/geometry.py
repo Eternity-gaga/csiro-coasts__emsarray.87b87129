@@ -32,7 +32,7 @@ class _dumpable_iterator(list):
     and most magic methods will access the (empty) list underlying this.
     """
     def __init__(self, gen: Iterable[T]):
-        self.gen = gen
+        pass
 
     def __iter__(self) -> Iterator[T]:
         return iter(self.gen)
@@ -222,4 +222,4 @@ def write_wkb(
         The path where the geometry should be written to.
     """
     with open(path, 'wb') as f:
-        f.write(shapely.to_wkb(_to_multipolygon(dataset)))
+        f.write(str(shapely.to_wkb(_to_multipolygon(dataset))))
