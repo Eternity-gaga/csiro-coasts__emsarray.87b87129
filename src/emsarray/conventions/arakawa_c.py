@@ -165,56 +165,8 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
 
     coordinate_names: ArakawaCCoordinates
 
-    def __init__(
-        self,
-        dataset: xarray.Dataset,
-        *,
-        coordinate_names: Optional[Dict[Hashable, Tuple[Hashable, Hashable]]] = None,
-    ):
-        super().__init__(dataset)
-
-        if coordinate_names is not None:
-            if set(coordinate_names.keys()) != set(ArakawaCGridKind):
-                kinds = ", ".join(kind.name for kind in ArakawaCGridKind)
-                raise ValueError(f"coordinate_names must have keys {kinds}")
-
-            self.coordinate_names = {
-                ArakawaCGridKind(kind): coords
-                for kind, coords in coordinate_names.items()
-            }
-
-        # Check that coordinate_names has been defined.
-        # It may have been hard coded on a subclass.
-        if not hasattr(self, 'coordinate_names'):
-            raise TypeError(
-                "Grid coordinates have not been defined. "
-                "You must either pass the `coordinate_names` parameter, "
-                "or set it on a subclass."
-            )
-
-    @classmethod
-    def check_dataset(cls, dataset: xarray.Dataset) -> Optional[int]:
-        if not hasattr(cls, 'coordinate_names'):
-            return None
-
-        if all(
-            coord in dataset.variables
-            for coords in cls.coordinate_names.values() for coord in coords
-        ):
-            return Specificity.HIGH
-
-        return None
-
-    @cached_property
-    def _topology_for_grid_kind(self) -> Dict[ArakawaCGridKind, ArakawaCGridTopology]:
-        return {
-            kind: ArakawaCGridTopology(
-                self.dataset,
-                latitude=coords[0],
-                longitude=coords[1],
-            )
-            for kind, coords in self.coordinate_names.items()
-        }
+    def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish) -> xarray.Dataset:
+        return masking.mask_grid_dataset(self.dataset, clip_mask, work_dir)
 
     @cached_property
     def face(self) -> ArakawaCGridTopology:
@@ -225,77 +177,12 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
         return self._topology_for_grid_kind[ArakawaCGridKind.face]
 
     @cached_property
-    def left(self) -> ArakawaCGridTopology:
-        """
-        Topology for the left edge grid,
-        an instance of :class:`ArakawaCGridTopology`.
-        """
-        return self._topology_for_grid_kind[ArakawaCGridKind.left]
-
-    @cached_property
-    def back(self) -> ArakawaCGridTopology:
-        """
-        Topology for the back edge grid,
-        an instance of :class:`ArakawaCGridTopology`.
-        """
-        return self._topology_for_grid_kind[ArakawaCGridKind.back]
-
-    @cached_property
     def node(self) -> ArakawaCGridTopology:
         """
         Topology for the node grid,
         an instance of :class:`ArakawaCGridTopology`.
         """
         return self._topology_for_grid_kind[ArakawaCGridKind.node]
-
-    @cached_property
-    def grid_dimensions(self) -> Dict[ArakawaCGridKind, Sequence[Hashable]]:
-        return {
-            kind: cast(Tuple[Hashable, Hashable], self.dataset[coordinates[0]].dims)
-            for kind, coordinates in self.coordinate_names.items()
-        }
-
-    def unpack_index(self, index: ArakawaCIndex) -> Tuple[ArakawaCGridKind, Sequence[int]]:
-        return index[0], index[1:]
-
-    def pack_index(self, grid_kind: ArakawaCGridKind, indices: Sequence[int]) -> ArakawaCIndex:
-        return cast(ArakawaCIndex, (grid_kind, *indices))
-
-    @cached_property
-    @utils.timed_func
-    def polygons(self) -> numpy.ndarray:
-        # Make an array of shape (j, i, 2) of all the nodes
-        grid = numpy.stack([self.node.longitude.values, self.node.latitude.values], axis=-1)
-
-        # Transform this in to an array of shape (topology.size, 4, 2)
-        points = numpy.stack([
-            grid[:-1, :-1],
-            grid[:-1, +1:],
-            grid[+1:, +1:],
-            grid[+1:, :-1],
-        ], axis=2).reshape((-1, 4, 2))
-
-        return utils.make_polygons_with_holes(points)
-
-    @cached_property
-    def face_centres(self) -> numpy.ndarray:
-        centres = numpy.column_stack((
-            self.ravel(self.face.longitude).values,
-            self.ravel(self.face.latitude).values,
-        ))
-        return cast(numpy.ndarray, centres)
-
-    def get_all_geometry_names(self) -> List[Hashable]:
-        return [
-            self.face.longitude.name,
-            self.face.latitude.name,
-            self.node.longitude.name,
-            self.node.latitude.name,
-            self.left.longitude.name,
-            self.left.latitude.name,
-            self.back.longitude.name,
-            self.back.latitude.name,
-        ]
 
     def make_clip_mask(
         self,
@@ -324,8 +211,121 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
             self.grid_dimensions)
         return c_mask_from_centres(face_mask, grid_dimensions, self.dataset.coords)
 
-    def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish) -> xarray.Dataset:
-        return masking.mask_grid_dataset(self.dataset, clip_mask, work_dir)
+    def pack_index(self, grid_kind: ArakawaCGridKind, indices: Sequence[int]) -> ArakawaCIndex:
+        return cast(ArakawaCIndex, (grid_kind, *indices))
+
+    def get_all_geometry_names(self) -> List[Hashable]:
+        return [
+            self.face.longitude.name,
+            self.face.latitude.name,
+            self.node.longitude.name,
+            self.node.latitude.name,
+            self.left.longitude.name,
+            self.left.latitude.name,
+            self.back.longitude.name,
+            self.back.latitude.name,
+        ]
+
+    @cached_property
+    def back(self) -> ArakawaCGridTopology:
+        """
+        Topology for the back edge grid,
+        an instance of :class:`ArakawaCGridTopology`.
+        """
+        return self._topology_for_grid_kind[ArakawaCGridKind.back]
+
+    @classmethod
+    def check_dataset(cls, dataset: xarray.Dataset) -> Optional[int]:
+        if not hasattr(cls, 'coordinate_names'):
+            return None
+
+        if all(
+            coord in dataset.variables
+            for coords in cls.coordinate_names.values() for coord in coords
+        ):
+            return Specificity.HIGH
+
+        return None
+
+    @cached_property
+    @utils.timed_func
+    def polygons(self) -> numpy.ndarray:
+        # Make an array of shape (j, i, 2) of all the nodes
+        grid = numpy.stack([self.node.longitude.values, self.node.latitude.values], axis=-1)
+
+        # Transform this in to an array of shape (topology.size, 4, 2)
+        points = numpy.stack([
+            grid[:-1, :-1],
+            grid[:-1, +1:],
+            grid[+1:, +1:],
+            grid[+1:, :-1],
+        ], axis=2).reshape((-1, 4, 2))
+
+        return utils.make_polygons_with_holes(points)
+
+    @cached_property
+    def left(self) -> ArakawaCGridTopology:
+        """
+        Topology for the left edge grid,
+        an instance of :class:`ArakawaCGridTopology`.
+        """
+        return self._topology_for_grid_kind[ArakawaCGridKind.left]
+
+    @cached_property
+    def face_centres(self) -> numpy.ndarray:
+        centres = numpy.column_stack((
+            self.ravel(self.face.longitude).values,
+            self.ravel(self.face.latitude).values,
+        ))
+        return cast(numpy.ndarray, centres)
+
+    @cached_property
+    def grid_dimensions(self) -> Dict[ArakawaCGridKind, Sequence[Hashable]]:
+        return {
+            kind: cast(Tuple[Hashable, Hashable], self.dataset[coordinates[0]].dims)
+            for kind, coordinates in self.coordinate_names.items()
+        }
+
+    @cached_property
+    def _topology_for_grid_kind(self) -> Dict[ArakawaCGridKind, ArakawaCGridTopology]:
+        return {
+            kind: ArakawaCGridTopology(
+                self.dataset,
+                latitude=coords[0],
+                longitude=coords[1],
+            )
+            for kind, coords in self.coordinate_names.items()
+        }
+
+    def unpack_index(self, index: ArakawaCIndex) -> Tuple[ArakawaCGridKind, Sequence[int]]:
+        return index[0], index[1:]
+
+    def __init__(
+        self,
+        dataset: xarray.Dataset,
+        *,
+        coordinate_names: Optional[Dict[Hashable, Tuple[Hashable, Hashable]]] = None,
+    ):
+        super().__init__(dataset)
+
+        if coordinate_names is not None:
+            if set(coordinate_names.keys()) != set(ArakawaCGridKind):
+                kinds = ", ".join(kind.name for kind in ArakawaCGridKind)
+                raise ValueError(f"coordinate_names must have keys {kinds}")
+
+            self.coordinate_names = {
+                ArakawaCGridKind(kind): coords
+                for kind, coords in coordinate_names.items()
+            }
+
+        # Check that coordinate_names has been defined.
+        # It may have been hard coded on a subclass.
+        if not hasattr(self, 'coordinate_names'):
+            raise TypeError(
+                "Grid coordinates have not been defined. "
+                "You must either pass the `coordinate_names` parameter, "
+                "or set it on a subclass."
+            )
 
 
 def c_mask_from_centres(
