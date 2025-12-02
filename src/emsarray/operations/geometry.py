@@ -34,7 +34,8 @@ class _dumpable_iterator(list):
     def __init__(self, gen: Iterable[T]):
         self.gen = gen
 
-    def __iter__(self) -> Iterator[T]:
+    def __iter__(self) ->Iterator[T]:
+        """TODO: Implement this function"""
         return iter(self.gen)
 
     def __bool__(self) -> bool:
