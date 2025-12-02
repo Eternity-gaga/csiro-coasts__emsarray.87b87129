@@ -571,8 +571,6 @@ def ravel_dimensions(
         True
     """
     data_array = move_dimensions_to_end(data_array, dimensions)
-    new_shape = data_array.shape[:-len(dimensions)] + (-1,)
-    new_data = data_array.values.reshape(new_shape)
     existing_dims = data_array.dims[:-len(dimensions)]
 
     if linear_dimension is None:
@@ -582,10 +580,6 @@ def ravel_dimensions(
             linear_dimension = f'index_{suffix}'
             suffix += 1
     new_dims = existing_dims + (linear_dimension,)
-
-    coords = {
-        name: coord for name, coord in data_array.coords.items()
-        if set(coord.dims).issubset(existing_dims)}
     return xarray.DataArray(data=new_data, dims=new_dims, coords=coords)
 
 
