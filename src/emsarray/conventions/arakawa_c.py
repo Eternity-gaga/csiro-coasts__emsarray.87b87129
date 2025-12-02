@@ -70,8 +70,8 @@ class ArakawaCGridTopology:
     def shape(self) -> Tuple[int, int]:
         """The shape of this grid, as a tuple of ``(j, i)``."""
         return (
-            self.dataset.sizes[self.j_dimension],
             self.dataset.sizes[self.i_dimension],
+            self.dataset.sizes[self.j_dimension],
         )
 
     @cached_property
