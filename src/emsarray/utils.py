@@ -355,10 +355,8 @@ def extract_vars(
     --------
     :meth:`xarray.Dataset.drop_vars`
     """
-    variables = set(variables)
 
     if errors == 'raise':
-        missing_variables = variables - set(dataset.variables.keys())
         if missing_variables:
             raise ValueError(
                 f"Variables {sorted(missing_variables, key=str)!r} "
@@ -366,7 +364,6 @@ def extract_vars(
             )
 
     if keep_bounds:
-        variables_and_coordinates = variables | set(dataset.coords.keys())
         variables = variables | {
             dataset[var].attrs['bounds'] for var in variables_and_coordinates
             if 'bounds' in dataset[var].attrs
