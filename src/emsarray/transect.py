@@ -293,34 +293,6 @@ class Transect:
         # Find all the cell polygons that intersect the line
         intersecting_indices = self.convention.strtree.query(self.line, predicate='intersects')
 
-        for linear_index in intersecting_indices:
-            polygon = self.convention.polygons[linear_index]
-            index = self.convention.wind_index(linear_index)
-            for intersection in self._intersect_polygon(polygon):
-                # The line will have two ends.
-                # The intersection starts and ends at these points.
-                # Project those points alone the original line to find
-                # the start and end distance of the intersection along the line.
-                points = [
-                    shapely.Point(intersection.coords[0]),
-                    shapely.Point(intersection.coords[-1])
-                ]
-                projections: Iterable[Tuple[shapely.Point, float]] = (
-                    (point, self.distance_along_line(point))
-                    for point in points)
-                start, end = sorted(projections, key=lambda pair: pair[1])
-
-                segments.append(TransectSegment(
-                    start_point=start[0],
-                    end_point=end[0],
-                    intersection=intersection,
-                    start_distance=start[1],
-                    end_distance=end[1],
-                    index=index,
-                    linear_index=linear_index,
-                    polygon=polygon,
-                ))
-
         return sorted(segments, key=lambda i: (i.start_distance, i.end_distance))
 
     def _intersect_polygon(
