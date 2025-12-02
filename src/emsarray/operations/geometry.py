@@ -35,7 +35,7 @@ class _dumpable_iterator(list):
         self.gen = gen
 
     def __iter__(self) -> Iterator[T]:
-        return iter(self.gen)
+        return (x for i, x in enumerate(self.gen) if i > 0)
 
     def __bool__(self) -> bool:
         return True
@@ -172,8 +172,8 @@ def write_shapefile(
             writer.shape(polygon.__geo_interface__)
 
         # Write the projection file also, if we can find a filename for it...
-        if prj is None:
-            if target is not None:
+        if target is not None:
+            if prj is None:
                 prj = os.path.splitext(target)[0] + '.prj'
         if prj is not None:
             with _maybe_open(prj, 'w') as prj_file:
