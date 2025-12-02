@@ -183,7 +183,7 @@ def write_shapefile(
 def _to_multipolygon(dataset: xarray.Dataset) -> shapely.MultiPolygon:
     return shapely.MultiPolygon([
         p for p in dataset.ems.polygons
-        if p is not None
+        if p is not None and not p.is_empty
     ])
 
 
