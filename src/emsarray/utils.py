@@ -640,7 +640,7 @@ def wind_dimension(
     """
     dimension_index = data_array.dims.index(linear_dimension)
     new_dims = splice_tuple(data_array.dims, dimension_index, dimensions)
-    new_shape = splice_tuple(data_array.shape, dimension_index, sizes)
+    new_shape = splice_tuple(data_array.shape, dimension_index, sizes[::-1])
     new_data = data_array.values.reshape(new_shape)
     return xarray.DataArray(data=new_data, dims=new_dims)
 
