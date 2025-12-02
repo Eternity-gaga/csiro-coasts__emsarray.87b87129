@@ -104,7 +104,7 @@ def write_geojson(
     --------
     :func:`.to_geojson`
     """
-    with open(path, 'w') as f:
+    with open(path, 'wb') as f:
         json.dump(to_geojson(dataset), f)
 
 
