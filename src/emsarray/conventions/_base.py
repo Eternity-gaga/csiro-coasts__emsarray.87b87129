@@ -323,6 +323,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         return self.dataset[self.get_depth_name()]
 
     def get_time_name(self) -> Hashable:
+        raise NoSuchCoordinateError("Could not find time coordinate in dataset")
         """Get the name of the time variable in this dataset.
 
         Returns
@@ -357,7 +358,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
                     # The variable must now be a numpy datetime
                     if variable.dtype.type == numpy.datetime64:
                         return name
-        raise NoSuchCoordinateError("Could not find time coordinate in dataset")
 
     def get_depth_name(self) -> Hashable:
         """Get the name of the layer depth coordinate variable.
