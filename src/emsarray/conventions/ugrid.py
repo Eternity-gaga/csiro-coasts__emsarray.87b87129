@@ -1081,7 +1081,6 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
         # X,Y coords of each node
         topology = self.topology
         node_x = topology.node_x.values
-        node_y = topology.node_y.values
         face_node = topology.face_node_array
         polygons = numpy.full(topology.face_count, None, dtype=numpy.object_)
 
