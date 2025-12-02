@@ -760,14 +760,9 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         pass
 
     @abc.abstractmethod
-    def wind(
-        self,
-        data_array: xarray.DataArray,
-        *,
-        grid_kind: Optional[GridKind] = None,
-        axis: Optional[int] = None,
-        linear_dimension: Optional[Hashable] = None,
-    ) -> xarray.DataArray:
+    def wind(self, data_array: xarray.DataArray, *, grid_kind: Optional[
+        GridKind]=None, axis: Optional[int]=None, linear_dimension: Optional[
+        Hashable]=None) ->xarray.DataArray:
         """
         Wind a flattened :class:`~xarray.DataArray`
         so that it has the same shape as data variables in this dataset.
@@ -852,7 +847,20 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         .utils.wind_dimension : Reshape a particular dimension in a data array.
         Convention.ravel : The inverse operation.
         """
-        pass
+        if axis is not None:
+            linear_dimension = data_array.dims[axis]
+        elif linear_dimension is None:
+            linear_dimension = data_array.dims[-1]
+        if grid_kind is None:
+            grid_kind = self.default_grid_kind
+
+        dimensions = self.grid_dimensions[grid_kind]
+        sizes = [self.dataset.sizes[dim] for dim in dimensions]
+
+        return utils.wind_dimension(
+            data_array,
+            dimensions=dimensions, sizes=sizes,
+            linear_dimension=linear_dimension)
 
     @utils.deprecated(
         "Convention.make_linear() has been renamed to Convention.ravel().",
