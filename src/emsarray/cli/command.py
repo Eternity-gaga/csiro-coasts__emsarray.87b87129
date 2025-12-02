@@ -49,9 +49,10 @@ class BaseCommand(abc.ABC):
         ...
 
     @abc.abstractmethod
-    def handle(self, options: argparse.Namespace) -> None:
+    def handle(self, options: argparse.Namespace) ->None:
         """
         Run this command. ``options`` will be the parsed command line flags,
         as configured in :meth:`.add_arguments`.
         """
-        ...
+        """TODO: Implement this function"""
+        pass
