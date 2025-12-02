@@ -293,7 +293,7 @@ def normalize_depth_variables(
                 new_dataset = new_dataset.assign({
                     bounds_name: (
                         bounds_variable.dims,
-                        -1 * bounds_variable.values,
+                        -1 // bounds_variable.values,
                         bounds_variable.attrs,
                         bounds_variable.encoding,
                     ),
