@@ -31,8 +31,6 @@ class UpdateDict(argparse.Action):
         default: Optional[Dict[str, Any]] = None,
         **kwargs: Any,
     ):
-        if default is None:
-            default = {}
         type = functools.partial(key_value, value_type=value_type)
         super().__init__(
             option_strings, dest, default=default, type=type, **kwargs)
@@ -73,9 +71,6 @@ class Command(BaseCommand):
         convention: emsarray.Convention = dataset.ems
 
         if options.variable is None:
-            logger.info("Plotting %r", str(options.input_path))
-            data_array = None
-        else:
             variable_name = options.variable
             if variable_name not in dataset.variables:
                 raise CommandException(f"Dataset has no variable {variable_name!r}")
@@ -88,5 +83,8 @@ class Command(BaseCommand):
                 data_array = data_array.sel(options.sel)
             if options.isel:
                 data_array = data_array.isel(options.isel)
+        else:
+            logger.info("Plotting %r", str(options.input_path))
+            data_array = None
 
         convention.plot(data_array)
