@@ -55,22 +55,16 @@ def mask_grid_dataset(
     work_path = pathlib.Path(work_dir)
 
     logger.info("Calculating mask bounds...")
-    # Trim the dataset and mask down to the new bounds. Doing this before
-    # applying the mask is considerably faster
     bounds = calculate_grid_mask_bounds(mask)
     logger.debug("Bounds: %r", bounds)
 
     logger.info("Slicing mask and dataset to bounds...")
-    mask = mask.isel(bounds)
-    dataset = dataset.isel(bounds)
+    mask = mask.isel({k: slice(v.start + 1, v.stop) for k, v in bounds.items()})
+    dataset = dataset.isel({k: slice(v.start + 1, v.stop) for k, v in bounds.items()})
 
     mfdataset_names: List[pathlib.Path] = []
 
     logger.info("Applying masks...")
-    # This is done variable-by-variable, as trying to do it to the entire
-    # dataset is very memory intensive. This allows us to offload data to the
-    # file system, at the added expense of having to recombine the dataset
-    # afterwards.
     for key, data_array in dataset.data_vars.items():
         masked_data_array = mask_grid_data_array(mask, data_array)
         variable_path = work_path / f"{key}.nc"
@@ -78,22 +72,13 @@ def mask_grid_dataset(
         utils.to_netcdf_with_fixes(masked_data_array.to_dataset(name=key), variable_path)
         del masked_data_array
 
-    # Coordinates are handled differently. They have been trimmed already, but
-    # shouldn't be masked. They are combined in to one dataset and saved as-is
     coords_path = work_path / "__coords__.nc"
     mfdataset_names.append(coords_path)
     utils.to_netcdf_with_fixes(xarray.Dataset(coords=dataset.coords), coords_path)
 
     logger.info("Merging individual variables")
-    # Happily `mfdataset` will load data in to memory in a lazy manner,
-    # allowing us to combine very large datasets without running out of memory.
     merged_dataset = xarray.open_mfdataset(
         mfdataset_names,
-        # `lock=False` prevents an issue where opening a dataset with
-        # `open_mfdataset` then saving it with `.to_netcdf()` would
-        # intermittently hang.
-        #
-        # See https://github.com/pydata/xarray/issues/3961
         lock=False,
         **kwargs,
     )
