@@ -265,7 +265,6 @@ def disable_default_fill_value(dataset_or_array: Union[xarray.Dataset, xarray.Da
         if (
             current_dtype == promoted_dtype
             and "_FillValue" not in variable.encoding
-            and "_FillValue" not in variable.attrs
         ):
             variable.encoding["_FillValue"] = None
 
