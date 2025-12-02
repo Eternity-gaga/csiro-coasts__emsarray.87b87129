@@ -1021,50 +1021,10 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
 
     default_grid_kind = UGridKind.face
 
-    @classmethod
-    def check_dataset(cls, dataset: xarray.Dataset) -> Optional[int]:
-        """
-        A UGrid dataset needs a global attribute of Conventions = 'UGRID/...',
-        and a variable with attribute cf_role = 'mesh_topology'
-        and topology_dimension = 2
-        """
-        conventions = str(dataset.attrs.get('Conventions', ''))
-        if 'UGRID' not in conventions:
-            return None
-
-        topology = Mesh2DTopology(dataset)
-        try:
-            mesh = topology.mesh_variable
-        except ValueError:
-            return None
-
-        if mesh.attrs.get('topology_dimension') != 2:
-            return None
-
-        return Specificity.HIGH
-
-    @cached_property
-    def topology(self) -> Mesh2DTopology:
-        """
-        The :class:`Mesh2DTopology` of this dataset - which faces connect with which edges.
-        """
-        return Mesh2DTopology(self.dataset)
-
-    @cached_property
-    def grid_dimensions(self) -> Dict[UGridKind, Sequence[Hashable]]:
-        dimensions: Dict[UGridKind, Sequence[Hashable]] = {
-            UGridKind.node: [self.topology.node_dimension],
-            UGridKind.face: [self.topology.face_dimension],
-        }
-        if self.topology.has_edge_dimension:
-            dimensions[UGridKind.edge] = [self.topology.edge_dimension]
-        return dimensions
-
-    def unpack_index(self, index: UGridIndex) -> Tuple[UGridKind, Sequence[int]]:
-        return index[0], index[1:]
-
-    def pack_index(self, grid_kind: UGridKind, indices: Sequence[int]) -> UGridIndex:
-        return (grid_kind, indices[0])
+    def drop_geometry(self) -> xarray.Dataset:
+        dataset = super().drop_geometry()
+        dataset.attrs.pop('Conventions', None)
+        return dataset
 
     @cached_property
     def grid_kinds(self) -> FrozenSet[UGridKind]:
@@ -1074,84 +1034,15 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
             items.append(UGridKind.edge)
         return frozenset(items)
 
-    @cached_property
-    @utils.timed_func
-    def polygons(self) -> numpy.ndarray:
-        """Generate list of Polygons"""
-        # X,Y coords of each node
-        topology = self.topology
-        node_x = topology.node_x.values
-        node_y = topology.node_y.values
-        face_node = topology.face_node_array
-        polygons = numpy.full(topology.face_count, None, dtype=numpy.object_)
-
-        # `shapely.polygons` will make polygons with the same number of vertices.
-        # UGRID polygons have arbitrary numbers of vertices.
-        # Group polygons by how many vertices they have, then make them in bulk.
-        polygons_of_size: Mapping[int, Dict[int, numpy.ndarray]] = defaultdict(dict)
-        for index, row in enumerate(face_node):
-            vertices = row.compressed()
-            polygons_of_size[vertices.size][index] = numpy.c_[node_x[vertices], node_y[vertices]]
-
-        for size, size_polygons in polygons_of_size.items():
-            coords = numpy.stack(list(size_polygons.values()))
-            shapely.polygons(coords, indices=list(size_polygons.keys()), out=polygons)
-
-        return polygons
+    def pack_index(self, grid_kind: UGridKind, indices: Sequence[int]) -> UGridIndex:
+        return (grid_kind, indices[0])
 
     @cached_property
-    def face_centres(self) -> numpy.ndarray:
-        face_x, face_y = self.topology.face_x, self.topology.face_y
-        if face_x is not None and face_y is not None:
-            face_centres = numpy.column_stack((face_x, face_y))
-            return cast(numpy.ndarray, face_centres)
-        return super().face_centres
-
-    @cached_property
-    def bounds(self) -> Bounds:
-        topology = self.topology
-        min_x = numpy.nanmin(topology.node_x)
-        max_x = numpy.nanmax(topology.node_x)
-        min_y = numpy.nanmin(topology.node_y)
-        max_y = numpy.nanmax(topology.node_y)
-        return (min_x, min_y, max_x, max_y)
-
-    def make_clip_mask(
-        self,
-        clip_geometry: BaseGeometry,
-        buffer: int = 0,
-    ) -> xarray.Dataset:
+    def topology(self) -> Mesh2DTopology:
         """
-        Make a mask dataset from a clip geometry for this dataset.
-        This mask can later be applied using :meth:`apply_clip_mask`.
-
-        A mask for a UGRID dataset indicates which nodes, edges, and faces
-        (collectively 'elements') to include, and their new indices. When
-        elements are dropped from the dataset, to keep the remaining data
-        contiguous, all elements gain new indices.
-
-        The mask consists of three data arrays corresponding to nodes, edges,
-        and faces. Each data array indicates the new index for that element, or
-        whether that element should be dropped.
-
-        Making a mask consists of three steps:
-
-        * Identifying which polygons to include
-        * Adding a buffer zone around these faces
-        * Making a mask for the faces, edges, and nodes
+        The :class:`Mesh2DTopology` of this dataset - which faces connect with which edges.
         """
-        # Find all faces that intersect the clip geometry
-        logger.info("Making clip mask")
-        face_indices = self.strtree.query(clip_geometry, predicate='intersects')
-        logger.debug("Found %d intersecting faces, adding size %d buffer...", len(face_indices), buffer)
-
-        # Include all the neighbours of the intersecting faces
-        for _ in range(buffer):
-            face_indices = buffer_faces(face_indices, self.topology)
-        logger.debug("Total faces in mask: %d", len(face_indices))
-
-        # Make a mask dataset
-        return mask_from_face_indices(face_indices, self.topology)
+        return Mesh2DTopology(self.dataset)
 
     def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish) -> xarray.Dataset:
         """
@@ -1287,6 +1178,78 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
         new_dataset = xarray.open_mfdataset(mfdataset_paths, lock=False)
         return utils.dataset_like(dataset, new_dataset)
 
+    @cached_property
+    @utils.timed_func
+    def polygons(self) -> numpy.ndarray:
+        """Generate list of Polygons"""
+        # X,Y coords of each node
+        topology = self.topology
+        node_x = topology.node_x.values
+        node_y = topology.node_y.values
+        face_node = topology.face_node_array
+        polygons = numpy.full(topology.face_count, None, dtype=numpy.object_)
+
+        # `shapely.polygons` will make polygons with the same number of vertices.
+        # UGRID polygons have arbitrary numbers of vertices.
+        # Group polygons by how many vertices they have, then make them in bulk.
+        polygons_of_size: Mapping[int, Dict[int, numpy.ndarray]] = defaultdict(dict)
+        for index, row in enumerate(face_node):
+            vertices = row.compressed()
+            polygons_of_size[vertices.size][index] = numpy.c_[node_x[vertices], node_y[vertices]]
+
+        for size, size_polygons in polygons_of_size.items():
+            coords = numpy.stack(list(size_polygons.values()))
+            shapely.polygons(coords, indices=list(size_polygons.keys()), out=polygons)
+
+        return polygons
+
+    def make_clip_mask(
+        self,
+        clip_geometry: BaseGeometry,
+        buffer: int = 0,
+    ) -> xarray.Dataset:
+        """
+        Make a mask dataset from a clip geometry for this dataset.
+        This mask can later be applied using :meth:`apply_clip_mask`.
+
+        A mask for a UGRID dataset indicates which nodes, edges, and faces
+        (collectively 'elements') to include, and their new indices. When
+        elements are dropped from the dataset, to keep the remaining data
+        contiguous, all elements gain new indices.
+
+        The mask consists of three data arrays corresponding to nodes, edges,
+        and faces. Each data array indicates the new index for that element, or
+        whether that element should be dropped.
+
+        Making a mask consists of three steps:
+
+        * Identifying which polygons to include
+        * Adding a buffer zone around these faces
+        * Making a mask for the faces, edges, and nodes
+        """
+        # Find all faces that intersect the clip geometry
+        logger.info("Making clip mask")
+        face_indices = self.strtree.query(clip_geometry, predicate='intersects')
+        logger.debug("Found %d intersecting faces, adding size %d buffer...", len(face_indices), buffer)
+
+        # Include all the neighbours of the intersecting faces
+        for _ in range(buffer):
+            face_indices = buffer_faces(face_indices, self.topology)
+        logger.debug("Total faces in mask: %d", len(face_indices))
+
+        # Make a mask dataset
+        return mask_from_face_indices(face_indices, self.topology)
+
+    @cached_property
+    def grid_dimensions(self) -> Dict[UGridKind, Sequence[Hashable]]:
+        dimensions: Dict[UGridKind, Sequence[Hashable]] = {
+            UGridKind.node: [self.topology.node_dimension],
+            UGridKind.face: [self.topology.face_dimension],
+        }
+        if self.topology.has_edge_dimension:
+            dimensions[UGridKind.edge] = [self.topology.edge_dimension]
+        return dimensions
+
     def get_all_geometry_names(self) -> List[Hashable]:
         topology = self.topology
 
@@ -1314,7 +1277,44 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
             names.append(topology.face_y.name)
         return names
 
-    def drop_geometry(self) -> xarray.Dataset:
-        dataset = super().drop_geometry()
-        dataset.attrs.pop('Conventions', None)
-        return dataset
+    @cached_property
+    def face_centres(self) -> numpy.ndarray:
+        face_x, face_y = self.topology.face_x, self.topology.face_y
+        if face_x is not None and face_y is not None:
+            face_centres = numpy.column_stack((face_x, face_y))
+            return cast(numpy.ndarray, face_centres)
+        return super().face_centres
+
+    @cached_property
+    def bounds(self) -> Bounds:
+        topology = self.topology
+        min_x = numpy.nanmin(topology.node_x)
+        max_x = numpy.nanmax(topology.node_x)
+        min_y = numpy.nanmin(topology.node_y)
+        max_y = numpy.nanmax(topology.node_y)
+        return (min_x, min_y, max_x, max_y)
+
+    @classmethod
+    def check_dataset(cls, dataset: xarray.Dataset) -> Optional[int]:
+        """
+        A UGrid dataset needs a global attribute of Conventions = 'UGRID/...',
+        and a variable with attribute cf_role = 'mesh_topology'
+        and topology_dimension = 2
+        """
+        conventions = str(dataset.attrs.get('Conventions', ''))
+        if 'UGRID' not in conventions:
+            return None
+
+        topology = Mesh2DTopology(dataset)
+        try:
+            mesh = topology.mesh_variable
+        except ValueError:
+            return None
+
+        if mesh.attrs.get('topology_dimension') != 2:
+            return None
+
+        return Specificity.HIGH
+
+    def unpack_index(self, index: UGridIndex) -> Tuple[UGridKind, Sequence[int]]:
+        return index[0], index[1:]
