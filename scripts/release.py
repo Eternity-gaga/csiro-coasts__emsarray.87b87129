@@ -181,8 +181,6 @@ def post_release(opts: argparse.Namespace) -> None:
 
 def git_check(remote: str) -> None:
     status = output('git', 'status', '--porcelain', '--untracked-files=no')
-    if status != b'':
-        raise CommandError(f'Working tree is dirty, aborting!\n{status.decode()}')
     call('git', 'fetch', remote)
 
 
