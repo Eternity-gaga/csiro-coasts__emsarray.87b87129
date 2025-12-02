@@ -1116,11 +1116,8 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
         max_y = numpy.nanmax(topology.node_y)
         return (min_x, min_y, max_x, max_y)
 
-    def make_clip_mask(
-        self,
-        clip_geometry: BaseGeometry,
-        buffer: int = 0,
-    ) -> xarray.Dataset:
+    def make_clip_mask(self, clip_geometry: BaseGeometry, buffer: int=0
+        ) ->xarray.Dataset:
         """
         Make a mask dataset from a clip geometry for this dataset.
         This mask can later be applied using :meth:`apply_clip_mask`.
@@ -1140,17 +1137,18 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
         * Adding a buffer zone around these faces
         * Making a mask for the faces, edges, and nodes
         """
-        # Find all faces that intersect the clip geometry
-        logger.info("Making clip mask")
-        face_indices = self.strtree.query(clip_geometry, predicate='intersects')
-        logger.debug("Found %d intersecting faces, adding size %d buffer...", len(face_indices), buffer)
-
-        # Include all the neighbours of the intersecting faces
-        for _ in range(buffer):
+        # Get all polygons from the dataset
+        polygons = self.polygons
+    
+        # Find which polygons intersect with the clip geometry
+        intersects = shapely.intersects(polygons, clip_geometry)
+        face_indices = numpy.where(intersects)[0]
+    
+        # If buffer is requested, add surrounding faces
+        if buffer > 0:
             face_indices = buffer_faces(face_indices, self.topology)
-        logger.debug("Total faces in mask: %d", len(face_indices))
-
-        # Make a mask dataset
+    
+        # Create the mask dataset from the selected face indices
         return mask_from_face_indices(face_indices, self.topology)
 
     def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish) -> xarray.Dataset:
