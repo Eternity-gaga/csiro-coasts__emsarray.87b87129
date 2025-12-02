@@ -284,10 +284,12 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
 
         return names
 
-    def drop_geometry(self) -> xarray.Dataset:
-        dataset = super().drop_geometry()
-        dataset.attrs.pop('Conventions', None)
-        return dataset
+    def drop_geometry(self) ->xarray.Dataset:
+        """Drop all geometry-related variables (coordinates and bounds) from the dataset,
+        returning a new dataset with only the data variables.
+        """
+        geometry_names = self.get_all_geometry_names()
+        return self.dataset.drop_vars(geometry_names)
 
     def make_clip_mask(
         self,
