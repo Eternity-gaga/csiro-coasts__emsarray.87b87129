@@ -570,14 +570,25 @@ class CFGrid2D(CFGrid[CFGrid2DTopology]):
 
     @cached_property
     @utils.timed_func
-    def polygons(self) -> numpy.ndarray:
-        # Construct polygons from the bounds of the cells
+    def polygons(self) ->numpy.ndarray:
+        """Create polygons for each grid cell from the 2D coordinate bounds.
+    
+        Returns
+        -------
+        numpy.ndarray
+            An array of polygons, one for each grid cell, with shape (n_cells, 4, 2)
+            where each polygon is defined by its 4 (longitude, latitude) corners.
+        """
+        # Get the bounds arrays which are already in (y, x, 4) format
         lon_bounds = self.topology.longitude_bounds.values
         lat_bounds = self.topology.latitude_bounds.values
-
-        # points is a (topology.size, 4, 2) array of the corners of each cell
-        points = numpy.stack([lon_bounds, lat_bounds], axis=-1).reshape((-1, 4, 2))
-
+    
+        # Stack the bounds to create (y, x, 4, 2) array of (lon, lat) points
+        points = numpy.stack([lon_bounds, lat_bounds], axis=-1)
+    
+        # Reshape to (n_cells, 4, 2) for make_polygons_with_holes
+        points = points.reshape((-1, 4, 2))
+    
         return utils.make_polygons_with_holes(points)
 
     @cached_property
