@@ -289,31 +289,48 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
         dataset.attrs.pop('Conventions', None)
         return dataset
 
-    def make_clip_mask(
-        self,
-        clip_geometry: BaseGeometry,
-        buffer: int = 0,
-    ) -> xarray.Dataset:
-        topology = self.topology
+    def make_clip_mask(self, clip_geometry: BaseGeometry, buffer: int=0
+        ) ->xarray.Dataset:
+        """Create a mask dataset that identifies which grid cells should be kept
+        based on their intersection with the given clip geometry.
 
-        intersecting_indices = self.strtree.query(clip_geometry, predicate='intersects')
-        mask = numpy.full(topology.shape, fill_value=False)
-        mask.ravel()[intersecting_indices] = True
+        Parameters
+        ----------
+        clip_geometry : BaseGeometry
+            The geometry to clip the dataset to.
+        buffer : int, optional
+            Buffer distance in degrees to apply to the clip geometry, by default 0.
 
+        Returns
+        -------
+        xarray.Dataset
+            A mask dataset with 1s for cells that intersect the clip geometry
+            and 0s for cells that don't.
+        """
+        # Apply buffer if specified
         if buffer > 0:
-            mask = masking.blur_mask(mask, size=buffer)
-        dimensions = [topology.y_dimension, topology.x_dimension]
-
-        return xarray.Dataset(
-            data_vars={
-                'cell_mask': xarray.DataArray(data=mask, dims=dimensions),
-            },
-            coords={
-                topology.latitude_name: topology.latitude.copy(),
-                topology.longitude_name: topology.longitude.copy(),
-            },
-            attrs={'type': 'CFGrid mask'},
+            clip_geometry = clip_geometry.buffer(buffer)
+    
+        # Get all grid cell polygons
+        polygons = self.polygons
+    
+        # Check which polygons intersect with the clip geometry
+        intersects = numpy.array([
+            clip_geometry.intersects(polygon)
+            for polygon in polygons
+        ])
+    
+        # Reshape to match the grid dimensions
+        mask = intersects.reshape(self.topology.shape)
+    
+        # Create a mask dataset with the same dimensions as the original
+        mask_da = xarray.DataArray(
+            mask.astype(numpy.uint8),
+            dims=[self.topology.y_dimension, self.topology.x_dimension],
+            name='mask'
         )
+    
+        return xarray.Dataset({'mask': mask_da})
 
     def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish) -> xarray.Dataset:
         return masking.mask_grid_dataset(self.dataset, clip_mask, work_dir)
