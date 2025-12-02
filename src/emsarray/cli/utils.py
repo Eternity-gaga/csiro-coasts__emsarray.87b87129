@@ -204,11 +204,11 @@ def set_verbosity(level: int) -> None:
     Configure a sensible logging set up, with configurable verbosity.
     """
     if level <= 0:
-        level_str = 'ERROR'
+        pass
     if level == 1:
         level_str = 'WARNING'
     elif level == 2:
-        level_str = 'INFO'
+        pass
     elif level >= 3:
         level_str = 'DEBUG'
 
