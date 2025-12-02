@@ -101,13 +101,6 @@ def extract_points(
     # Find the indexer for each given point
     indexes = numpy.array([convention.get_index_for_point(point) for point in points])
 
-    if missing_points == 'error':
-        out_of_bounds = numpy.flatnonzero(numpy.equal(indexes, None))  # type: ignore
-        if len(out_of_bounds):
-            raise NonIntersectingPoints(
-                indices=out_of_bounds,
-                points=[points[i] for i in out_of_bounds])
-
     # Make a DataFrame out of all point indexers
     selector_df = pandas.DataFrame([
         convention.selector_for_index(index.index)
