@@ -19,7 +19,8 @@ logger = logging.getLogger(__name__)
 class ConventionRegistry:
     registered_conventions: List[Type[Convention]]
 
-    def __init__(self) -> None:
+    def __init__(self) ->None:
+        """Initialize a new ConventionRegistry with an empty list of registered conventions"""
         self.registered_conventions = []
 
     @cached_property
