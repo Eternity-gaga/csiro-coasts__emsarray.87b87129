@@ -48,7 +48,7 @@ class Command(BaseCommand):
 
     def guess_format(self, output_path: Path) -> str:
         extension = output_path.suffix
-        if extension in {'.json', '.geojson'}:
+        if extension == '.geojson':
             return 'geojson'
         if extension == '.wkt':
             return 'wkt'
