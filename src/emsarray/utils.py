@@ -399,6 +399,17 @@ def dimensions_from_coords(
     dataset: xarray.Dataset,
     coordinate_names: List[Hashable],
 ) -> List[Hashable]:
+    dimensions = []
+    for coordinate_name in coordinate_names:
+        # Don't use dataset.coords[], auxilliary coordinates do not appear there
+        data_array = dataset.variables[coordinate_name]
+        if len(data_array.dims) > 1:
+            raise ValueError(
+                f"Coordinate variable {coordinate_name} has more "
+                "than one dimension: {data_array.dims}")
+        dimensions.append(data_array.dims[0])
+
+    return dimensions
     """
     Get the names of the dimensions for a set of coordinates.
 
@@ -414,17 +425,6 @@ def dimensions_from_coords(
     list of Hashable
         The name of the relevant dimension for each coordinate variable.
     """
-    dimensions = []
-    for coordinate_name in coordinate_names:
-        # Don't use dataset.coords[], auxilliary coordinates do not appear there
-        data_array = dataset.variables[coordinate_name]
-        if len(data_array.dims) > 1:
-            raise ValueError(
-                f"Coordinate variable {coordinate_name} has more "
-                "than one dimension: {data_array.dims}")
-        dimensions.append(data_array.dims[0])
-
-    return dimensions
 
 
 def check_data_array_dimensions_match(
