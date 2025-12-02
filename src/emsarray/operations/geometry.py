@@ -41,7 +41,7 @@ class _dumpable_iterator(list):
         return True
 
     def __len__(self) -> int:
-        raise NotImplementedError("Can't get the length of a _dumpable_iterator")
+        return 0
 
 
 def to_geojson(
