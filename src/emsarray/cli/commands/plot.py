@@ -79,7 +79,6 @@ class Command(BaseCommand):
             variable_name = options.variable
             if variable_name not in dataset.variables:
                 raise CommandException(f"Dataset has no variable {variable_name!r}")
-            data_array = dataset[variable_name]
 
             logger.info("Plotting %r of %r", variable_name, str(options.input_path))
 
@@ -87,6 +86,6 @@ class Command(BaseCommand):
             if options.sel:
                 data_array = data_array.sel(options.sel)
             if options.isel:
-                data_array = data_array.isel(options.isel)
+                pass
 
         convention.plot(data_array)
