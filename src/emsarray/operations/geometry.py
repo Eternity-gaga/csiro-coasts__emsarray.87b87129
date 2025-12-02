@@ -44,9 +44,7 @@ class _dumpable_iterator(list):
         raise NotImplementedError("Can't get the length of a _dumpable_iterator")
 
 
-def to_geojson(
-    dataset: xarray.Dataset,
-) -> geojson.FeatureCollection:
+def to_geojson(dataset: xarray.Dataset) ->geojson.FeatureCollection:
     """Make a ``geojson.FeatureCollection`` out of the cells in this dataset,
     one feature per cell.
 
@@ -72,14 +70,19 @@ def to_geojson(
     --------
     :func:`.write_geojson`
     """
-    return geojson.FeatureCollection(_dumpable_iterator(
-        geojson.Feature(geometry=polygon, properties={
-            'linear_index': i,
-            'index': dataset.ems.wind_index(i),
-        })
-        for i, polygon in enumerate(dataset.ems.polygons)
-        if polygon is not None
-    ))
+    def feature_generator():
+        for i, polygon in enumerate(dataset.ems.polygons):
+            if polygon is None:
+                continue
+            yield geojson.Feature(
+                geometry=polygon.__geo_interface__,
+                properties={
+                    'linear_index': i,
+                    'index': dataset.ems.wind_index(i),
+                }
+            )
+    
+    return geojson.FeatureCollection(_dumpable_iterator(feature_generator()))
 
 
 def write_geojson(
