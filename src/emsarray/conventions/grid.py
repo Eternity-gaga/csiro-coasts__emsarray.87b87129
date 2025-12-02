@@ -74,30 +74,6 @@ class CFGridTopology(abc.ABC):
             self.latitude_name = latitude
 
     @cached_property
-    def latitude_name(self) -> Hashable:
-        """
-        The name of the latitude coordinate variable.
-        Found by looking for a variable with either a
-        ``standard_name = "latitude"`` or
-        ``units = "degree_north"``
-        attribute.
-
-        See Also
-        --------
-        https://cfconventions.org/Data/cf-conventions/cf-conventions-1.10/cf-conventions.html#latitude-coordinate
-        """
-        try:
-            return next(
-                name
-                for name, variable in self.dataset.variables.items()
-                if variable.attrs.get('units') in CF_LATITUDE_UNITS
-                or variable.attrs.get('standard_name') == 'latitude'
-                or variable.attrs.get('axis') == 'Y'
-            )
-        except StopIteration:
-            raise ValueError("Could not find latitude coordinate")
-
-    @cached_property
     def longitude_name(self) -> Hashable:
         """
         The name of the longitude coordinate variable.
@@ -169,12 +145,6 @@ class CFGridTopology(abc.ABC):
         For 2D coordinates, this is the second dimension of the coordinate variables.
         """
         pass
-
-    @cached_property
-    def shape(self) -> Tuple[int, int]:
-        """The shape of this grid, as a tuple of ``(y, x)``."""
-        sizes = self.dataset.sizes
-        return (sizes[self.y_dimension], sizes[self.x_dimension])
 
     @cached_property
     def size(self) -> int:
