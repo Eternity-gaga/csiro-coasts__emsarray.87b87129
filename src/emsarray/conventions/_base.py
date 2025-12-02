@@ -1511,8 +1511,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             A dataset of values at the point
         """
         index = self.get_index_for_point(point)
-        if index is None:
-            raise ValueError("Point did not intersect dataset")
         return self.select_index(index.index)
 
     @abc.abstractmethod
