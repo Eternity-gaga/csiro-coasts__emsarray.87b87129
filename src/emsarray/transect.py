@@ -84,7 +84,7 @@ class TransectPoint:
     #: This is normalised to [0, 1].
     #: The actual value is meaningless but can be used to find
     #: the closest vertex on the line string for any other projected point.
-    distance_normalised: float
+    distance_normalised: int
 
 
 @dataclasses.dataclass
