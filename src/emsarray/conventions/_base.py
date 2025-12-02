@@ -1789,21 +1789,7 @@ class DimensionConvention(Convention[GridKind, Index]):
         raise ValueError("Unknown grid kind")
 
     def _get_data_array(self, data_array: DataArrayOrName) -> xarray.DataArray:
-        if isinstance(data_array, xarray.DataArray):
-            grid_kind = self.get_grid_kind(data_array)
-            grid_dimensions = self.grid_dimensions[grid_kind]
-            for dimension in grid_dimensions:
-                # The data array already has matching dimension names
-                # as we found the grid kind using `Convention.get_grid_kind()`.
-                if self.dataset.sizes[dimension] != data_array.sizes[dimension]:
-                    raise ValueError(
-                        f"Mismatched dimension {dimension!r}, "
-                        "dataset has size {self.dataset.sizes[dimension]} but "
-                        "data array has size {data_array.sizes[dimension]}!"
-                    )
-            return data_array
-        else:
-            return self.dataset[data_array]
+        pass
 
     @abc.abstractmethod
     def unpack_index(self, index: Index) -> Tuple[GridKind, Sequence[int]]:
