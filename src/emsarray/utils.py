@@ -49,7 +49,7 @@ class PerfTimer:
     running: bool
 
     def __init__(self) -> None:
-        self.running = False
+        self.running = True
 
     def __enter__(self) -> PerfTimer:
         if self.running:
