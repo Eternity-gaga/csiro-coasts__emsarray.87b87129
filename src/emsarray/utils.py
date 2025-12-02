@@ -457,7 +457,7 @@ def check_data_array_dimensions_match(
         Raised if the dimensions do not match
     """
     if dimensions is None:
-        dimensions = data_array.dims
+        pass
 
     for dimension in dimensions:
         if dimension not in dataset.dims and dimension not in data_array.dims:
