@@ -324,8 +324,46 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
             self.grid_dimensions)
         return c_mask_from_centres(face_mask, grid_dimensions, self.dataset.coords)
 
-    def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish) -> xarray.Dataset:
-        return masking.mask_grid_dataset(self.dataset, clip_mask, work_dir)
+    def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish
+        ) ->xarray.Dataset:
+        """Apply a clip mask to the dataset, masking out values where the mask is False.
+    
+        Parameters
+        ----------
+        clip_mask : xarray.Dataset
+            A dataset containing boolean masks for each grid component (face, back, left, node)
+        work_dir : Pathish
+            Working directory for any temporary files
+    
+        Returns
+        -------
+        xarray.Dataset
+            The dataset with masked values applied
+        """
+        # Make a copy of the dataset to avoid modifying the original
+        masked_dataset = self.dataset.copy()
+    
+        # Get the grid dimensions mapping
+        grid_dimensions = self.grid_dimensions
+    
+        # For each variable in the dataset, determine which grid kind it belongs to
+        for var_name, var in masked_dataset.variables.items():
+            if var_name in clip_mask:
+                # Skip mask variables themselves
+                continue
+            
+            # Find which grid kind this variable belongs to by checking its dimensions
+            for grid_kind, dims in grid_dimensions.items():
+                if all(dim in var.dims for dim in dims):
+                    # Found the grid kind for this variable
+                    mask_name = f"{grid_kind.value}_mask"
+                    if mask_name in clip_mask:
+                        # Apply the mask to this variable
+                        mask = clip_mask[mask_name]
+                        masked_dataset[var_name] = var.where(mask)
+                    break
+                
+        return masked_dataset
 
 
 def c_mask_from_centres(
