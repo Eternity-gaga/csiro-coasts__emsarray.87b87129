@@ -135,38 +135,29 @@ def mask_from_face_indices(face_indices: numpy.ndarray, topology: Mesh2DTopology
     })
 
 
-def _get_start_index(connectivity: xarray.DataArray) -> int:
+def _get_start_index(connectivity: xarray.DataArray) ->int:
     """
     Get the ``start_index`` attribute from a connectivity data array,
     while checking for common error cases.
     """
-    # Default to 0 if there is no start_index attribute
-    if 'start_index' not in connectivity.attrs:
-        return 0
-
-    start_index = connectivity.attrs.get('start_index')
-
-    # These are the valid values
-    if start_index in {0, 1}:
-        return cast(int, start_index)
-
-    # Some datasets use the strings '0' or '1'.
-    # This does not adhere to the spec but is easy to interpret
-    if start_index in {'0', '1'}:
+    start_index = connectivity.attrs.get('start_index', 0)
+    try:
+        start_index = int(start_index)
+    except (TypeError, ValueError):
         warnings.warn(
-            f"Connectivity data array {connectivity.name!r} "
-            f"had string-typed start index {start_index!r}. "
-            f"This attribute should be the integer {int(start_index)}, "
-            f"not a string.",
+            f"Invalid start_index {start_index!r}, defaulting to 0",
             ConventionViolationWarning,
         )
-        return int(start_index)
-
-    # Anything else is incorrect
-    raise ConventionViolationError(
-        f"Connectivity data array {connectivity.name!r} "
-        f"had invalid start index {start_index!r}"
-    )
+        return 0
+    
+    if start_index not in (0, 1):
+        warnings.warn(
+            f"Invalid start_index {start_index}, must be 0 or 1, defaulting to 0",
+            ConventionViolationWarning,
+        )
+        return 0
+    
+    return start_index
 
 
 def update_connectivity(
