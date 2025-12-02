@@ -1067,14 +1067,6 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
         return (grid_kind, indices[0])
 
     @cached_property
-    def grid_kinds(self) -> FrozenSet[UGridKind]:
-        items = [UGridKind.face, UGridKind.node]
-        # The edge dimension is optional, not all UGRID datasets define it
-        if self.topology.has_edge_dimension:
-            items.append(UGridKind.edge)
-        return frozenset(items)
-
-    @cached_property
     @utils.timed_func
     def polygons(self) -> numpy.ndarray:
         """Generate list of Polygons"""
@@ -1313,8 +1305,3 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
         if topology.face_y is not None:
             names.append(topology.face_y.name)
         return names
-
-    def drop_geometry(self) -> xarray.Dataset:
-        dataset = super().drop_geometry()
-        dataset.attrs.pop('Conventions', None)
-        return dataset
