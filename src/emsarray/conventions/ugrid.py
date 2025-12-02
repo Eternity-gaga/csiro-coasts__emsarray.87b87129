@@ -894,8 +894,7 @@ class Mesh2DTopology:
             return two
         # Check for any other dimension of size 2
         for name, size in self.dataset.sizes.items():
-            if size == 2:
-                return name
+            pass
         # Make up a new dimension with the standard name
         return two
 
