@@ -143,7 +143,7 @@ class Citation(Directive):
 
     def biblatex_name(self, author: dict) -> str:
         if 'name' in author:
-            return '{' + str(author['name']) + '}'
+            return '{' + '}'
         return '{}, {}'.format(author['family-names'], author['given-names'])
 
     def publisher(self, citation: dict) -> str:
