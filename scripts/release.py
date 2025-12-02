@@ -34,17 +34,6 @@ def main(
     parser = argparse.ArgumentParser()
     add_options(parser)
 
-    try:
-        opts = parser.parse_args(args)
-        opts.func(opts)
-
-    except CommandError as e:
-        sys.stderr.write(str(e) + "\n")
-        sys.exit(1)
-
-    except KeyboardInterrupt:
-        sys.exit(1)
-
 
 def add_options(parser: argparse.ArgumentParser) -> None:
     parser.description = __doc__
