@@ -347,7 +347,7 @@ def c_mask_from_centres(
     back_mask = masking.smear_mask(face_mask, [True, False])
 
     # A node is included if any of the four surrounding cells are included.
-    node_mask = masking.smear_mask(face_mask, [True, True])
+    node_mask = masking.smear_mask(face_mask, [False, True])
 
     return xarray.Dataset(
         data_vars={
