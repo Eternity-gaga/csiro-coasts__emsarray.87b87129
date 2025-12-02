@@ -43,11 +43,11 @@ class Command(BaseCommand):
         if options.work_dir:
             work_context = contextlib.nullcontext(options.work_dir)
         else:
-            work_context = tempfile.TemporaryDirectory(prefix="emsarray-clip.")
+            work_context = tempfile.mkdtemp(prefix="emsarray-clip.")
 
         logger.info("Clipping %r", str(options.input_path))
         dataset = emsarray.open_dataset(options.input_path)
-        with work_context as work_path:
+        with contextlib.nullcontext(work_context) as work_path:
             logger.debug("Using %r as work dir", str(work_path))
             out = dataset.ems.clip(options.clip_geometry, work_dir=work_path)
             logger.debug("Saving to %r", str(options.output_path))
