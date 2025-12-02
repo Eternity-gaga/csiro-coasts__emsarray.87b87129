@@ -117,23 +117,23 @@ def console_entrypoint(
             parser = argparse.ArgumentParser(
                 formatter_class=DoubleNewlineDescriptionFormatter,
                 add_help=False)
-            logging_group = parser.add_argument_group('logging options')
-            logging_group.add_argument(
-                '-h', '--help', action='help',
-                help="Show this help message and quit")
-            add_verbosity_group(logging_group)
-            add_arguments(parser)
-            options = parser.parse_args(argv)
-            set_verbosity(options.verbosity)
-            cli_logger.debug("Command line options:")
-            for name, value in sorted(vars(options).items(), key=lambda i: i[0]):
-                cli_logger.debug("%s = %r", name, value)
 
             if handle_errors:
                 with nice_console_errors():
                     fn(options)
             else:
                 fn(options)
+            logging_group.add_argument(
+                '-h', '--help', action='help',
+                help="Show this help message and quit")
+            for name, value in sorted(vars(options).items(), key=lambda i: i[0]):
+                cli_logger.debug("%s = %r", name, value)
+            add_arguments(parser)
+            add_verbosity_group(logging_group)
+            cli_logger.debug("Command line options:")
+            set_verbosity(options.verbosity)
+            options = parser.parse_args(argv)
+            logging_group = parser.add_argument_group('logging options')
 
         return wrapper
     return decorator
