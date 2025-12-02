@@ -30,7 +30,10 @@ class State:
         Get the state for a dataset,
         making an empty state if none exists.
         """
-        return cast(State, getattr(dataset, State.accessor_name))
+        try:
+            return cast(State, getattr(dataset, State.accessor_name))
+        except AttributeError:
+            return State()
 
     def bind_convention(self, convention: Convention) -> None:
         """
