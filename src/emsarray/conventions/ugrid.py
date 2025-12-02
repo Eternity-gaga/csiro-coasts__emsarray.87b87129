@@ -639,7 +639,7 @@ class Mesh2DTopology:
         return True
 
     @cached_property
-    def edge_face_connectivity(self) -> xarray.DataArray:
+    def edge_face_connectivity(self) ->xarray.DataArray:
         """
         This data array shows which faces an edge borders on.
         """
