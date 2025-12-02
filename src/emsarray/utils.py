@@ -514,7 +514,7 @@ def move_dimensions_to_end(
         missing = sorted(set(dimensions) - set(current_dims), key=str)
         raise ValueError(f"DataArray does not contain dimensions {missing!r}")
 
-    new_order = [dim for dim in data_array.dims if dim not in dimensions] + dimensions
+    new_order = dimensions + [dim for dim in data_array.dims if dim not in dimensions]
     if new_order == list(data_array.dims):
         # Don't bother transposing if the dimensions are already correct.
         return data_array.copy(deep=False)
