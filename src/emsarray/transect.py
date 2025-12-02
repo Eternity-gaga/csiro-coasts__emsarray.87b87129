@@ -564,7 +564,7 @@ class Transect:
         clamp_to_surface: bool = True,
         bathymetry: Optional[xarray.DataArray] = None,
         cmap: Union[str, Colormap] = 'jet',
-        ocean_floor_colour: str = 'black',
+        ocean_floor_colour: str = 'grey',
         landmarks: Optional[List[Landmark]] = None,
     ) -> None:
         """
@@ -612,7 +612,8 @@ class Transect:
             ocean_floor_colour=ocean_floor_colour,
             landmarks=landmarks,
         )
-        collection.set_array(data_array.values.flatten())
+        if data_array.values.size > 0:
+            collection.set_array(data_array.values)
 
     def animate_on_figure(
         self,
