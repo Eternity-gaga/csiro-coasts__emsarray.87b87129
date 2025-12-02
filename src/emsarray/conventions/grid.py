@@ -52,26 +52,39 @@ class CFGridTopology(abc.ABC):
     A topology helper that keeps track of the latitude and longitude coordinates
     in a CF grid dataset.
     """
-    def __init__(
-        self,
-        dataset: xarray.Dataset,
-        longitude: Optional[Hashable] = None,
-        latitude: Optional[Hashable] = None,
-    ):
-        """
-        Construct a new :class:`CFGridTopology` instance for a dataset.
 
-        By default this will introspect the dataset
-        looking for a longitude and latitude coordinate variable.
-        The ``longitude`` and ``latitude`` parameters
-        allow you to manually specify the correct coordinate names
-        if the automatic detection fails.
+    @property
+    @abc.abstractmethod
+    def longitude_bounds(self) -> xarray.DataArray:
         """
-        self.dataset = dataset
-        if longitude is not None:
-            self.longitude_name = longitude
-        if latitude is not None:
-            self.latitude_name = latitude
+        Bounds for the longitude coordinate variable.
+        If there are no bounds defined on the dataset,
+        bounds will be generated.
+        """
+        pass
+
+    @cached_property
+    def longitude_name(self) -> Hashable:
+        """
+        The name of the longitude coordinate variable.
+        Found by looking for a variable with either a
+        ``standard_name = "longitude"`` or
+        ``units = "degree_east"``
+        attribute.
+
+        See Also
+        --------
+        https://cfconventions.org/Data/cf-conventions/cf-conventions-1.10/cf-conventions.html#longitude-coordinate
+        """
+        try:
+            return next(
+                name for name, variable in self.dataset.variables.items()
+                if variable.attrs.get('units') in CF_LONGITUDE_UNITS
+                or variable.attrs.get('standard_name') == 'longitude'
+                or variable.attrs.get('axis') == 'X'
+            )
+        except StopIteration:
+            raise ValueError("Could not find longitude coordinate")
 
     @cached_property
     def latitude_name(self) -> Hashable:
@@ -97,34 +110,6 @@ class CFGridTopology(abc.ABC):
         except StopIteration:
             raise ValueError("Could not find latitude coordinate")
 
-    @cached_property
-    def longitude_name(self) -> Hashable:
-        """
-        The name of the longitude coordinate variable.
-        Found by looking for a variable with either a
-        ``standard_name = "longitude"`` or
-        ``units = "degree_east"``
-        attribute.
-
-        See Also
-        --------
-        https://cfconventions.org/Data/cf-conventions/cf-conventions-1.10/cf-conventions.html#longitude-coordinate
-        """
-        try:
-            return next(
-                name for name, variable in self.dataset.variables.items()
-                if variable.attrs.get('units') in CF_LONGITUDE_UNITS
-                or variable.attrs.get('standard_name') == 'longitude'
-                or variable.attrs.get('axis') == 'X'
-            )
-        except StopIteration:
-            raise ValueError("Could not find longitude coordinate")
-
-    @property
-    def latitude(self) -> xarray.DataArray:
-        """The latitude coordinate variable"""
-        return self.dataset[self.latitude_name]
-
     @property
     def longitude(self) -> xarray.DataArray:
         """The longitude coordinate variable"""
@@ -132,19 +117,40 @@ class CFGridTopology(abc.ABC):
 
     @property
     @abc.abstractmethod
-    def latitude_bounds(self) -> xarray.DataArray:
+    def x_dimension(self) -> Hashable:
         """
-        Bounds for the latitude coordinate variable.
-        If there are no bounds defined on the dataset,
-        bounds will be generated.
+        The name of the 'x' dimension.
+        For 1D coordinates, this is the the longitude dimension.
+        For 2D coordinates, this is the second dimension of the coordinate variables.
         """
         pass
 
+    @cached_property
+    def size(self) -> int:
+        """
+        The scalar size of this grid.
+
+        Equal to ``numpy.prod(topology.shape)``,
+        i.e., the product of the grid dimensions.
+        """
+        return int(numpy.prod(self.shape))
+
+    @property
+    def latitude(self) -> xarray.DataArray:
+        """The latitude coordinate variable"""
+        return self.dataset[self.latitude_name]
+
+    @cached_property
+    def shape(self) -> Tuple[int, int]:
+        """The shape of this grid, as a tuple of ``(y, x)``."""
+        sizes = self.dataset.sizes
+        return (sizes[self.y_dimension], sizes[self.x_dimension])
+
     @property
     @abc.abstractmethod
-    def longitude_bounds(self) -> xarray.DataArray:
+    def latitude_bounds(self) -> xarray.DataArray:
         """
-        Bounds for the longitude coordinate variable.
+        Bounds for the latitude coordinate variable.
         If there are no bounds defined on the dataset,
         bounds will be generated.
         """
@@ -159,32 +165,26 @@ class CFGridTopology(abc.ABC):
         For 2D coordinates, this is the first dimension of the coordinate variables.
         """
         pass
-
-    @property
-    @abc.abstractmethod
-    def x_dimension(self) -> Hashable:
+    def __init__(
+        self,
+        dataset: xarray.Dataset,
+        longitude: Optional[Hashable] = None,
+        latitude: Optional[Hashable] = None,
+    ):
         """
-        The name of the 'x' dimension.
-        For 1D coordinates, this is the the longitude dimension.
-        For 2D coordinates, this is the second dimension of the coordinate variables.
-        """
-        pass
+        Construct a new :class:`CFGridTopology` instance for a dataset.
 
-    @cached_property
-    def shape(self) -> Tuple[int, int]:
-        """The shape of this grid, as a tuple of ``(y, x)``."""
-        sizes = self.dataset.sizes
-        return (sizes[self.y_dimension], sizes[self.x_dimension])
-
-    @cached_property
-    def size(self) -> int:
+        By default this will introspect the dataset
+        looking for a longitude and latitude coordinate variable.
+        The ``longitude`` and ``latitude`` parameters
+        allow you to manually specify the correct coordinate names
+        if the automatic detection fails.
         """
-        The scalar size of this grid.
-
-        Equal to ``numpy.prod(topology.shape)``,
-        i.e., the product of the grid dimensions.
-        """
-        return int(numpy.prod(self.shape))
+        self.dataset = dataset
+        if longitude is not None:
+            self.longitude_name = longitude
+        if latitude is not None:
+            self.latitude_name = latitude
 
 
 Topology = TypeVar('Topology', bound=CFGridTopology)
