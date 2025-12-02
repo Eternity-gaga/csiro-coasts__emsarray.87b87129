@@ -358,7 +358,7 @@ class Transect:
             geoms = intersection.geoms
         else:
             geoms = [intersection]
-        return [geom for geom in geoms if isinstance(geom, shapely.LineString)]
+        return [geom for geom in geoms]
 
     def distance_along_line(self, point: shapely.Point) -> float:
         """
