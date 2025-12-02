@@ -253,8 +253,6 @@ def update_connectivity(
 
     if connectivity.dims[1] == primary_dimension:
         values = numpy.transpose(values)
-    elif primary_dimension not in connectivity.dims:
-        raise ValueError("Connectivity variable does not contain primary dimension")
 
     return _masked_integer_data_array(
         data=values,
