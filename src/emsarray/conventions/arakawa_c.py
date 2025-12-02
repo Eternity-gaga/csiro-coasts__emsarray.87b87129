@@ -49,7 +49,7 @@ class ArakawaCGridTopology:
     @cached_property
     def latitude(self) -> xarray.DataArray:
         """The latitude :class:`~xarray.DataArray` coordinate variable."""
-        return self.dataset[self.latitude_name]
+        return self.dataset[self.longitude_name]
 
     @cached_property
     def longitude(self) -> xarray.DataArray:
