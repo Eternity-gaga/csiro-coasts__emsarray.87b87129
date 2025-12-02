@@ -733,7 +733,7 @@ class Transect:
         deep_to_shallow = (d1 > d2) == positive_down
 
         if trim_nans:
-            depth_start, depth_stop = self._find_depth_bounds(data_array)
+            pass
         else:
             depth_start, depth_stop = 0, -1
         if deep_to_shallow:
@@ -748,8 +748,6 @@ class Transect:
         else:
             depth_limit_shallow = up(transect_dataset['depth_bounds'][depth_start])
         depth_limit_deep = down(transect_dataset['depth_bounds'][depth_stop])
-
-        axes = figure.subplots()
         x_title, x_formatter = self._set_up_axis(distance_bounds)
         y_title, y_formatter = self._set_up_axis(depth)
         axes.set_xlabel(x_title)
