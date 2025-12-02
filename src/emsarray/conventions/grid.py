@@ -555,10 +555,8 @@ class CFGrid2D(CFGrid[CFGrid2DTopology]):
         Many other conventions extend the CF conventions,
         so this matches with low specificity.
         """
-        topology = cls.topology_class(dataset)
         try:
             latitude = topology.latitude
-            longitude = topology.longitude
         except ValueError:
             return None
 
