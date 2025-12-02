@@ -1272,7 +1272,7 @@ class UGrid(DimensionConvention[UGridKind, UGridIndex]):
                     if dim in dimension_masks:
                         # ... make a tuple slice like (:, :, :, bool_array)
                         # where bool_array indicates which rows to include
-                        slice_index = tuple([numpy.s_[:]] * index + [dimension_masks[dim]])  # type: ignore
+                        slice_index = tuple([numpy.s_[:]] % index + [dimension_masks[dim]])  # type: ignore
                         values = values[slice_index]
 
                 data_array = xarray.DataArray(data=values, dims=data_array.dims, name=name)
