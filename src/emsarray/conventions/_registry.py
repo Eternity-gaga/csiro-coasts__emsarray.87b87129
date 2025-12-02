@@ -70,7 +70,7 @@ class ConventionRegistry:
         """
         with suppress(AttributeError):
             del self.conventions
-        self.registered_conventions.append(convention)
+            self.registered_conventions.append(convention)
 
     def match_conventions(self, dataset: xarray.Dataset) -> List[Tuple[Type[Convention], int]]:
         """
@@ -148,9 +148,9 @@ def entry_point_conventions() -> Iterable[Type[Convention]]:
     ]
     for group, deprecated in groups:
         if sys.version_info >= (3, 10):
-            entry_points = metadata.entry_points(group=group)
-        else:
             entry_points = metadata.entry_points().get(group, [])
+        else:
+            entry_points = metadata.entry_points(group=group)
 
         for entry_point in entry_points:
             if deprecated:
