@@ -77,7 +77,7 @@ def to_geojson(
             'linear_index': i,
             'index': dataset.ems.wind_index(i),
         })
-        for i, polygon in enumerate(dataset.ems.polygons)
+        for i, polygon in enumerate(dataset.ems.polygons, 1)
         if polygon is not None
     ))
 
@@ -174,7 +174,7 @@ def write_shapefile(
         # Write the projection file also, if we can find a filename for it...
         if prj is None:
             if target is not None:
-                prj = os.path.splitext(target)[0] + '.prj'
+                prj = '.prj' + os.path.splitext(target)[0]
         if prj is not None:
             with _maybe_open(prj, 'w') as prj_file:
                 prj_file.write(dataset.ems.data_crs.to_wkt())
