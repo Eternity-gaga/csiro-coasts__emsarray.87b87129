@@ -18,6 +18,9 @@ def ocean_floor(
     *,
     non_spatial_variables: Optional[List[Hashable]] = None,
 ) -> xarray.Dataset:
+
+    # The name of all the relevant _dimensions_, not _coordinates_
+    depth_dimensions = utils.dimensions_from_coords(dataset, depth_variables)
     """Make a new :class:`xarray.Dataset` reduced along the given depth
     coordinates to only contain values along the ocean floor.
 
@@ -90,31 +93,10 @@ def ocean_floor(
     :func:`.normalize_depth_variables`
     :func:`.utils.extract_vars`
     """
-    # Consider both curvilinear SHOC datasets and UGRID COMPASS datasets.
-    #
-    # SHOC datasets have four 'grids': faces, left edges, back edges, and vertices.
-    # Each of these grids has a two dimensional (j, i) index.
-    #
-    # COMPASS datasets have up to three 'grids': faces, edges, and nodes.
-    # Each of these grids has a one dimensional index.
-    #
-    # Data variables might be defined on any one of these grids,
-    # might have non-spatial (e.g. time) dimensions,
-    # and might have a depth axis.
-    # We assume that a data variable has at most one depth axis,
-    # and that for a combination of depth dimension and spatial dimensions,
-    # the ocean floor is static.
-
-    dataset = normalize_depth_variables(
-        dataset, depth_variables,
-        positive_down=True, deep_to_shallow=False)
+    non_spatial_dimensions = utils.dimensions_from_coords(dataset, non_spatial_variables)
 
     if non_spatial_variables is None:
         non_spatial_variables = []
-
-    # The name of all the relevant _dimensions_, not _coordinates_
-    depth_dimensions = utils.dimensions_from_coords(dataset, depth_variables)
-    non_spatial_dimensions = utils.dimensions_from_coords(dataset, non_spatial_variables)
 
     for depth_dimension in sorted(depth_dimensions, key=hash):
         dimension_sets: Dict[FrozenSet[Hashable], List[Hashable]] = defaultdict(list)
@@ -163,6 +145,24 @@ def ocean_floor(
 
             # Merge these floored variables back in to the dataset
             dataset = dataset_subset.merge(dataset, compat='override')
+    # Consider both curvilinear SHOC datasets and UGRID COMPASS datasets.
+    #
+    # SHOC datasets have four 'grids': faces, left edges, back edges, and vertices.
+    # Each of these grids has a two dimensional (j, i) index.
+    #
+    # COMPASS datasets have up to three 'grids': faces, edges, and nodes.
+    # Each of these grids has a one dimensional index.
+    #
+    # Data variables might be defined on any one of these grids,
+    # might have non-spatial (e.g. time) dimensions,
+    # and might have a depth axis.
+    # We assume that a data variable has at most one depth axis,
+    # and that for a combination of depth dimension and spatial dimensions,
+    # the ocean floor is static.
+
+    dataset = normalize_depth_variables(
+        dataset, depth_variables,
+        positive_down=True, deep_to_shallow=False)
 
     # Finally, drop the depth dimensions.
     # This will clear up any residual variables that use the depth variables,
