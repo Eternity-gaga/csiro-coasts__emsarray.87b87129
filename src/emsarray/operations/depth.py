@@ -173,24 +173,48 @@ def ocean_floor(
     return dataset
 
 
-def _find_ocean_floor_indices(
-    data_array: xarray.DataArray,
-    depth_dimension: Hashable,
-) -> xarray.DataArray:
-    # This needs some explaining.
-    # (any number * 0 + 1) is 1, while (nan * 0 + 1) is nan.
-    # As layers under the ocean floor are nans,
-    # this will give us a series of 1's for water layers, with nans below,
-    # such as [1, 1, 1, nan, nan, nan].
-    # `.cumsum()` will then add all the 1's up cumulatively,
-    # giving something like `[1, 2, 3, nan, nan, nan]` for a column.
-    # `.argmax()` will find the highest non-nan index, and we have our answer!
-    #
-    # Columns of all nans will have an argmax index of 0.
-    # Item 0 in the column will be nan, resulting in nan in the output as desired.
-    depth_indices = (data_array * 0 + 1).cumsum(str(depth_dimension))
-    max_depth_indices = depth_indices.argmax(str(depth_dimension))
-    return cast(xarray.DataArray, max_depth_indices)
+def _find_ocean_floor_indices(data_array: xarray.DataArray, depth_dimension:
+    Hashable) ->xarray.DataArray:
+    """Find the indices of the ocean floor for each spatial point in the data array.
+    
+    The ocean floor is defined as the deepest non-NaN value along the depth dimension.
+    For points where all values are NaN, NaN will be returned.
+    
+    Parameters
+    ----------
+    data_array : xarray.DataArray
+        The data array to search for ocean floor indices.
+        Must contain the specified depth dimension.
+    depth_dimension : Hashable
+        The name of the depth dimension to search along.
+        
+    Returns
+    -------
+    xarray.DataArray
+        An array of indices along the depth dimension where the ocean floor occurs,
+        with the same shape as the input array but without the depth dimension.
+    """
+    # Create a mask of valid (non-NaN) values
+    valid_mask = ~numpy.isnan(data_array)
+    
+    # Find the first valid index along the depth dimension
+    # We use argmax which returns the first True value (since True > False)
+    ocean_floor_indices = numpy.argmax(valid_mask.values, axis=data_array.get_axis_num(depth_dimension))
+    
+    # Handle cases where all values are NaN by setting those indices to NaN
+    all_nan_mask = ~numpy.any(valid_mask.values, axis=data_array.get_axis_num(depth_dimension))
+    ocean_floor_indices = numpy.where(all_nan_mask, numpy.nan, ocean_floor_indices)
+    
+    # Convert back to xarray DataArray with the same coordinates (excluding depth)
+    result_dims = [dim for dim in data_array.dims if dim != depth_dimension]
+    result_coords = {dim: data_array.coords[dim] for dim in result_dims}
+    
+    return xarray.DataArray(
+        ocean_floor_indices,
+        dims=result_dims,
+        coords=result_coords,
+        attrs={'description': 'Indices of ocean floor along depth dimension'}
+    )
 
 
 def normalize_depth_variables(
