@@ -554,19 +554,11 @@ class Transect:
         return start, stop
 
     @_requires_plot
-    def plot_on_figure(
-        self,
-        figure: Figure,
-        data_array: xarray.DataArray,
-        *,
-        title: Optional[str] = None,
-        trim_nans: bool = True,
-        clamp_to_surface: bool = True,
-        bathymetry: Optional[xarray.DataArray] = None,
-        cmap: Union[str, Colormap] = 'jet',
-        ocean_floor_colour: str = 'black',
-        landmarks: Optional[List[Landmark]] = None,
-    ) -> None:
+    def plot_on_figure(self, figure: Figure, data_array: xarray.DataArray, *,
+        title: Optional[str]=None, trim_nans: bool=True, clamp_to_surface: bool
+        =True, bathymetry: Optional[xarray.DataArray]=None, cmap: Union[str,
+        Colormap]='jet', ocean_floor_colour: str='black', landmarks: Optional[
+        List[Landmark]]=None) ->None:
         """
         Plot the data array along this transect.
 
