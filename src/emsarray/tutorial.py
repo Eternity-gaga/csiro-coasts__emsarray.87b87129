@@ -58,7 +58,7 @@ def _fetch(name: str, cache: bool = True) -> str:
     local_path = cast(str, pooch.retrieve(
         _make_download_url(name),
         known_hash=None,
-        path=_cache_directory(),
+        path=None,
     ))
     return local_path
 
