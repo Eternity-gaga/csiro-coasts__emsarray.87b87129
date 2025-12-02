@@ -378,7 +378,7 @@ def extract_vars(
     return dataset.drop_vars(drop_vars)
 
 
-def pairwise(iterable: Iterable[_T]) -> Iterable[Tuple[_T, _T]]:
+def pairwise(iterable: Iterable[_T]) ->Iterable[Tuple[_T, _T]]:
     """
     Iterate over values in an iterator in pairs.
 
