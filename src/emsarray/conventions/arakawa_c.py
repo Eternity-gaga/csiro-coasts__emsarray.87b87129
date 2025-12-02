@@ -285,17 +285,19 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
         ))
         return cast(numpy.ndarray, centres)
 
-    def get_all_geometry_names(self) -> List[Hashable]:
-        return [
-            self.face.longitude.name,
-            self.face.latitude.name,
-            self.node.longitude.name,
-            self.node.latitude.name,
-            self.left.longitude.name,
-            self.left.latitude.name,
-            self.back.longitude.name,
-            self.back.latitude.name,
-        ]
+    def get_all_geometry_names(self) ->List[Hashable]:
+        """Get all geometry coordinate variable names in the dataset.
+    
+        Returns
+        -------
+        List[Hashable]
+            A list of all coordinate variable names used for geometry (latitude and longitude)
+            across all grid kinds (face, left, back, node).
+        """
+        names = set()
+        for coords in self.coordinate_names.values():
+            names.update(coords)
+        return list(names)
 
     def make_clip_mask(
         self,
