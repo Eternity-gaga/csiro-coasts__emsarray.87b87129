@@ -1690,12 +1690,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         Save this dataset to a netCDF file, and also fix up the time units to
         make the EMS compatible.
         """
-        try:
-            time_variable = self.get_time_name()
-        except KeyError:
-            time_variable = None
-        utils.to_netcdf_with_fixes(
-            self.dataset, path, time_variable=time_variable, **kwargs)
+        self.dataset.to_netcdf(path, **kwargs)
 
     # Aliases for emsarray.operations
 
