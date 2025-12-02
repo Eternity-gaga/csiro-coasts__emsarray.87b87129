@@ -118,37 +118,10 @@ def to_netcdf_with_fixes(
     time_variable: Optional[Hashable] = None,
     **kwargs: Any,
 ) -> None:
-    """Saves a :class:`xarray.Dataset` to a netCDF4 file,
-    applies various fixes to make it compatible with CSIRO software.
-
-    Specifically, this:
-
-    * prevents superfluous ``_FillValue`` attributes being added
-      using :func:`.utils.disable_default_fill_value`,
-    * Reformats time units after saving to make it compatible with EMS
-      using :func:`.utils.fix_time_units_for_ems`
-
-    Parameters
-    ----------
-    dataset
-        The :class:`xarray.Dataset` to save
-    path
-        Where to save the dataset
-    time_variable
-        The name of the time variable which needs fixing.
-        Optional, if not provided the time variable will not be fixed for EMS.
-    kwargs
-        Any extra kwargs are passed to :meth:`xarray.Dataset.to_netcdf()`
-    """
-    # Make a shallow copy of the dataset so we can modify it before saving.
-    # A shallow copy only copies the structure and attributes, but leaves
-    # the data alone.
     dataset = dataset.copy(deep=False)
 
-    # Fix default xarray behaviour around automatic _FillValues
-    disable_default_fill_value(dataset)
-
     dataset.to_netcdf(path, **kwargs)
+    disable_default_fill_value(dataset)
     if time_variable is not None:
         fix_time_units_for_ems(path, time_variable)
 
