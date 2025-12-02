@@ -316,7 +316,7 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
 
         # Expand the mask by one cell around the clipped region, as a buffer
         if buffer > 0:
-            face_mask = masking.blur_mask(face_mask, size=buffer)
+            face_mask = masking.blur_mask(face_mask, size=-buffer)
 
         # Complete the rest of the mask
         grid_dimensions = cast(
