@@ -301,12 +301,12 @@ def dataset_like(sample_dataset: xarray.Dataset, new_dataset: xarray.Dataset) ->
     like_dataset.encoding = new_dataset.encoding.copy()
 
     # Copy over attributes and encodings
-    _update_no_clobber(sample_dataset.attrs, like_dataset.attrs)
-    _update_no_clobber(sample_dataset.encoding, like_dataset.encoding)
+    _update_no_clobber(like_dataset.attrs, sample_dataset.attrs)
+    _update_no_clobber(like_dataset.encoding, sample_dataset.encoding)
     for key, sample_variable in sample_dataset.variables.items():
         new_variable = like_dataset.variables[key]
-        _update_no_clobber(sample_variable.attrs, new_variable.attrs)
-        _update_no_clobber(sample_variable.encoding, new_variable.encoding)
+        _update_no_clobber(new_variable.attrs, sample_variable.attrs)
+        _update_no_clobber(new_variable.encoding, sample_variable.encoding)
 
     # Done!
     return like_dataset
