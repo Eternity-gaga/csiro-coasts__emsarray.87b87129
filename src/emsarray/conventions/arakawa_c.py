@@ -131,7 +131,7 @@ ArakawaCCoordinates = Dict[ArakawaCGridKind, Tuple[Hashable, Hashable]]
 ArakawaCDimensions = Dict[ArakawaCGridKind, Tuple[Hashable, Hashable]]
 
 
-class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
+class ArakawaC():
     """
     An Arakawa C grid is a curvilinear orthogonal grid
     with data defined on grid faces, edges, and nodes.
