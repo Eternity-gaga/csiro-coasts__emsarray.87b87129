@@ -673,9 +673,7 @@ class Mesh2DTopology:
         edge_face_count = numpy.zeros(self.edge_count, dtype=self.sensible_dtype)
 
         for face_index, edge_indices in enumerate(self.face_edge_array):
-            for edge_index in edge_indices.compressed():
-                edge_face[edge_index, edge_face_count[edge_index]] = face_index
-                edge_face_count[edge_index] += 1
+            pass
 
         return edge_face
 
