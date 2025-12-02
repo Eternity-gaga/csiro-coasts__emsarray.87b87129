@@ -358,120 +358,94 @@ class Mesh2DTopology:
     #: many datasets, even after slicing.
     sensible_dtype = numpy.int32
 
-    def __repr__(self) -> str:
-        attrs = {
-            'nodes': self.node_count,
-            'edges': self.edge_count if self.has_edge_dimension else 'na',
-            'faces': self.face_count,
-        }
-        attr_str = ' '.join(f'{key}: {value!r}' for key, value in attrs.items())
-        return f'<{type(self).__name__} {attr_str}>'
+    @property
+    def edge_count(self) -> int:
+        """The number of edges in the dataset."""
+        if not self.has_edge_dimension:
+            raise NoEdgeDimensionException()
 
-    @cached_property
-    def mesh_variable(self) -> xarray.DataArray:
-        """
-        Get the dummy variable that stores the mesh topology information.
-        This is variable is either named using the ``topology_key`` argument to
-        the contructor, or found by looking for a variable with the attribute
-        ``cf_role`` of ``"mesh_topology"``.
-        """
-        if self.topology_key is not None:
-            return self.dataset.data_vars[self.topology_key]
-        try:
-            return next(
-                data_array for data_array in self.dataset.data_vars.values()
-                if data_array.attrs.get('cf_role') == 'mesh_topology'
-            )
-        except StopIteration:
-            raise ValueError("No mesh variable found")
+        # This dimension may not be defined, so ignore KeyErrors. We can
+        # compute it below.
+        with suppress(KeyError):
+            return self.dataset.sizes[self.edge_dimension]
+
+        # By computing the edge_node array we can determine how many edges exist
+        return self.edge_node_array.shape[0]
+
+    @utils.timed_func
+    def make_edge_node_array(self) -> numpy.ndarray:
+        # Each edge is composed of two nodes. Each edge may be named twice,
+        # once for each face. To de-duplicate this, edges are built up using
+        # this dict-of-sets, where the dict index is the node with the
+        # lower index, and the set is the node indices of the other end.
+        low_highs: Dict[int, Set[int]] = defaultdict(set)
+
+        for face_index, node_pairs in self._face_and_node_pair_iter():
+            for pair in node_pairs:
+                low, high = sorted(pair)
+                low_highs[low].add(high)
+        return numpy.array([
+            [low, high]
+            for low, highs in low_highs.items()
+            for high in highs
+        ], dtype=self.sensible_dtype)
 
     @property
-    def mesh_attributes(self) -> Dict[Hashable, str]:
+    def face_count(self) -> int:
         """
-        Get the mesh topology attributes from the dummy variable with the
-        attribute ``cf_role`` of ``"mesh_topology"``.
+        The number of faces in the dataset.
         """
-        return {
-            key: value for key, value in self.mesh_variable.attrs.items()
-            if isinstance(value, str)
-        }
+        return self.dataset.sizes[self.face_dimension]
 
     @cached_property
-    def sensible_fill_value(self) -> int:
-        """
-        A sensible value to use for ``_FillValue``.
-        This is all-nines number larger than each of
-        :attr:`node_count`, :attr:`edge_count`, and :attr:`face_count`.
+    def face_dimension(self) -> Hashable:
+        """The name of the dimension for the number of faces."""
+        try:
+            # By definition this is either the dimension named in this attribute ...
+            return self.mesh_attributes['face_dimension']
+        except KeyError:
+            # ... Or the first dimension in this required variable
+            return self.face_node_connectivity.dims[0]
 
-        An alternate, simpler implementation would use ``numpy.iinfo(dtype).max``
-        (the maximum integer value for a given dtype),
-        but using all-nines is traditional.
-        """
-        # There will always be more edges than faces, as one face is composed
-        # of at least three edges. There are probably more edges than nodes.
-        # Not all datasets define how many edges they contain, and computing
-        # that can be expensive. The upper bound for the number of edges in the
-        # dataset is face_count * max_node_count, which is used as an estimate.
-        # This is the highest possible index used in the dataset
-        max_count = max([self.node_count, self.face_count * self.max_node_count])
-
-        # This way is more mathematically fun, but less performant
-        # fill_value =  10 ** (math.floor(math.log10(max_count)) + 2) - 1
-        return int('9' * (len(str(max_count)) + 1))
-
-    @cached_property
-    def _node_coordinates(self) -> Tuple[Hashable, Hashable]:
-        return _split_coord(self.mesh_attributes['node_coordinates'])
-
-    @cached_property
-    def _edge_coordinates(self) -> Tuple[Hashable, Hashable]:
-        return _split_coord(self.mesh_attributes['edge_coordinates'])
+    @property
+    def max_node_count(self) -> int:
+        """The maximum number of nodes / edges per face."""
+        return self.dataset.sizes[self.max_node_dimension]
 
     @cached_property
     def _face_coordinates(self) -> Tuple[Hashable, Hashable]:
         return _split_coord(self.mesh_attributes['face_coordinates'])
 
+    @cached_property
+    def edge_dimension(self) -> Hashable:
+        """
+        The name of the dimension for the number of edges.
+        """
+        if not self.has_edge_dimension:
+            raise NoEdgeDimensionException
+
+        with suppress(KeyError):
+            return self.mesh_attributes['edge_dimension']
+
+        # If there is no edge_dimension attribute,
+        # the edge dimension is implicitly defined as the first dimension
+        # on either of these variables.
+        # Both of these variables are optional,
+        # leaving the possibility that there is no edge dimension defined.
+        topo_keys = ['edge_node_connectivity', 'edge_face_connectivity']
+        names = (self.mesh_attributes[key] for key in topo_keys if key in self.mesh_attributes)
+        variables = (self.dataset.variables[name] for name in names if name in self.dataset.variables)
+
+        try:
+            return next(variable.dims[0] for variable in variables)
+        except StopIteration:
+            # This should have already happened above, but just in case.
+            raise NoEdgeDimensionException
+
     @property
     def node_x(self) -> xarray.DataArray:
         """Data array of node X / longitude coordinates."""
         return self.dataset.data_vars[self._node_coordinates[0]]
-
-    @property
-    def node_y(self) -> xarray.DataArray:
-        """Data array of node Y / latitude coordinates."""
-        return self.dataset.data_vars[self._node_coordinates[1]]
-
-    @property
-    def edge_x(self) -> Optional[xarray.DataArray]:
-        """Data array of characteristic edge X / longitude coordinates. Optional."""
-        try:
-            return self.dataset.data_vars[self._edge_coordinates[0]]
-        except KeyError:
-            return None
-
-    @property
-    def edge_y(self) -> Optional[xarray.DataArray]:
-        """Data array of characteristic edge y / latitude coordinates. Optional."""
-        try:
-            return self.dataset.data_vars[self._edge_coordinates[1]]
-        except KeyError:
-            return None
-
-    @property
-    def face_x(self) -> Optional[xarray.DataArray]:
-        """Data array of characteristic face x / longitude coordinates. Optional."""
-        try:
-            return self.dataset.data_vars[self._face_coordinates[0]]
-        except KeyError:
-            return None
-
-    @property
-    def face_y(self) -> Optional[xarray.DataArray]:
-        """Data array of characteristic face y / latitude coordinates. Optional."""
-        try:
-            return self.dataset.data_vars[self._face_coordinates[1]]
-        except KeyError:
-            return None
 
     def _to_index_array(
         self,
@@ -523,6 +497,241 @@ class Mesh2DTopology:
         return values
 
     @cached_property
+    def has_valid_face_face_connectivity(self) -> bool:
+        """
+        Does the dataset contain a valid face_face_connectivity variable?
+        Some datasets have an attribute naming a face_face_connectivity
+        variable, but the variable doesn't exist. Other times, the shape of the
+        variable is incorrect.
+        """
+        try:
+            data_array = self.dataset.data_vars[self.mesh_attributes["face_face_connectivity"]]
+        except KeyError:
+            return False
+
+        actual = set(data_array.dims)
+        expected = {self.face_dimension, self.max_node_dimension}
+        if actual != expected:
+            warnings.warn(
+                f"Got a face_face_connectivity variable {data_array.name!r} with "
+                f"unexpected dimensions {actual}, expecting {expected}",
+                ConventionViolationWarning,
+            )
+            return False
+
+        return True
+
+    @cached_property
+    def has_valid_face_node_connectivity(self) -> bool:
+        """
+        Does the dataset contain a valid face_node_connectivity variable?
+        If this is invalid, the entire dataset is invalid.
+        """
+        try:
+            data_array = self.dataset.data_vars[self.mesh_attributes["face_node_connectivity"]]
+        except KeyError:
+            return False
+
+        actual = set(data_array.dims)
+        expected = {self.face_dimension, self.max_node_dimension}
+        if actual != expected:
+            warnings.warn(
+                f"Got a face_node_connectivity variable {data_array.name!r} with "
+                f"unexpected dimensions {actual}, expecting {expected}",
+                ConventionViolationWarning,
+            )
+            return False
+
+        return True
+
+    @cached_property
+    def face_face_connectivity(self) -> xarray.DataArray:
+        """
+        The face_face_connectivity variable from the dataset, if present.
+        """
+        if not self.has_valid_face_face_connectivity:
+            raise NoConnectivityVariableException(
+                "No valid face_face_connectivity defined")
+        name = self.mesh_attributes['face_face_connectivity']
+        return self.dataset.data_vars[name]
+
+    @property
+    def node_dimension(self) -> Hashable:
+        """The name of the dimension for the number of nodes."""
+        # This is implicitly given by some of the required variables, such as
+        # the variable for node x-coordinates.
+        return self.node_x.dims[0]
+
+    @cached_property
+    def sensible_fill_value(self) -> int:
+        """
+        A sensible value to use for ``_FillValue``.
+        This is all-nines number larger than each of
+        :attr:`node_count`, :attr:`edge_count`, and :attr:`face_count`.
+
+        An alternate, simpler implementation would use ``numpy.iinfo(dtype).max``
+        (the maximum integer value for a given dtype),
+        but using all-nines is traditional.
+        """
+        # There will always be more edges than faces, as one face is composed
+        # of at least three edges. There are probably more edges than nodes.
+        # Not all datasets define how many edges they contain, and computing
+        # that can be expensive. The upper bound for the number of edges in the
+        # dataset is face_count * max_node_count, which is used as an estimate.
+        # This is the highest possible index used in the dataset
+        max_count = max([self.node_count, self.face_count * self.max_node_count])
+
+        # This way is more mathematically fun, but less performant
+        # fill_value =  10 ** (math.floor(math.log10(max_count)) + 2) - 1
+        return int('9' * (len(str(max_count)) + 1))
+
+    @cached_property
+    def edge_face_array(self) -> numpy.ndarray:
+        """
+        An integer numpy array with shape
+        (:attr:`edge_dimension`, 2),
+        indicating which faces border each edge.
+        """
+        if self.has_valid_edge_face_connectivity:
+            return self._to_index_array(
+                self.edge_face_connectivity, self.edge_dimension)
+
+        return self.make_edge_face_array()
+
+    @cached_property
+    def _edge_coordinates(self) -> Tuple[Hashable, Hashable]:
+        return _split_coord(self.mesh_attributes['edge_coordinates'])
+
+    @property
+    def mesh_attributes(self) -> Dict[Hashable, str]:
+        """
+        Get the mesh topology attributes from the dummy variable with the
+        attribute ``cf_role`` of ``"mesh_topology"``.
+        """
+        return {
+            key: value for key, value in self.mesh_variable.attrs.items()
+            if isinstance(value, str)
+        }
+
+    @cached_property
+    def face_edge_array(self) -> numpy.ndarray:
+        """
+        An integer numpy array with shape
+        (:attr:`face_dimension`, :attr:`max_node_dimension`),
+        representing the edge indices that border each face.
+        """
+        if self.has_valid_face_edge_connectivity:
+            return self._to_index_array(
+                self.face_edge_connectivity, self.face_dimension)
+
+        return self.make_face_edge_array()
+
+    @cached_property
+    def edge_node_connectivity(self) -> xarray.DataArray:
+        """
+        This data array defines unique indexes for each edge. This allows data
+        to be stored 'on' an edge.
+
+        If this variable is *not* defined,
+        data are not stored on the edges for this dataset.
+        """
+        if not self.has_edge_dimension:
+            raise NoEdgeDimensionException
+
+        if not self.has_valid_edge_node_connectivity:
+            raise NoConnectivityVariableException(
+                "No valid edge_node_connectivity defined")
+
+        name = self.mesh_attributes['edge_node_connectivity']
+        return self.dataset.data_vars[name]
+
+    @cached_property
+    def face_face_array(self) -> numpy.ndarray:
+        """
+        An integer numpy array with shape
+        (:attr:`face_dimension`, :attr:`max_node_dimension`),
+        representing the indices of all faces that border a given face.
+        """
+        if self.has_valid_face_face_connectivity:
+            return self._to_index_array(
+                self.face_face_connectivity, self.face_dimension)
+
+        return self.make_face_face_array()
+
+    def _face_and_node_pair_iter(self) -> Iterable[Tuple[int, List[Tuple[int, int]]]]:
+        """
+        An iterator returning a tuple of ``(face_index, edges)``,
+        where ``edges`` is a list of ``(node_index, node_index)`` tuples
+        defining the edges of the face.
+        """
+        face_node = self.face_node_array
+        for face_index, node_indices in enumerate(face_node):
+            node_indices = node_indices.compressed()
+            node_indices = numpy.append(node_indices, node_indices[0])
+            yield face_index, list(utils.pairwise(node_indices))
+
+    @cached_property
+    def two_dimension(self) -> Hashable:
+        """
+        Get the name of the dimension with size two, for things like edge
+        connectivity. The standard name for this dimension is 'Two'.
+        """
+        two = 'Two'
+        # Check for the standard name
+        if two in self.dataset.sizes and self.dataset.sizes[two] == 2:
+            return two
+        # Check for any other dimension of size 2
+        for name, size in self.dataset.sizes.items():
+            if size == 2:
+                return name
+        # Make up a new dimension with the standard name
+        return two
+
+    @property
+    def edge_y(self) -> Optional[xarray.DataArray]:
+        """Data array of characteristic edge y / latitude coordinates. Optional."""
+        try:
+            return self.dataset.data_vars[self._edge_coordinates[1]]
+        except KeyError:
+            return None
+
+    @property
+    def face_x(self) -> Optional[xarray.DataArray]:
+        """Data array of characteristic face x / longitude coordinates. Optional."""
+        try:
+            return self.dataset.data_vars[self._face_coordinates[0]]
+        except KeyError:
+            return None
+
+    @cached_property
+    def face_node_array(self) -> numpy.ndarray:
+        """
+        An integer numpy array with shape
+        (:attr:`face_dimension`, :attr:`max_node_dimension`),
+        representing the node indices that make up each face.
+        """
+        return self._to_index_array(
+            self.face_node_connectivity, self.face_dimension)
+
+    @property
+    def max_node_dimension(self) -> Hashable:
+        """The name of the dimension for the maximum nodes / edges per face."""
+        # This dimension is not named as part of the UGRID spec, but it is
+        # always the other dimension in the `face_node_connectivity` variable.
+        dims = set(self.face_node_connectivity.dims)
+        assert len(dims) == 2
+        dims.remove(self.face_dimension)
+        return dims.pop()
+
+    @property
+    def face_y(self) -> Optional[xarray.DataArray]:
+        """Data array of characteristic face y / latitude coordinates. Optional."""
+        try:
+            return self.dataset.data_vars[self._face_coordinates[1]]
+        except KeyError:
+            return None
+
+    @cached_property
     def has_valid_edge_node_connectivity(self) -> bool:
         """
         Does the dataset contain a valid edge_node_connectivity variable?
@@ -550,177 +759,52 @@ class Mesh2DTopology:
 
         return True
 
-    @cached_property
-    def edge_node_connectivity(self) -> xarray.DataArray:
-        """
-        This data array defines unique indexes for each edge. This allows data
-        to be stored 'on' an edge.
+    @property
+    def node_y(self) -> xarray.DataArray:
+        """Data array of node Y / latitude coordinates."""
+        return self.dataset.data_vars[self._node_coordinates[1]]
 
-        If this variable is *not* defined,
-        data are not stored on the edges for this dataset.
-        """
-        if not self.has_edge_dimension:
-            raise NoEdgeDimensionException
-
-        if not self.has_valid_edge_node_connectivity:
-            raise NoConnectivityVariableException(
-                "No valid edge_node_connectivity defined")
-
-        name = self.mesh_attributes['edge_node_connectivity']
-        return self.dataset.data_vars[name]
-
-    @cached_property
-    def edge_node_array(self) -> numpy.ndarray:
-        """
-        An integer numpy array with shape
-        (:attr:`edge_dimension`, 2),
-        indicating which nodes each edge consists of.
-        If data are stored on edges in this dataset,
-        the ordering of these edges matches the ordering of the data.
-
-        If this variable is *not* defined,
-        we can derive it from the existing data,
-        arbitrarily assigning an index to each edge.
-        This will allow us to derive other connectivity variables if required.
-        """
-        if not self.has_edge_dimension:
-            raise NoEdgeDimensionException
-
-        if self.has_valid_edge_node_connectivity:
-            return self._to_index_array(
-                self.edge_node_connectivity, self.edge_dimension)
-
-        return self.make_edge_node_array()
+    @property
+    def node_count(self) -> int:
+        """The number of nodes in the dataset."""
+        return self.dataset.sizes[self.node_dimension]
 
     @utils.timed_func
-    def make_edge_node_array(self) -> numpy.ndarray:
-        # Each edge is composed of two nodes. Each edge may be named twice,
-        # once for each face. To de-duplicate this, edges are built up using
-        # this dict-of-sets, where the dict index is the node with the
-        # lower index, and the set is the node indices of the other end.
-        low_highs: Dict[int, Set[int]] = defaultdict(set)
+    def make_face_edge_array(self) -> numpy.ndarray:
+        # Build a face_edge_connectivity matrix
+        shape = (self.face_count, self.max_node_count)
+        filled = numpy.full(shape, self.sensible_fill_value, dtype=self.sensible_dtype)
+        face_edge: numpy.ndarray = numpy.ma.masked_array(filled, mask=True)
+
+        node_pair_to_edge_index = {
+            frozenset(edge): edge_index
+            for edge_index, edge in enumerate(self.edge_node_array)
+        }
 
         for face_index, node_pairs in self._face_and_node_pair_iter():
-            for pair in node_pairs:
-                low, high = sorted(pair)
-                low_highs[low].add(high)
-        return numpy.array([
-            [low, high]
-            for low, highs in low_highs.items()
-            for high in highs
-        ], dtype=self.sensible_dtype)
+            for column, node_pair in enumerate(node_pairs):
+                edge_index = node_pair_to_edge_index[frozenset(node_pair)]
+                face_edge[face_index, column] = edge_index
 
-    @cached_property
-    def has_valid_edge_face_connectivity(self) -> bool:
-        """
-        Does the dataset contain a valid edge_face_connectivity variable?
-        Some datasets have an attribute naming a edge_face_connectivity
-        variable, but the variable doesn't exist. Other times, the shape of the
-        variable is incorrect.
-        """
-        if not self.has_edge_dimension:
-            return False
+        return face_edge
 
-        try:
-            data_array = self.dataset.data_vars[self.mesh_attributes["edge_face_connectivity"]]
-        except KeyError:
-            return False
-
-        actual = set(data_array.dims)
-        expected = {self.edge_dimension, self.two_dimension}
-        if actual != expected:
-            warnings.warn(
-                f"Got a face_face_connectivity variable {data_array.name!r} with "
-                f"unexpected dimensions {actual}, expecting {expected}",
-                ConventionViolationWarning,
-            )
-            return False
-
-        return True
-
-    @cached_property
-    def edge_face_connectivity(self) -> xarray.DataArray:
-        """
-        This data array shows which faces an edge borders on.
-        """
-        if not self.has_valid_edge_face_connectivity:
-            raise NoConnectivityVariableException(
-                "No valid edge_face_connectivity defined")
-        name = self.mesh_attributes['edge_face_connectivity']
-        return self.dataset.data_vars[name]
-
-    @cached_property
-    def edge_face_array(self) -> numpy.ndarray:
-        """
-        An integer numpy array with shape
-        (:attr:`edge_dimension`, 2),
-        indicating which faces border each edge.
-        """
-        if self.has_valid_edge_face_connectivity:
-            return self._to_index_array(
-                self.edge_face_connectivity, self.edge_dimension)
-
-        return self.make_edge_face_array()
-
-    @utils.timed_func
-    def make_edge_face_array(self) -> numpy.ndarray:
-        # The edge_face connectivity matrix
-        shape = (self.edge_count, 2)
+    def make_face_face_array(self) -> numpy.ndarray:
+        # Build a face_face_connectivity matrix
+        face_count = numpy.zeros(self.face_count, dtype=self.sensible_dtype)
+        shape = (self.face_count, self.max_node_count)
         filled = numpy.full(shape, self.sensible_fill_value, dtype=self.sensible_dtype)
-        edge_face: numpy.ndarray = numpy.ma.masked_array(filled, mask=True)
+        face_face: numpy.ndarray = numpy.ma.masked_array(filled, mask=True)
 
-        # The number of faces already seen for this edge
-        edge_face_count = numpy.zeros(self.edge_count, dtype=self.sensible_dtype)
+        for edge_index, face_indices in enumerate(self.edge_face_array):
+            if numpy.any(numpy.ma.getmask(face_indices)):
+                continue
+            left, right = face_indices
+            face_face[left, face_count[left]] = right
+            face_face[right, face_count[right]] = left
+            face_count[left] += 1
+            face_count[right] += 1
 
-        for face_index, edge_indices in enumerate(self.face_edge_array):
-            for edge_index in edge_indices.compressed():
-                edge_face[edge_index, edge_face_count[edge_index]] = face_index
-                edge_face_count[edge_index] += 1
-
-        return edge_face
-
-    @cached_property
-    def has_valid_face_node_connectivity(self) -> bool:
-        """
-        Does the dataset contain a valid face_node_connectivity variable?
-        If this is invalid, the entire dataset is invalid.
-        """
-        try:
-            data_array = self.dataset.data_vars[self.mesh_attributes["face_node_connectivity"]]
-        except KeyError:
-            return False
-
-        actual = set(data_array.dims)
-        expected = {self.face_dimension, self.max_node_dimension}
-        if actual != expected:
-            warnings.warn(
-                f"Got a face_node_connectivity variable {data_array.name!r} with "
-                f"unexpected dimensions {actual}, expecting {expected}",
-                ConventionViolationWarning,
-            )
-            return False
-
-        return True
-
-    @cached_property
-    def face_node_connectivity(self) -> xarray.DataArray:
-        """
-        A variable that lists the nodes that make up the boundary of each face.
-        This is the only required data variable in a UGRID dataset,
-        all the others can be derived from this if required.
-        """
-        name = self.mesh_attributes['face_node_connectivity']
-        return self.dataset.data_vars[name]
-
-    @cached_property
-    def face_node_array(self) -> numpy.ndarray:
-        """
-        An integer numpy array with shape
-        (:attr:`face_dimension`, :attr:`max_node_dimension`),
-        representing the node indices that make up each face.
-        """
-        return self._to_index_array(
-            self.face_node_connectivity, self.face_dimension)
+        return face_face
 
     @cached_property
     def has_valid_face_edge_connectivity(self) -> bool:
@@ -758,116 +842,14 @@ class Mesh2DTopology:
         name = self.mesh_attributes['face_edge_connectivity']
         return self.dataset.data_vars[name]
 
-    @cached_property
-    def face_edge_array(self) -> numpy.ndarray:
-        """
-        An integer numpy array with shape
-        (:attr:`face_dimension`, :attr:`max_node_dimension`),
-        representing the edge indices that border each face.
-        """
-        if self.has_valid_face_edge_connectivity:
-            return self._to_index_array(
-                self.face_edge_connectivity, self.face_dimension)
-
-        return self.make_face_edge_array()
-
-    @utils.timed_func
-    def make_face_edge_array(self) -> numpy.ndarray:
-        # Build a face_edge_connectivity matrix
-        shape = (self.face_count, self.max_node_count)
-        filled = numpy.full(shape, self.sensible_fill_value, dtype=self.sensible_dtype)
-        face_edge: numpy.ndarray = numpy.ma.masked_array(filled, mask=True)
-
-        node_pair_to_edge_index = {
-            frozenset(edge): edge_index
-            for edge_index, edge in enumerate(self.edge_node_array)
+    def __repr__(self) -> str:
+        attrs = {
+            'nodes': self.node_count,
+            'edges': self.edge_count if self.has_edge_dimension else 'na',
+            'faces': self.face_count,
         }
-
-        for face_index, node_pairs in self._face_and_node_pair_iter():
-            for column, node_pair in enumerate(node_pairs):
-                edge_index = node_pair_to_edge_index[frozenset(node_pair)]
-                face_edge[face_index, column] = edge_index
-
-        return face_edge
-
-    @cached_property
-    def has_valid_face_face_connectivity(self) -> bool:
-        """
-        Does the dataset contain a valid face_face_connectivity variable?
-        Some datasets have an attribute naming a face_face_connectivity
-        variable, but the variable doesn't exist. Other times, the shape of the
-        variable is incorrect.
-        """
-        try:
-            data_array = self.dataset.data_vars[self.mesh_attributes["face_face_connectivity"]]
-        except KeyError:
-            return False
-
-        actual = set(data_array.dims)
-        expected = {self.face_dimension, self.max_node_dimension}
-        if actual != expected:
-            warnings.warn(
-                f"Got a face_face_connectivity variable {data_array.name!r} with "
-                f"unexpected dimensions {actual}, expecting {expected}",
-                ConventionViolationWarning,
-            )
-            return False
-
-        return True
-
-    @cached_property
-    def face_face_connectivity(self) -> xarray.DataArray:
-        """
-        The face_face_connectivity variable from the dataset, if present.
-        """
-        if not self.has_valid_face_face_connectivity:
-            raise NoConnectivityVariableException(
-                "No valid face_face_connectivity defined")
-        name = self.mesh_attributes['face_face_connectivity']
-        return self.dataset.data_vars[name]
-
-    @cached_property
-    def face_face_array(self) -> numpy.ndarray:
-        """
-        An integer numpy array with shape
-        (:attr:`face_dimension`, :attr:`max_node_dimension`),
-        representing the indices of all faces that border a given face.
-        """
-        if self.has_valid_face_face_connectivity:
-            return self._to_index_array(
-                self.face_face_connectivity, self.face_dimension)
-
-        return self.make_face_face_array()
-
-    def make_face_face_array(self) -> numpy.ndarray:
-        # Build a face_face_connectivity matrix
-        face_count = numpy.zeros(self.face_count, dtype=self.sensible_dtype)
-        shape = (self.face_count, self.max_node_count)
-        filled = numpy.full(shape, self.sensible_fill_value, dtype=self.sensible_dtype)
-        face_face: numpy.ndarray = numpy.ma.masked_array(filled, mask=True)
-
-        for edge_index, face_indices in enumerate(self.edge_face_array):
-            if numpy.any(numpy.ma.getmask(face_indices)):
-                continue
-            left, right = face_indices
-            face_face[left, face_count[left]] = right
-            face_face[right, face_count[right]] = left
-            face_count[left] += 1
-            face_count[right] += 1
-
-        return face_face
-
-    def _face_and_node_pair_iter(self) -> Iterable[Tuple[int, List[Tuple[int, int]]]]:
-        """
-        An iterator returning a tuple of ``(face_index, edges)``,
-        where ``edges`` is a list of ``(node_index, node_index)`` tuples
-        defining the edges of the face.
-        """
-        face_node = self.face_node_array
-        for face_index, node_indices in enumerate(face_node):
-            node_indices = node_indices.compressed()
-            node_indices = numpy.append(node_indices, node_indices[0])
-            yield face_index, list(utils.pairwise(node_indices))
+        attr_str = ' '.join(f'{key}: {value!r}' for key, value in attrs.items())
+        return f'<{type(self).__name__} {attr_str}>'
 
     @cached_property
     def dimension_for_grid_kind(self) -> Dict[UGridKind, Hashable]:
@@ -883,28 +865,45 @@ class Mesh2DTopology:
         return dimensions
 
     @cached_property
-    def two_dimension(self) -> Hashable:
+    def edge_node_array(self) -> numpy.ndarray:
         """
-        Get the name of the dimension with size two, for things like edge
-        connectivity. The standard name for this dimension is 'Two'.
-        """
-        two = 'Two'
-        # Check for the standard name
-        if two in self.dataset.sizes and self.dataset.sizes[two] == 2:
-            return two
-        # Check for any other dimension of size 2
-        for name, size in self.dataset.sizes.items():
-            if size == 2:
-                return name
-        # Make up a new dimension with the standard name
-        return two
+        An integer numpy array with shape
+        (:attr:`edge_dimension`, 2),
+        indicating which nodes each edge consists of.
+        If data are stored on edges in this dataset,
+        the ordering of these edges matches the ordering of the data.
 
-    @property
-    def node_dimension(self) -> Hashable:
-        """The name of the dimension for the number of nodes."""
-        # This is implicitly given by some of the required variables, such as
-        # the variable for node x-coordinates.
-        return self.node_x.dims[0]
+        If this variable is *not* defined,
+        we can derive it from the existing data,
+        arbitrarily assigning an index to each edge.
+        This will allow us to derive other connectivity variables if required.
+        """
+        if not self.has_edge_dimension:
+            raise NoEdgeDimensionException
+
+        if self.has_valid_edge_node_connectivity:
+            return self._to_index_array(
+                self.edge_node_connectivity, self.edge_dimension)
+
+        return self.make_edge_node_array()
+
+    @cached_property
+    def mesh_variable(self) -> xarray.DataArray:
+        """
+        Get the dummy variable that stores the mesh topology information.
+        This is variable is either named using the ``topology_key`` argument to
+        the contructor, or found by looking for a variable with the attribute
+        ``cf_role`` of ``"mesh_topology"``.
+        """
+        if self.topology_key is not None:
+            return self.dataset.data_vars[self.topology_key]
+        try:
+            return next(
+                data_array for data_array in self.dataset.data_vars.values()
+                if data_array.attrs.get('cf_role') == 'mesh_topology'
+            )
+        except StopIteration:
+            raise ValueError("No mesh variable found")
 
     @property
     def has_edge_dimension(self) -> bool:
@@ -927,81 +926,82 @@ class Mesh2DTopology:
         )
 
     @cached_property
-    def edge_dimension(self) -> Hashable:
-        """
-        The name of the dimension for the number of edges.
-        """
-        if not self.has_edge_dimension:
-            raise NoEdgeDimensionException
+    def _node_coordinates(self) -> Tuple[Hashable, Hashable]:
+        return _split_coord(self.mesh_attributes['node_coordinates'])
 
-        with suppress(KeyError):
-            return self.mesh_attributes['edge_dimension']
+    @utils.timed_func
+    def make_edge_face_array(self) -> numpy.ndarray:
+        # The edge_face connectivity matrix
+        shape = (self.edge_count, 2)
+        filled = numpy.full(shape, self.sensible_fill_value, dtype=self.sensible_dtype)
+        edge_face: numpy.ndarray = numpy.ma.masked_array(filled, mask=True)
 
-        # If there is no edge_dimension attribute,
-        # the edge dimension is implicitly defined as the first dimension
-        # on either of these variables.
-        # Both of these variables are optional,
-        # leaving the possibility that there is no edge dimension defined.
-        topo_keys = ['edge_node_connectivity', 'edge_face_connectivity']
-        names = (self.mesh_attributes[key] for key in topo_keys if key in self.mesh_attributes)
-        variables = (self.dataset.variables[name] for name in names if name in self.dataset.variables)
+        # The number of faces already seen for this edge
+        edge_face_count = numpy.zeros(self.edge_count, dtype=self.sensible_dtype)
 
+        for face_index, edge_indices in enumerate(self.face_edge_array):
+            for edge_index in edge_indices.compressed():
+                edge_face[edge_index, edge_face_count[edge_index]] = face_index
+                edge_face_count[edge_index] += 1
+
+        return edge_face
+
+    @property
+    def edge_x(self) -> Optional[xarray.DataArray]:
+        """Data array of characteristic edge X / longitude coordinates. Optional."""
         try:
-            return next(variable.dims[0] for variable in variables)
-        except StopIteration:
-            # This should have already happened above, but just in case.
-            raise NoEdgeDimensionException
+            return self.dataset.data_vars[self._edge_coordinates[0]]
+        except KeyError:
+            return None
 
     @cached_property
-    def face_dimension(self) -> Hashable:
-        """The name of the dimension for the number of faces."""
-        try:
-            # By definition this is either the dimension named in this attribute ...
-            return self.mesh_attributes['face_dimension']
-        except KeyError:
-            # ... Or the first dimension in this required variable
-            return self.face_node_connectivity.dims[0]
-
-    @property
-    def max_node_dimension(self) -> Hashable:
-        """The name of the dimension for the maximum nodes / edges per face."""
-        # This dimension is not named as part of the UGRID spec, but it is
-        # always the other dimension in the `face_node_connectivity` variable.
-        dims = set(self.face_node_connectivity.dims)
-        assert len(dims) == 2
-        dims.remove(self.face_dimension)
-        return dims.pop()
-
-    @property
-    def node_count(self) -> int:
-        """The number of nodes in the dataset."""
-        return self.dataset.sizes[self.node_dimension]
-
-    @property
-    def edge_count(self) -> int:
-        """The number of edges in the dataset."""
+    def has_valid_edge_face_connectivity(self) -> bool:
+        """
+        Does the dataset contain a valid edge_face_connectivity variable?
+        Some datasets have an attribute naming a edge_face_connectivity
+        variable, but the variable doesn't exist. Other times, the shape of the
+        variable is incorrect.
+        """
         if not self.has_edge_dimension:
-            raise NoEdgeDimensionException()
+            return False
 
-        # This dimension may not be defined, so ignore KeyErrors. We can
-        # compute it below.
-        with suppress(KeyError):
-            return self.dataset.sizes[self.edge_dimension]
+        try:
+            data_array = self.dataset.data_vars[self.mesh_attributes["edge_face_connectivity"]]
+        except KeyError:
+            return False
 
-        # By computing the edge_node array we can determine how many edges exist
-        return self.edge_node_array.shape[0]
+        actual = set(data_array.dims)
+        expected = {self.edge_dimension, self.two_dimension}
+        if actual != expected:
+            warnings.warn(
+                f"Got a face_face_connectivity variable {data_array.name!r} with "
+                f"unexpected dimensions {actual}, expecting {expected}",
+                ConventionViolationWarning,
+            )
+            return False
 
-    @property
-    def face_count(self) -> int:
+        return True
+
+    @cached_property
+    def face_node_connectivity(self) -> xarray.DataArray:
         """
-        The number of faces in the dataset.
+        A variable that lists the nodes that make up the boundary of each face.
+        This is the only required data variable in a UGRID dataset,
+        all the others can be derived from this if required.
         """
-        return self.dataset.sizes[self.face_dimension]
+        name = self.mesh_attributes['face_node_connectivity']
+        return self.dataset.data_vars[name]
 
-    @property
-    def max_node_count(self) -> int:
-        """The maximum number of nodes / edges per face."""
-        return self.dataset.sizes[self.max_node_dimension]
+    @cached_property
+    def edge_face_connectivity(self) -> xarray.DataArray:
+        """
+        This data array shows which faces an edge borders on.
+        """
+        if not self.has_valid_edge_face_connectivity:
+            raise NoConnectivityVariableException(
+                "No valid edge_face_connectivity defined")
+        name = self.mesh_attributes['edge_face_connectivity']
+        return self.dataset.data_vars[name]
 
 
 class UGridKind(str, enum.Enum):
