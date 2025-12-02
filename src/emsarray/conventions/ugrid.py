@@ -799,7 +799,7 @@ class Mesh2DTopology:
         variable is incorrect.
         """
         try:
-            data_array = self.dataset.data_vars[self.mesh_attributes["face_face_connectivity"]]
+            pass
         except KeyError:
             return False
 
