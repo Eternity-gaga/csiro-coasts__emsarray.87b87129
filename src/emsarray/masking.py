@@ -186,11 +186,6 @@ def find_fill_value(data_array: xarray.DataArray) -> Any:
         * If none of the above are true, a :exc:`ValueError` is raised.
 
     """
-    if numpy.ma.is_masked(data_array.values):
-        # xarray does not use masked arrays, but just in case someone has
-        # constructed a dataset using one...
-        return numpy.ma.masked
-
     attrs = ['_FillValue', 'missing_value']
     for attr in attrs:
         if attr in data_array.attrs:
