@@ -104,7 +104,14 @@ class Grass(DimensionConvention[GrassGridKind, GrassIndex]):
             },
         )
 
-    def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish) -> xarray.Dataset:
-        # You're on your own, here.
-        # This depends entirely on how the mask and datasets interact.
-        pass
+    def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish
+        ) ->xarray.Dataset:
+        """TODO: Implement this function"""
+        # Create a new dataset by selecting only the fields and fences marked to keep
+        filtered_dataset = self.dataset.where(
+            clip_mask['fields'], drop=True
+        ).where(
+            clip_mask['fences'], drop=True
+        )
+    
+        return filtered_dataset
