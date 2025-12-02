@@ -245,41 +245,30 @@ class Transect:
             central_longitude=point.x, central_latitude=point.y, globe=globe)
 
     @cached_property
-    def points(
-        self,
-    ) -> List[TransectPoint]:
+    def points(self) ->List[TransectPoint]:
         """
         A list of :class:`TransectPoints <TransectPoint>`,
         one for each point in the transect :attr:`.line`.
         """
-        data_crs = self.convention.data_crs
-        globe = data_crs.globe
-
-        # Make the TransectPoint for the first point by hand.
-        point = shapely.Point(self.line.coords[0])
-        points = [TransectPoint(
-            point=point,
-            crs=self._crs_for_point(point, globe),
-            distance_metres=0,
-            distance_normalised=0,
-        )]
-
-        # Make a TransectPoint for each subsequent point along the line.
-        for point in map(shapely.Point, self.line.coords[1:]):
-            previous = points[-1]
-
-            # Calculate the distance from the previous point
-            # by using the AzimuthalEquidistant CRS centred on the previous point.
-            distance_from_previous = ORIGIN.distance(
-                previous.crs.project_geometry(point, src_crs=data_crs))
-
+        points = []
+        coords = list(self.line.coords)
+        total_length = self.line.length
+    
+        for i, coord in enumerate(coords):
+            point = shapely.Point(coord)
+            distance_metres = self.line.project(point)
+            distance_normalised = distance_metres / total_length if total_length > 0 else 0
+        
+            # Create CRS centered on this point
+            crs = self._crs_for_point(point)
+        
             points.append(TransectPoint(
                 point=point,
-                crs=self._crs_for_point(point, globe),
-                distance_metres=previous.distance_metres + distance_from_previous,
-                distance_normalised=self.line.project(point, normalized=True)
+                crs=crs,
+                distance_metres=distance_metres,
+                distance_normalised=distance_normalised
             ))
-
+    
         return points
 
     @cached_property
