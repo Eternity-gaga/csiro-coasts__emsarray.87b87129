@@ -263,19 +263,36 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
 
     @cached_property
     @utils.timed_func
-    def polygons(self) -> numpy.ndarray:
-        # Make an array of shape (j, i, 2) of all the nodes
-        grid = numpy.stack([self.node.longitude.values, self.node.latitude.values], axis=-1)
-
-        # Transform this in to an array of shape (topology.size, 4, 2)
-        points = numpy.stack([
-            grid[:-1, :-1],
-            grid[:-1, +1:],
-            grid[+1:, +1:],
-            grid[+1:, :-1],
-        ], axis=2).reshape((-1, 4, 2))
-
-        return utils.make_polygons_with_holes(points)
+    def polygons(self) ->numpy.ndarray:
+        """Get an array of polygons for each face in the grid.
+        Each polygon is defined by its four corner nodes.
+    
+        Returns
+        -------
+        numpy.ndarray
+            A 1D array of polygon geometries, with shape matching the face grid.
+        """
+        # Get node coordinates as 2D arrays
+        node_lon = self.node.longitude.values
+        node_lat = self.node.latitude.values
+    
+        # Create empty array for polygons with same shape as face grid
+        polygons = numpy.empty(self.face.shape, dtype=object)
+    
+        # For each face, get its four corner nodes and create a polygon
+        for j in range(self.face.shape[0]):
+            for i in range(self.face.shape[1]):
+                # Get four corners: (j,i), (j+1,i), (j+1,i+1), (j,i+1)
+                corners = numpy.array([
+                    [node_lon[j, i], node_lat[j, i]],
+                    [node_lon[j+1, i], node_lat[j+1, i]],
+                    [node_lon[j+1, i+1], node_lat[j+1, i+1]],
+                    [node_lon[j, i+1], node_lat[j, i+1]],
+                    [node_lon[j, i], node_lat[j, i]]  # Close the polygon
+                ])
+                polygons[j, i] = corners
+    
+        return polygons
 
     @cached_property
     def face_centres(self) -> numpy.ndarray:

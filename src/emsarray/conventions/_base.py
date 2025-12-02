@@ -1767,43 +1767,31 @@ class DimensionConvention(Convention[GridKind, Index]):
         :meth private:
         """
         return {
-            grid_kind: tuple(
-                self.dataset.sizes[dim]
-                for dim in self.grid_dimensions[grid_kind]
-            )
-            for grid_kind in self.grid_kinds
+            grid_kind: tuple(self.dataset.dims[dim] for dim in dims)
+            for grid_kind, dims in self.grid_dimensions.items()
         }
 
     @property
     def grid_size(self) -> Dict[GridKind, int]:
         return {
-            grid_kind: int(numpy.prod(shape))
+            grid_kind: numpy.prod(shape, dtype=int)
             for grid_kind, shape in self.grid_shape.items()
         }
 
     def get_grid_kind(self, data_array: xarray.DataArray) -> GridKind:
-        actual_dimensions = set(data_array.dims)
-        for kind, dimensions in self.grid_dimensions.items():
-            if actual_dimensions.issuperset(dimensions):
-                return kind
-        raise ValueError("Unknown grid kind")
+        dims = set(data_array.dims)
+        for grid_kind, grid_dims in self.grid_dimensions.items():
+            if dims.issuperset(grid_dims):
+                return grid_kind
+        raise ValueError(
+            f"Data array dimensions {tuple(data_array.dims)} "
+            f"do not match any grid kind dimensions")
 
     def _get_data_array(self, data_array: DataArrayOrName) -> xarray.DataArray:
-        if isinstance(data_array, xarray.DataArray):
-            grid_kind = self.get_grid_kind(data_array)
-            grid_dimensions = self.grid_dimensions[grid_kind]
-            for dimension in grid_dimensions:
-                # The data array already has matching dimension names
-                # as we found the grid kind using `Convention.get_grid_kind()`.
-                if self.dataset.sizes[dimension] != data_array.sizes[dimension]:
-                    raise ValueError(
-                        f"Mismatched dimension {dimension!r}, "
-                        "dataset has size {self.dataset.sizes[dimension]} but "
-                        "data array has size {data_array.sizes[dimension]}!"
-                    )
-            return data_array
-        else:
-            return self.dataset[data_array]
+        if isinstance(data_array, str):
+            data_array = self.dataset[data_array]
+        self.get_grid_kind(data_array)  # Validate dimensions
+        return data_array
 
     @abc.abstractmethod
     def unpack_index(self, index: Index) -> Tuple[GridKind, Sequence[int]]:
@@ -1825,7 +1813,6 @@ class DimensionConvention(Convention[GridKind, Index]):
         --------
         pack_index
         """
-
         pass
 
     @abc.abstractmethod
@@ -1864,7 +1851,7 @@ class DimensionConvention(Convention[GridKind, Index]):
         if grid_kind is None:
             grid_kind = self.default_grid_kind
         shape = self.grid_shape[grid_kind]
-        indices = tuple(map(int, numpy.unravel_index(linear_index, shape)))
+        indices = numpy.unravel_index(linear_index, shape)
         return self.pack_index(grid_kind, indices)
 
     def ravel(
@@ -1873,11 +1860,11 @@ class DimensionConvention(Convention[GridKind, Index]):
         *,
         linear_dimension: Optional[Hashable] = None,
     ) -> xarray.DataArray:
-        kind = self.get_grid_kind(data_array)
-        dimensions = self.grid_dimensions[kind]
-        return utils.ravel_dimensions(
-            data_array, list(dimensions),
-            linear_dimension=linear_dimension)
+        if linear_dimension is None:
+            linear_dimension = 'index'
+        grid_kind = self.get_grid_kind(data_array)
+        grid_dims = self.grid_dimensions[grid_kind]
+        return utils.ravel_dimensions(data_array, grid_dims, linear_dimension)
 
     def wind(
         self,
@@ -1887,22 +1874,14 @@ class DimensionConvention(Convention[GridKind, Index]):
         axis: Optional[int] = None,
         linear_dimension: Optional[Hashable] = None,
     ) -> xarray.DataArray:
-        if axis is not None:
-            linear_dimension = data_array.dims[axis]
-        elif linear_dimension is None:
-            linear_dimension = data_array.dims[-1]
         if grid_kind is None:
             grid_kind = self.default_grid_kind
-
-        dimensions = self.grid_dimensions[grid_kind]
-        sizes = [self.dataset.sizes[dim] for dim in dimensions]
-
+        if linear_dimension is None:
+            linear_dimension = 'index'
+        grid_dims = self.grid_dimensions[grid_kind]
         return utils.wind_dimension(
-            data_array,
-            dimensions=dimensions, sizes=sizes,
-            linear_dimension=linear_dimension)
+            data_array, linear_dimension, grid_dims, axis=axis)
 
     def selector_for_index(self, index: Index) -> Dict[Hashable, int]:
         grid_kind, indices = self.unpack_index(index)
-        dimensions = self.grid_dimensions[grid_kind]
-        return dict(zip(dimensions, indices))
+        return dict(zip(self.grid_dimensions[grid_kind], indices))
