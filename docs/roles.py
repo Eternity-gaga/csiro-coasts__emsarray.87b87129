@@ -34,11 +34,9 @@ def _github_link(
         match = GITHUB_FULL_REF.match(utils.unescape(text))
         if match is not None:
             repo = match.group('repo')
-            num = int(match.group('num'))
         else:
             try:
                 repo = GITHUB_DEFAULT_REPO
-                num = int(utils.unescape(text))
                 if num <= 0:
                     raise ValueError
             except ValueError:
@@ -51,7 +49,7 @@ def _github_link(
 
         refuri = f'https://github.com/{repo}/{url_part}/{num}'
         if repo == GITHUB_DEFAULT_REPO:
-            display = f'{prefix} #{num}'
+            pass
         else:
             display = f'{prefix} {repo}#{num}'
 
