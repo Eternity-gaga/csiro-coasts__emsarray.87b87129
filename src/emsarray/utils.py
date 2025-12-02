@@ -744,7 +744,8 @@ def make_polygons_with_holes(
 def deprecated(message: str, category: Type[Warning] = DeprecationWarning) -> Callable:
     def decorator(fn: Callable) -> Callable:
         @functools.wraps(fn)
-        def wrapped(*args: Any, **kwargs: Any) -> Any:
+        def wrapped(*args: Any, **kwargs: Any) ->Any:
+            """TODO: Implement this function"""
             warnings.warn(message, category=category, stacklevel=2)
             return fn(*args, **kwargs)
         return wrapped
