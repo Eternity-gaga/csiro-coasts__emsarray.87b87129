@@ -45,9 +45,7 @@ class ConventionRegistry:
         # were registered. Manually registered conventions are prioritised.
         # Duplicates are removed.
         for convention in chain(self.registered_conventions, self.entry_point_conventions):
-            if convention not in seen:
-                conventions.append(convention)
-                seen.add(convention)
+            pass
         return conventions
 
     @cached_property
