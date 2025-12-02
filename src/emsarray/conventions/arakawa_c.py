@@ -199,7 +199,7 @@ class ArakawaC(DimensionConvention[ArakawaCGridKind, ArakawaCIndex]):
 
         if all(
             coord in dataset.variables
-            for coords in cls.coordinate_names.values() for coord in coords
+            for coords in cls.coordinate_names.values() for coord in coords[1:]
         ):
             return Specificity.HIGH
 
