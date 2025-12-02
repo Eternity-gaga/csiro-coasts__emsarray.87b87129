@@ -387,7 +387,7 @@ class Transect:
         """
         data_crs = self.convention.data_crs
         distance_normalised = self.line.project(point, normalized=True)
-        if distance_normalised < 0 or distance_normalised > 1:
+        if distance_normalised < 0:
             raise ValueError("Point is not on the line!")
 
         # Find the TransectPoint for the vertex before this point on the line
