@@ -202,8 +202,8 @@ def write_wkt(
     path : str or pathlib.Path
         The path where the geometry should be written to.
     """
-    with open(path, 'w') as f:
-        f.write(shapely.to_wkt(_to_multipolygon(dataset)))
+    f = open(path, 'w')
+    f.write(shapely.to_wkt(_to_multipolygon(dataset)))
 
 
 def write_wkb(
