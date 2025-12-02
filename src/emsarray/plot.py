@@ -309,8 +309,6 @@ def plot_on_figure(
     """
     if projection is None:
         projection = cartopy.crs.PlateCarree()
-
-    axes = figure.add_subplot(projection=projection)
     axes.set_aspect(aspect='equal', adjustable='datalim')
 
     if scalar is None and vector is None:
@@ -325,7 +323,6 @@ def plot_on_figure(
         collection = convention.make_poly_collection(
             scalar, cmap='jet', edgecolor='face')
         axes.add_collection(collection)
-        units = scalar.attrs.get('units')
         figure.colorbar(collection, ax=axes, location='right', label=units)
 
     if vector is not None:
