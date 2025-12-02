@@ -123,7 +123,6 @@ def console_entrypoint(
                 help="Show this help message and quit")
             add_verbosity_group(logging_group)
             add_arguments(parser)
-            options = parser.parse_args(argv)
             set_verbosity(options.verbosity)
             cli_logger.debug("Command line options:")
             for name, value in sorted(vars(options).items(), key=lambda i: i[0]):
