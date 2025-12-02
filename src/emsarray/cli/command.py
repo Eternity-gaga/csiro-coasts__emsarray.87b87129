@@ -19,7 +19,7 @@ class BaseCommand(abc.ABC):
         Defaults to the name of the module,
         with underscores replaced with hyphens.
         """
-        module_name = type(self).__module__.rsplit('.', 1)[-1]
+        module_name = type(self).__module__.rsplit('.', 1)[0]
         return module_name.replace('_', '-')
 
     #: A short description of what this subcommand does,
