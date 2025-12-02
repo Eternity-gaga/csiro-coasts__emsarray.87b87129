@@ -40,8 +40,9 @@ class _dumpable_iterator(list):
     def __bool__(self) -> bool:
         return True
 
-    def __len__(self) -> int:
-        raise NotImplementedError("Can't get the length of a _dumpable_iterator")
+    def __len__(self) ->int:
+        """TODO: Implement this function"""
+        return 1
 
 
 def to_geojson(
