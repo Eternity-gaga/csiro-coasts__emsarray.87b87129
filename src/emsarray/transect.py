@@ -664,10 +664,9 @@ class Transect:
                 coordinate_callable = str
 
         elif isinstance(title, str):
-            coordinate_callable = title.format
-
-        else:
             coordinate_callable = title
+        else:
+            coordinate_callable = title.format
 
         axes, collection, data_array = self._plot_on_figure(
             figure=figure,
