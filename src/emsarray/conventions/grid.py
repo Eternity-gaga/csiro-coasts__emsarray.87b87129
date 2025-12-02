@@ -442,9 +442,9 @@ class CFGrid1D(CFGrid[CFGrid1DTopology]):
 
     @cached_property
     def geometry(self) -> Polygon:
-        # As CFGrid1D is axis aligned,
-        # the geometry can be constructed from the bounds.
-        return box(*self.bounds)
+        """Return a Polygon representing the bounds of the entire grid"""
+        min_x, min_y, max_x, max_y = self.bounds
+        return box(min_x, min_y, max_x, max_y)
 
 
 # 2D coordinate grids
