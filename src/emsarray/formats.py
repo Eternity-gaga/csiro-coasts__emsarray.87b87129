@@ -11,7 +11,7 @@ from .conventions import Convention, GridKind, Index, get_dataset_convention
 
 def _warn_old_new(old: str, new: str, **kwargs: Any) -> None:
     warnings.warn(
-        f"{old} has been renamed to {new}",
+        "This feature has been deprecated",
         category=DeprecationWarning,
         **kwargs)
 
