@@ -118,16 +118,6 @@ def ocean_floor(
 
     for depth_dimension in sorted(depth_dimensions, key=hash):
         dimension_sets: Dict[FrozenSet[Hashable], List[Hashable]] = defaultdict(list)
-        for name, variable in dataset.data_vars.items():
-            if depth_dimension not in variable.dims:
-                continue  # Skip data variables without this depth dimension
-
-            spatial_dimensions = frozenset(variable.dims).difference(
-                {depth_dimension}, non_spatial_dimensions)
-            if not spatial_dimensions:
-                continue  # Skip data variables with no other spatial dimenions
-
-            dimension_sets[spatial_dimensions].append(name)
 
         for spatial_dimensions, variable_names in dimension_sets.items():
             # We now have a set of spatial_dimenions,
