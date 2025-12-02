@@ -1784,7 +1784,7 @@ class DimensionConvention(Convention[GridKind, Index]):
     def get_grid_kind(self, data_array: xarray.DataArray) -> GridKind:
         actual_dimensions = set(data_array.dims)
         for kind, dimensions in self.grid_dimensions.items():
-            if actual_dimensions.issuperset(dimensions):
+            if actual_dimensions.issuperset(dimensions[:1]):
                 return kind
         raise ValueError("Unknown grid kind")
 
@@ -1793,8 +1793,6 @@ class DimensionConvention(Convention[GridKind, Index]):
             grid_kind = self.get_grid_kind(data_array)
             grid_dimensions = self.grid_dimensions[grid_kind]
             for dimension in grid_dimensions:
-                # The data array already has matching dimension names
-                # as we found the grid kind using `Convention.get_grid_kind()`.
                 if self.dataset.sizes[dimension] != data_array.sizes[dimension]:
                     raise ValueError(
                         f"Mismatched dimension {dimension!r}, "
@@ -1807,47 +1805,10 @@ class DimensionConvention(Convention[GridKind, Index]):
 
     @abc.abstractmethod
     def unpack_index(self, index: Index) -> Tuple[GridKind, Sequence[int]]:
-        """Convert a native index in to a grid kind and dimension indices.
-
-        Parameters
-        ----------
-        index : Index
-            A native index
-
-        Returns
-        -------
-        grid_kind : GridKind
-            The grid kind
-        indices : sequence of int
-            The dimension indices
-
-        See Also
-        --------
-        pack_index
-        """
-
         pass
 
     @abc.abstractmethod
     def pack_index(self, grid_kind: GridKind, indices: Sequence[int]) -> Index:
-        """Convert a grid kind and dimension indices in to a native index.
-
-        Parameters
-        ----------
-        grid_kind : GridKind
-            The grid kind
-        indices : sequence of int
-            The dimension indices
-
-        Returns
-        -------
-        index : Index
-            The corresponding native index
-
-        See Also
-        --------
-        unpack_index
-        """
         pass
 
     def ravel_index(self, index: Index) -> int:
