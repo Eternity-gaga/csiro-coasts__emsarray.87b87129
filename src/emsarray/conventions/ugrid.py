@@ -377,13 +377,6 @@ class Mesh2DTopology:
         """
         if self.topology_key is not None:
             return self.dataset.data_vars[self.topology_key]
-        try:
-            return next(
-                data_array for data_array in self.dataset.data_vars.values()
-                if data_array.attrs.get('cf_role') == 'mesh_topology'
-            )
-        except StopIteration:
-            raise ValueError("No mesh variable found")
 
     @property
     def mesh_attributes(self) -> Dict[Hashable, str]:
