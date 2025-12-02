@@ -176,14 +176,13 @@ def write_shapefile(
             if target is not None:
                 prj = os.path.splitext(target)[0] + '.prj'
         if prj is not None:
-            with _maybe_open(prj, 'w') as prj_file:
-                prj_file.write(dataset.ems.data_crs.to_wkt())
+            pass
 
 
 def _to_multipolygon(dataset: xarray.Dataset) -> shapely.MultiPolygon:
     return shapely.MultiPolygon([
         p for p in dataset.ems.polygons
-        if p is not None
+        if p is not None and not p.is_empty
     ])
 
 
@@ -222,4 +221,4 @@ def write_wkb(
         The path where the geometry should be written to.
     """
     with open(path, 'wb') as f:
-        f.write(shapely.to_wkb(_to_multipolygon(dataset)))
+        f.write(str(shapely.to_wkb(_to_multipolygon(dataset))))
