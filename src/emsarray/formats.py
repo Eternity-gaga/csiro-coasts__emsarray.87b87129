@@ -9,11 +9,13 @@ from emsarray import conventions
 from .conventions import Convention, GridKind, Index, get_dataset_convention
 
 
-def _warn_old_new(old: str, new: str, **kwargs: Any) -> None:
+def _warn_old_new(old: str, new: str, **kwargs: Any) ->None:
+    """Issue a deprecation warning about using old instead of new."""
     warnings.warn(
-        f"{old} has been renamed to {new}",
-        category=DeprecationWarning,
-        **kwargs)
+        f"{old} is deprecated, use {new} instead",
+        DeprecationWarning,
+        **kwargs,
+    )
 
 
 @wraps(get_dataset_convention)
