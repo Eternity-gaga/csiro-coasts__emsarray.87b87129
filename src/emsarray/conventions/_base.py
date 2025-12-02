@@ -407,7 +407,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         Note that this is the names of the coordinate variables,
         not the names of the dimensions, for datasets where these differ.
         """
-        depth_names = []
         for name in self.dataset.variables.keys():
             data_array = self.dataset[name]
 
