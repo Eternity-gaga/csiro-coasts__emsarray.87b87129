@@ -52,41 +52,28 @@ class UpdateDict(argparse.Action):
 
 
 class Command(BaseCommand):
-    help = "Plot a dataset variable"
+    help = 'Plot a dataset variable'
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument(
-            "input_path", type=Path,
-            help="Path to input netCDF4 file")
+            'input_path', type=Path,
+            help='Path to the input dataset')
         parser.add_argument(
-            "variable", type=str, nargs='?', default=None,
-            help="Name of a variable to plot")
+            'variable', type=str,
+            help='Name of the variable to plot')
         parser.add_argument(
-            "-s", "--sel", action=UpdateDict,
-            help="Select a single coordinate value")
+            '--output', '-o', type=Path, default=None,
+            help='Path to save the plot to (default: show plot)')
         parser.add_argument(
-            "-i", "--isel", action=UpdateDict, value_type=int,
-            help="Select a single dimension index")
+            '--index', '-i', action=UpdateDict, value_type=int, default={},
+            help='Coordinate/dimension indexes as name=value pairs')
 
     def handle(self, options: argparse.Namespace) -> None:
         dataset = emsarray.open_dataset(options.input_path)
-        convention: emsarray.Convention = dataset.ems
-
-        if options.variable is None:
-            logger.info("Plotting %r", str(options.input_path))
-            data_array = None
+        plot = dataset.ems.plot(options.variable, **options.index)
+        
+        if options.output is not None:
+            plot.savefig(options.output)
+            logger.info("Saved plot to %s", options.output)
         else:
-            variable_name = options.variable
-            if variable_name not in dataset.variables:
-                raise CommandException(f"Dataset has no variable {variable_name!r}")
-            data_array = dataset[variable_name]
-
-            logger.info("Plotting %r of %r", variable_name, str(options.input_path))
-
-            logger.debug("data_array %s", data_array)
-            if options.sel:
-                data_array = data_array.sel(options.sel)
-            if options.isel:
-                data_array = data_array.isel(options.isel)
-
-        convention.plot(data_array)
+            plot.show()
