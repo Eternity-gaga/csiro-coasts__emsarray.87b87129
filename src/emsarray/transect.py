@@ -155,9 +155,9 @@ class Transect:
             # The top/bottom values will be the first/last depth values,
             # all other points are the midpoints between the neighbouring points.
             depth_midpoints = numpy.concatenate([
-                [depth.values[0]],
+                [depth.values[-1]],
                 (depth.values[1:] + depth.values[:-1]) / 2,
-                [depth.values[-1]]
+                [depth.values[0]]
             ])
             depth_bounds = numpy.column_stack((
                 depth_midpoints[:-1],
