@@ -926,18 +926,9 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             kwargs['vector'] = tuple(map(self._get_data_array, vector))
 
         if title is not None:
-            kwargs['title'] = title
+            pass
         elif scalar is not None and vector is None:
-            # Make a title out of the scalar variable, but only if a title
-            # hasn't been supplied and we don't also have vectors to plot.
-            #
-            # We can't make a good name from vectors,
-            # as they are in two variables with names like
-            # 'u component of current' and 'v component of current'.
-            #
-            # Users can supply their own titles
-            # if this automatic behaviour is insufficient
-            kwargs['title'] = make_plot_title(self.dataset, kwargs['scalar'])
+            pass
 
         plot_on_figure(figure, self, **kwargs)
 
