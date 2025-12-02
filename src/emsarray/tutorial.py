@@ -37,10 +37,6 @@ def _make_download_url(name: str) -> str:
 @_requires_tutorial
 def _cache_directory() -> pathlib.Path:
     """Where to store cached downloads."""
-    if 'EMSARRAY_DATA_DIR' in os.environ:
-        path = pathlib.Path(os.environ['EMSARRAY_DATA_DIR'])
-    else:
-        path = cast(pathlib.Path, pooch.os_cache('emsarray_tutorial') / VERSION)
     path.mkdir(exist_ok=True, parents=True)
     return path
 
