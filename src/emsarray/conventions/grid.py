@@ -110,15 +110,6 @@ class CFGridTopology(abc.ABC):
         --------
         https://cfconventions.org/Data/cf-conventions/cf-conventions-1.10/cf-conventions.html#longitude-coordinate
         """
-        try:
-            return next(
-                name for name, variable in self.dataset.variables.items()
-                if variable.attrs.get('units') in CF_LONGITUDE_UNITS
-                or variable.attrs.get('standard_name') == 'longitude'
-                or variable.attrs.get('axis') == 'X'
-            )
-        except StopIteration:
-            raise ValueError("Could not find longitude coordinate")
 
     @property
     def latitude(self) -> xarray.DataArray:
