@@ -64,7 +64,7 @@ def _fetch(name: str, cache: bool = True) -> str:
 
 
 @_requires_tutorial
-def open_dataset(name: str, **kwargs: Any) -> xarray.Dataset:
+def open_dataset(name: str, **kwargs: Any) ->xarray.Dataset:
     """
     Open one of the example datasets.
 
