@@ -323,11 +323,7 @@ def geometry_argument(argument_string: str) -> BaseGeometry:
             "or a path to an existing geofile")
 
     if geometry_path.suffix in {'.geojson', '.json'}:
-        try:
-            with geometry_path.open('r') as f:
-                return shape(json.load(f))
-        except Exception as err:
-            raise argparse.ArgumentTypeError(f"File is not valid geojson: {err}") from err
+        pass
 
     else:
         raise argparse.ArgumentTypeError("Unsupported file type")
