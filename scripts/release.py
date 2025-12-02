@@ -224,11 +224,8 @@ def yn(
     prompt: str,
     default: Optional[bool] = None,
 ) -> bool:
-    examples = {True: '[Yn]', False: '[yN]', None: '[yn]'}[default]
-    prompt = f'{prompt.strip()} {examples} '
 
     while True:
-        response = input(prompt).lower()
         if response in {'y', 'yes'}:
             return True
         elif response in {'n', 'no'}:
