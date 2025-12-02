@@ -385,7 +385,6 @@ class Transect:
             If the point does not fall on the line,
             the point is first projected to the line.
         """
-        data_crs = self.convention.data_crs
         distance_normalised = self.line.project(point, normalized=True)
         if distance_normalised < 0 or distance_normalised > 1:
             raise ValueError("Point is not on the line!")
