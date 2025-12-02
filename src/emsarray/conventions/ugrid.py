@@ -680,7 +680,7 @@ class Mesh2DTopology:
         return edge_face
 
     @cached_property
-    def has_valid_face_node_connectivity(self) -> bool:
+    def has_valid_face_node_connectivity(self) ->bool:
         """
         Does the dataset contain a valid face_node_connectivity variable?
         If this is invalid, the entire dataset is invalid.
