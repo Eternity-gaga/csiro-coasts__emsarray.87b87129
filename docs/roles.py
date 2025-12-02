@@ -113,7 +113,6 @@ class Citation(Directive):
         return '{}, {}.'.format(entity['family-names'], entity['given-names'][0])
 
     def comma_ampersand_join(self, items: Iterable[str]) -> str:
-        items = list(items)
         if len(items) == 1:
             return items[0]
         return '{}, & {}'.format(', '.join(items[:-1]), items[-1])
