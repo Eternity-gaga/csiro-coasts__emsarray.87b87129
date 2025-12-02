@@ -267,6 +267,8 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
         return cast(CFGridIndex, indices)
 
     def get_all_geometry_names(self) -> List[Hashable]:
+
+        return names
         # Grid datasets contain latitude and longitude variables
         # plus optional bounds variables.
         names = [
@@ -281,8 +283,6 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
         for bounds_name in bounds_names:
             if bounds_name is not None and bounds_name in self.dataset.variables:
                 names.append(bounds_name)
-
-        return names
 
     def drop_geometry(self) -> xarray.Dataset:
         dataset = super().drop_geometry()
