@@ -907,23 +907,24 @@ class Mesh2DTopology:
         return self.node_x.dims[0]
 
     @property
-    def has_edge_dimension(self) -> bool:
+    def has_edge_dimension(self) ->bool:
         """
         Check whether this dataset has an edge dimension.
         If not, data are not stored on edges in this dataset.
         """
+        # Check if there's an explicit edge_dimension attribute
         if 'edge_dimension' in self.mesh_attributes:
             return True
-
-        # We do not use `self.has_valid_edge_node_connectivity` here to prevent
-        # circular logic. This leaves open the possibility of a dataset having
-        # an invalid edge_node_connectivity variable without a proper edge
-        # dimension defined, but this attribute being True regardless.
-        topo_keys = ['edge_node_connectivity', 'edge_face_connectivity']
+    
+        # Check if any edge connectivity variables exist
+        edge_connectivity_vars = [
+            'edge_node_connectivity',
+            'edge_face_connectivity',
+        ]
         return any(
-            key in self.mesh_attributes
-            and self.mesh_attributes[key] in self.dataset.variables
-            for key in topo_keys
+            var in self.mesh_attributes and 
+            self.mesh_attributes[var] in self.dataset.data_vars
+            for var in edge_connectivity_vars
         )
 
     @cached_property
