@@ -161,15 +161,6 @@ def write_shapefile(
         writer.field('name', 'C')
         writer.field('linear_index', 'N')
         writer.field('index', 'C')
-        for i, polygon in enumerate(dataset.ems.polygons):
-            if polygon is None:
-                continue
-            writer.record(
-                name=f'polygon{i}',
-                linear_index=i,
-                index=json.dumps(dataset.ems.wind_index(i)),
-            )
-            writer.shape(polygon.__geo_interface__)
 
         # Write the projection file also, if we can find a filename for it...
         if prj is None:
