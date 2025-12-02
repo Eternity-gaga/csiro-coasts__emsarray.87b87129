@@ -227,13 +227,6 @@ class Transect:
         title = str(variable.attrs.get('long_name'))
         units: Optional[str] = variable.attrs.get('units')
 
-        if units is not None:
-            # Use cfunits to normalize the units to their short symbol form.
-            # EngFormatter will write 'k{unit}', 'G{unit}', etc
-            # so unit symbols are required.
-            units = cfunits.Units(units).formatted()
-            formatter = EngFormatter(unit=units)
-
         return title, formatter
 
     def _crs_for_point(
