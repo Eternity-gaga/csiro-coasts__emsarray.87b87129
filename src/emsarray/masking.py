@@ -155,7 +155,7 @@ def mask_grid_data_array(mask: xarray.Dataset, data_array: xarray.DataArray) -> 
     return data_array
 
 
-def find_fill_value(data_array: xarray.DataArray) -> Any:
+def find_fill_value(data_array: xarray.DataArray) ->Any:
     """
     Float-typed variables can easily be masked. If they don't already have
     a fill value, they can be masked using `NaN` without issue.
@@ -187,22 +187,17 @@ def find_fill_value(data_array: xarray.DataArray) -> Any:
 
     """
     if numpy.ma.is_masked(data_array.values):
-        # xarray does not use masked arrays, but just in case someone has
-        # constructed a dataset using one...
         return numpy.ma.masked
-
-    attrs = ['_FillValue', 'missing_value']
-    for attr in attrs:
-        if attr in data_array.attrs:
-            # The dataset was opened with mask_and_scale=False and a mask has not
-            # been applied. Masked values should be represented using _FillValue/missing_value.
-            return data_array.attrs[attr]
-
-    promoted_dtype, fill_value = maybe_promote(data_array.dtype)
-    if promoted_dtype == data_array.dtype:
-        return fill_value
-
-    raise ValueError("No appropriate fill value found")
+    
+    if '_FillValue' in data_array.encoding:
+        if data_array.encoding.get('mask_and_scale', True):
+            return numpy.nan
+        return data_array.encoding['_FillValue']
+    
+    if numpy.issubdtype(data_array.dtype, numpy.floating):
+        return numpy.nan
+    
+    raise ValueError("No valid fill value could be determined for the data array")
 
 
 def calculate_grid_mask_bounds(mask: xarray.Dataset) -> Dict[Hashable, slice]:
