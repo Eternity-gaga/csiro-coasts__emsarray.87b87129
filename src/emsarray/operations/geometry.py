@@ -31,17 +31,23 @@ class _dumpable_iterator(list):
     Iterating over this multiple times is not supported,
     and most magic methods will access the (empty) list underlying this.
     """
+
     def __init__(self, gen: Iterable[T]):
-        self.gen = gen
+        """Store the generator/iterator and initialize as empty list"""
+        super().__init__()
+        self._gen = gen
 
     def __iter__(self) -> Iterator[T]:
-        return iter(self.gen)
+        """Return the stored generator/iterator"""
+        return iter(self._gen)
 
     def __bool__(self) -> bool:
-        return True
+        """Return False to indicate empty list behavior"""
+        return False
 
     def __len__(self) -> int:
-        raise NotImplementedError("Can't get the length of a _dumpable_iterator")
+        """Return 0 to indicate empty list behavior"""
+        return 0
 
 
 def to_geojson(

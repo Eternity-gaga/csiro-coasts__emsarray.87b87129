@@ -359,7 +359,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
                         return name
         raise NoSuchCoordinateError("Could not find time coordinate in dataset")
 
-    def get_depth_name(self) -> Hashable:
+    def get_depth_name(self) ->Hashable:
         """Get the name of the layer depth coordinate variable.
 
         For datasets with multiple depth variables, this should be the one that
@@ -394,10 +394,17 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         ----------
         .. [2] `CF Conventions v1.10, 4.3 Vertical (Height or Depth) Coordinate <https://cfconventions.org/Data/cf-conventions/cf-conventions-1.10/cf-conventions.html#vertical-coordinate>`_
         """
-        try:
-            return self.get_all_depth_names()[0]
-        except IndexError:
+        depth_names = self.get_all_depth_names()
+        if not depth_names:
             raise NoSuchCoordinateError("Could not find depth coordinate in dataset")
+    
+        # Prefer variables with standard_name="depth"
+        for name in depth_names:
+            if self.dataset[name].attrs.get('standard_name') == 'depth':
+                return name
+    
+        # Otherwise return the first one (implementation may need refinement)
+        return depth_names[0]
 
     def get_all_depth_names(self) -> List[Hashable]:
         """Get the names of all depth layers.
