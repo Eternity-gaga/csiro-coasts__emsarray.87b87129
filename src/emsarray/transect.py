@@ -614,21 +614,13 @@ class Transect:
         )
         collection.set_array(data_array.values.flatten())
 
-    def animate_on_figure(
-        self,
-        figure: Figure,
-        data_array: xarray.DataArray,
-        *,
-        title: Optional[Union[str, Callable[[Any], str]]] = None,
-        trim_nans: bool = True,
-        clamp_to_surface: bool = True,
-        bathymetry: Optional[xarray.DataArray] = None,
-        cmap: Union[str, Colormap] = 'jet',
-        ocean_floor_colour: str = 'black',
-        landmarks: Optional[List[Landmark]] = None,
-        coordinate: Optional[xarray.DataArray] = None,
-        interval: int = 200,
-    ) -> animation.FuncAnimation:
+    def animate_on_figure(self, figure: Figure, data_array: xarray.DataArray, *,
+        title: Optional[Union[str, Callable[[Any], str]]]=None, trim_nans: bool
+        =True, clamp_to_surface: bool=True, bathymetry: Optional[xarray.
+        DataArray]=None, cmap: Union[str, Colormap]='jet', ocean_floor_colour:
+        str='black', landmarks: Optional[List[Landmark]]=None, coordinate:
+        Optional[xarray.DataArray]=None, interval: int=200
+        ) ->animation.FuncAnimation:
         """
         Plot the data array along this transect.
 
@@ -651,28 +643,11 @@ class Transect:
         **kwargs
             See :meth:`.plot_on_figure` for available keyword arguments
         """
-        if coordinate is None:
-            coordinate = self.convention.time_coordinate
-        coordinate_indexes = numpy.arange(coordinate.size)
-
-        coordinate_callable: Callable[[Any], str]
-        if title is None:
-            title = data_array.attrs.get('long_name')
-            if title is not None:
-                coordinate_callable = lambda c: f'{title}\n{c}'
-            else:
-                coordinate_callable = str
-
-        elif isinstance(title, str):
-            coordinate_callable = title.format
-
-        else:
-            coordinate_callable = title
-
-        axes, collection, data_array = self._plot_on_figure(
+        # Set up the initial plot
+        axes, collection, prepared_data = self._plot_on_figure(
             figure=figure,
             data_array=data_array,
-            title=None,
+            title=title if isinstance(title, str) else None,
             trim_nans=trim_nans,
             clamp_to_surface=clamp_to_surface,
             bathymetry=bathymetry,
@@ -681,27 +656,42 @@ class Transect:
             landmarks=landmarks,
         )
 
-        def animate(index: int) -> Iterable[Artist]:
-            changes: List[Artist] = []
+        # Determine the coordinate to animate along
+        if coordinate is None:
+            # Default to time coordinate if available
+            if 'time' in data_array.dims:
+                coordinate = data_array['time']
+            else:
+                raise ValueError("No coordinate specified and no time dimension found")
 
-            coordinate_value = coordinate.values[index]
-            axes.set_title(coordinate_callable(coordinate_value))
-            changes.append(axes)
+        # Get the dimension name we're animating over
+        anim_dim = coordinate.dims[0]
 
-            collection.set_array(data_array[index].values.flatten())
-            changes.append(collection)
-            return changes
+        # Prepare the data array for animation
+        data_array = self.prepare_data_array_for_transect(data_array)
+        data_array = move_dimensions_to_end(data_array, [anim_dim])
 
-        # Draw the figure to force everything to compute its size
-        figure.draw_without_rendering()
+        def update(frame):
+            """Update function for animation"""
+            frame_data = data_array.isel({anim_dim: frame})
+            collection.set_array(frame_data.values.flatten())
+        
+            # Update title if it's callable
+            if callable(title):
+                axes.set_title(title(coordinate[frame].values))
+        
+            return [collection]
 
-        # Set the first frame of data
-        animate(0)
+        # Create the animation
+        anim = animation.FuncAnimation(
+            figure=figure,
+            func=update,
+            frames=coordinate.size,
+            interval=interval,
+            blit=True,
+        )
 
-        # Make the animation
-        return animation.FuncAnimation(
-            figure, animate, frames=coordinate_indexes,
-            interval=interval)
+        return anim
 
     def _plot_on_figure(
         self,
