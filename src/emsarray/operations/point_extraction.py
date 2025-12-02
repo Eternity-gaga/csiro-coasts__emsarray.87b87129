@@ -30,15 +30,18 @@ class NonIntersectingPoints(ValueError):
     """
     Raised when a point to extract does not intersect the dataset geometry.
     """
-
-    #: The indices of the points that do not intersect
     indices: numpy.ndarray
-
-    #: The non-intersecting points
     points: List[shapely.Point]
 
-    def __post_init__(self) -> None:
-        super().__init__(f"{self.points[0].wkt} does not intersect the dataset geometry")
+    def __post_init__(self) ->None:
+        """Initialize the error message with details about non-intersecting points"""
+        point_details = "\n".join(
+            f"  Point {i} at ({point.x}, {point.y})" 
+            for i, point in zip(self.indices, self.points)
+        )
+        super().__init__(
+            f"The following points do not intersect the dataset geometry:\n{point_details}"
+        )
 
 
 def _dataframe_to_dataset(
