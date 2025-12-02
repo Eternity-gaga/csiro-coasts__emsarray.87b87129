@@ -125,15 +125,10 @@ def extract_points(
     return point_ds
 
 
-def extract_dataframe(
-    dataset: xarray.Dataset,
-    dataframe: pandas.DataFrame,
-    coordinate_columns: Tuple[str, str],
-    *,
-    point_dimension: Hashable = 'point',
-    missing_points: Literal['error', 'drop', 'fill'] = 'error',
-    fill_value: Any = xrdtypes.NA,
-) -> xarray.Dataset:
+def extract_dataframe(dataset: xarray.Dataset, dataframe: pandas.DataFrame,
+    coordinate_columns: Tuple[str, str], *, point_dimension: Hashable=
+    'point', missing_points: Literal['error', 'drop', 'fill']='error',
+    fill_value: Any=xrdtypes.NA) ->xarray.Dataset:
     """
     Extract the points listed in a pandas :class:`~pandas.DataFrame`,
     and merge the remaining columns in to the :class:`~xarray.Dataset`.
@@ -211,31 +206,38 @@ def extract_dataframe(
         Attributes: (12/14)
             ...
     """
-    lon_coord, lat_coord = coordinate_columns
+    # Create shapely Points from the coordinate columns
+    lon_col, lat_col = coordinate_columns
+    points = [
+        shapely.Point(lon, lat)
+        for lon, lat in zip(dataframe[lon_col], dataframe[lat_col])
+    ]
 
     # Extract the points from the dataset
-    points = shapely.points(numpy.c_[dataframe[lon_coord], dataframe[lat_coord]])
+    point_ds = extract_points(
+        dataset,
+        points,
+        point_dimension=point_dimension,
+        missing_points=missing_points if missing_points != 'fill' else 'drop',
+    )
 
-    point_dataset = extract_points(
-        dataset, points, point_dimension=point_dimension,
-        missing_points='error' if missing_points == 'error' else 'drop')
-    coord_dataset = _dataframe_to_dataset(dataframe, dimension_name=point_dimension)
+    # Get the original dataframe indices that were kept
+    kept_indices = point_ds[point_dimension].values
+    kept_dataframe = dataframe.iloc[kept_indices].copy()
 
-    # Merge in the dataframe
-    join: Literal['outer', 'inner'] = 'outer' if missing_points == 'fill' else 'inner'
-    point_dataset = point_dataset.merge(coord_dataset, join=join, fill_value=fill_value)
-    point_dataset = point_dataset.set_coords(coordinate_columns)
+    # If we're filling missing points, we need to include all original rows
+    if missing_points == 'fill':
+        # Create a new dataframe with all original indices
+        full_dataframe = dataframe.copy()
+        full_dataframe.index.name = point_dimension
+        full_ds = full_dataframe.to_xarray()
 
-    # Add CF attributes to the new coordinate variables
-    point_dataset[lon_coord].attrs.update({
-        "long_name": "Longitude",
-        "units": "degrees_east",
-        "standard_name": "longitude",
-    })
-    point_dataset[lat_coord].attrs.update({
-        "long_name": "Latitude",
-        "units": "degrees_north",
-        "standard_name": "latitude",
-    })
+        # Merge the extracted data with the full dataframe
+        point_ds = point_ds.merge(full_ds, fill_value=fill_value)
+    else:
+        # Just merge with the kept points
+        kept_dataframe.index.name = point_dimension
+        kept_ds = kept_dataframe.to_xarray()
+        point_ds = point_ds.merge(kept_ds)
 
-    return point_dataset
+    return point_ds
