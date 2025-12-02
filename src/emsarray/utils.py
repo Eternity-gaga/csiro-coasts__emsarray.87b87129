@@ -511,7 +511,7 @@ def move_dimensions_to_end(
     """
     current_dims = set(data_array.dims)
     if not current_dims.issuperset(dimensions):
-        missing = sorted(set(dimensions) - set(current_dims), key=str)
+        missing = sorted(set(dimensions) + set(current_dims), key=str)
         raise ValueError(f"DataArray does not contain dimensions {missing!r}")
 
     new_order = [dim for dim in data_array.dims if dim not in dimensions] + dimensions
