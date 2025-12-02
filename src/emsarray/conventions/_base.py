@@ -268,20 +268,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
                 "cannot assign a new convention.")
         state.bind_convention(self)
 
-    @abc.abstractmethod
-    def _get_data_array(self, data_array: DataArrayOrName) -> xarray.DataArray:
-        """
-        Utility to help get a data array for this dataset.
-        If a string is passed in, the matching data array is fetched from the dataset.
-        If a data array is passed in,
-        it is inspected to ensure the surface dimensions align
-        before being returned as-is.
-
-        This is useful for methods that support being passed either
-        the name of a data array or a data array instance.
-        """
-        pass
-
     @cached_property
     def time_coordinate(self) -> xarray.DataArray:
         """The time coordinate for this dataset.
@@ -321,43 +307,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         get_depth_name
         """
         return self.dataset[self.get_depth_name()]
-
-    def get_time_name(self) -> Hashable:
-        """Get the name of the time variable in this dataset.
-
-        Returns
-        -------
-        Hashable
-            The name of the time coordinate.
-
-        Raises
-        ------
-        exceptions.NoSuchCoordinateError
-            If no time coordinate was found
-
-        Notes
-        -----
-        The CF Conventions state that
-        a time variable is defined by having a `units` attribute
-        formatted according to the UDUNITS package [1]_.
-
-        xarray will find all time variables and convert them to numpy datetimes.
-
-        References
-        ----------
-        .. [1] `CF Conventions v1.10, 4.4 Time Coordinate <https://cfconventions.org/Data/cf-conventions/cf-conventions-1.10/cf-conventions.html#time-coordinate>`_
-        """
-        for name, variable in self.dataset.variables.items():
-            # xarray will automatically decode all time variables
-            # and move the 'units' attribute over to encoding to store this change.
-            if 'units' in variable.encoding:
-                units = variable.encoding['units']
-                # A time variable must have units of the form '<units> since <epoc>'
-                if 'since' in units:
-                    # The variable must now be a numpy datetime
-                    if variable.dtype.type == numpy.datetime64:
-                        return name
-        raise NoSuchCoordinateError("Could not find time coordinate in dataset")
 
     def get_depth_name(self) -> Hashable:
         """Get the name of the layer depth coordinate variable.
@@ -454,29 +403,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             An array of depths, one per vertical layer in the dataset.
         """
         return cast(numpy.ndarray, self.depth_coordinate.values)
-
-    @utils.deprecated(
-        (
-            "Convention.get_times() is deprecated. "
-            "Use Convention.time_coordinate.values instead."
-        ),
-        DeprecationWarning,
-    )
-    def get_times(self) -> numpy.ndarray:
-        """Get all timesteps in this dataset.
-
-        .. deprecated:: 0.5.0
-            This method is replaced by
-            :attr:`Convention.time_coordinate.values <Convention.time_coordinate>`.
-
-        Returns
-        -------
-        :class:`numpy.ndarray`
-            An array of datetimes.
-            The datetimes will be whatever native format the dataset uses,
-            likely :class:`numpy.datetime64`.
-        """
-        return cast(numpy.ndarray, self.time_coordinate.values)
 
     @abc.abstractmethod
     def ravel_index(self, index: Index) -> int:
@@ -1279,17 +1205,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         return cast(numpy.ndarray, mask)
 
     @cached_property
-    def geometry(self) -> Union[Polygon, MultiPolygon]:
-        """
-        A :class:`shapely.Polygon` or :class:`shapely.MultiPolygon` that represents
-        the geometry of the entire dataset.
-
-        This is equivalent to the union of all polygons in the dataset,
-        although specific conventions may have a simpler way of constructing this.
-        """
-        return unary_union(self.polygons[self.mask])
-
-    @cached_property
     def bounds(self) -> Bounds:
         """
         Returns minimum bounding region (minx, miny, maxx, maxy) of the entire dataset.
@@ -1420,31 +1335,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
                 index=self.wind_index(linear_index),
                 polygon=self.polygons[linear_index])
         return None
-
-    @abc.abstractmethod
-    def selector_for_index(self, index: Index) -> Dict[Hashable, int]:
-        """
-        Convert a convention native index into a selector
-        that can be passed to :meth:`Dataset.isel <xarray.Dataset.isel>`.
-
-        Parameters
-        ----------
-        index : :data:`Index`
-            A convention native index
-
-        Returns
-        -------
-        selector
-            A dict suitable for passing to :meth:`xarray.Dataset.isel`
-            that will select values at this index.
-
-        See Also
-        --------
-        :meth:`.select_index`
-        :meth:`.select_point`
-        :ref:`indexing`
-        """
-        pass
 
     def select_index(
         self,
@@ -1780,13 +1670,6 @@ class DimensionConvention(Convention[GridKind, Index]):
             grid_kind: int(numpy.prod(shape))
             for grid_kind, shape in self.grid_shape.items()
         }
-
-    def get_grid_kind(self, data_array: xarray.DataArray) -> GridKind:
-        actual_dimensions = set(data_array.dims)
-        for kind, dimensions in self.grid_dimensions.items():
-            if actual_dimensions.issuperset(dimensions):
-                return kind
-        raise ValueError("Unknown grid kind")
 
     def _get_data_array(self, data_array: DataArrayOrName) -> xarray.DataArray:
         if isinstance(data_array, xarray.DataArray):

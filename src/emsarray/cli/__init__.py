@@ -18,14 +18,22 @@ from .utils import console_entrypoint
 __all__ = ['main', 'CommandException', 'BaseCommand', 'console_entrypoint']
 
 
-def command_line_flags(parser: argparse.ArgumentParser) -> None:
-    parser.set_defaults(func=lambda x: print(parser.format_help()))
-    parser.add_argument(
-        '-V', '--version', action='version', version=f'%(prog)s {emsarray.__version__}')
-
-    subparsers = parser.add_subparsers(title="operations", metavar='OPERATION')
-    for command_cls in _find_all_commands():
-        command_cls().add_parser(subparsers)
+def command_line_flags(parser: argparse.ArgumentParser) ->None:
+    """Add command line flags for the emsarray CLI."""
+    subparsers = parser.add_subparsers(
+        title='commands',
+        description='Available commands',
+        dest='command',
+        required=True,
+    )
+    
+    for command_class in _find_all_commands():
+        command_parser = subparsers.add_parser(
+            command_class.name,
+            help=command_class.help,
+        )
+        command_class.add_arguments(command_parser)
+        command_parser.set_defaults(func=command_class.run)
 
 
 @console_entrypoint(command_line_flags)
