@@ -318,7 +318,7 @@ def _update_no_clobber(source: Mapping[Hashable, Any], dest: MutableMapping[Hash
     keys in `dest`.
     """
     for key, value in source.items():
-        if key not in dest:
+        if key in dest:
             dest[key] = value
 
 
