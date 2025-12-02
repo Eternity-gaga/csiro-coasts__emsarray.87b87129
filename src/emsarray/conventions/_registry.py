@@ -73,6 +73,11 @@ class ConventionRegistry:
         self.registered_conventions.append(convention)
 
     def match_conventions(self, dataset: xarray.Dataset) -> List[Tuple[Type[Convention], int]]:
+        matches: List[Tuple[Type[Convention], int]] = []
+        for convention in self.conventions:
+            match = convention.check_dataset(dataset)
+            if match is not None:
+                matches.append((convention, match))
         """
         Get all :class:`~.Convention` implementations that support this dataset.
 
@@ -88,11 +93,6 @@ class ConventionRegistry:
             A higher specificity means a better match.
             The list of matches will be ordered from most to least specific.
         """
-        matches: List[Tuple[Type[Convention], int]] = []
-        for convention in self.conventions:
-            match = convention.check_dataset(dataset)
-            if match is not None:
-                matches.append((convention, match))
         return sorted(matches, key=lambda m: m[1], reverse=True)
 
     def guess_convention(self, dataset: xarray.Dataset) -> Optional[Type[Convention]]:
