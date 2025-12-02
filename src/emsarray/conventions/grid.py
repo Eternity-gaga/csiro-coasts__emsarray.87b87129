@@ -200,6 +200,21 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
     default_grid_kind = CFGridKind.face
     topology_class: Type[Topology]
 
+    @cached_property
+    def bounds(self) -> Bounds:
+        # This can be computed easily from the coordinate bounds
+        topology = self.topology
+        min_x = numpy.nanmin(topology.longitude_bounds)
+        max_x = numpy.nanmax(topology.longitude_bounds)
+        min_y = numpy.nanmin(topology.latitude_bounds)
+        max_y = numpy.nanmax(topology.latitude_bounds)
+        return (min_x, min_y, max_x, max_y)
+
+    @cached_property
+    def topology(self) -> Topology:
+        """A :class:`CFGridTopology` helper."""
+        return self.topology_class(self.dataset)
+
     def __init__(
         self,
         dataset: xarray.Dataset,
@@ -239,20 +254,8 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
         if topology is not None:
             self.topology = topology
 
-    @cached_property
-    def topology(self) -> Topology:
-        """A :class:`CFGridTopology` helper."""
-        return self.topology_class(self.dataset)
-
-    @cached_property
-    def bounds(self) -> Bounds:
-        # This can be computed easily from the coordinate bounds
-        topology = self.topology
-        min_x = numpy.nanmin(topology.longitude_bounds)
-        max_x = numpy.nanmax(topology.longitude_bounds)
-        min_y = numpy.nanmin(topology.latitude_bounds)
-        max_y = numpy.nanmax(topology.latitude_bounds)
-        return (min_x, min_y, max_x, max_y)
+    def pack_index(self, grid_kind: CFGridKind, indices: Sequence[int]) -> CFGridIndex:
+        return cast(CFGridIndex, indices)
 
     @cached_property
     def grid_dimensions(self) -> Dict[CFGridKind, Sequence[Hashable]]:
@@ -260,29 +263,11 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
             CFGridKind.face: [self.topology.y_dimension, self.topology.x_dimension],
         }
 
+    def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish) -> xarray.Dataset:
+        return masking.mask_grid_dataset(self.dataset, clip_mask, work_dir)
+
     def unpack_index(self, index: CFGridIndex) -> Tuple[CFGridKind, Sequence[int]]:
         return CFGridKind.face, index
-
-    def pack_index(self, grid_kind: CFGridKind, indices: Sequence[int]) -> CFGridIndex:
-        return cast(CFGridIndex, indices)
-
-    def get_all_geometry_names(self) -> List[Hashable]:
-        # Grid datasets contain latitude and longitude variables
-        # plus optional bounds variables.
-        names = [
-            self.topology.longitude_name,
-            self.topology.latitude_name,
-        ]
-
-        bounds_names: List[Optional[Hashable]] = [
-            self.topology.longitude.attrs.get('bounds', None),
-            self.topology.latitude.attrs.get('bounds', None),
-        ]
-        for bounds_name in bounds_names:
-            if bounds_name is not None and bounds_name in self.dataset.variables:
-                names.append(bounds_name)
-
-        return names
 
     def drop_geometry(self) -> xarray.Dataset:
         dataset = super().drop_geometry()
@@ -315,8 +300,23 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
             attrs={'type': 'CFGrid mask'},
         )
 
-    def apply_clip_mask(self, clip_mask: xarray.Dataset, work_dir: Pathish) -> xarray.Dataset:
-        return masking.mask_grid_dataset(self.dataset, clip_mask, work_dir)
+    def get_all_geometry_names(self) -> List[Hashable]:
+        # Grid datasets contain latitude and longitude variables
+        # plus optional bounds variables.
+        names = [
+            self.topology.longitude_name,
+            self.topology.latitude_name,
+        ]
+
+        bounds_names: List[Optional[Hashable]] = [
+            self.topology.longitude.attrs.get('bounds', None),
+            self.topology.latitude.attrs.get('bounds', None),
+        ]
+        for bounds_name in bounds_names:
+            if bounds_name is not None and bounds_name in self.dataset.variables:
+                names.append(bounds_name)
+
+        return names
 
 
 # 1D coordinate grids
