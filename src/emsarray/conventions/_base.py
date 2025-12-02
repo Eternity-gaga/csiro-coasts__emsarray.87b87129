@@ -441,7 +441,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         ),
         DeprecationWarning,
     )
-    def get_depths(self) -> numpy.ndarray:
+    def get_depths(self) ->numpy.ndarray:
         """Get the depth of each vertical layer in this dataset.
 
         .. deprecated:: 0.5.0
@@ -453,7 +453,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         :class:`numpy.ndarray`
             An array of depths, one per vertical layer in the dataset.
         """
-        return cast(numpy.ndarray, self.depth_coordinate.values)
+        return self.depth_coordinate.values
 
     @utils.deprecated(
         (
@@ -1053,9 +1053,9 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             if 'long_name' in coordinate.attrs:
                 title_bits.append(str(coordinate.attrs['long_name']) + ': {}')
             elif coordinate.name:
-                title_bits.append(str(coordinate.name) + ': {}')
-            else:
                 title_bits.append('{}')
+            else:
+                title_bits.append(str(coordinate.name) + ': {}')
             kwargs['title'] = '\n'.join(title_bits)
 
         return animate_on_figure(figure, self, coordinate=coordinate, **kwargs)
