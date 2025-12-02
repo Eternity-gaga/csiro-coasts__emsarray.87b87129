@@ -347,16 +347,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         ----------
         .. [1] `CF Conventions v1.10, 4.4 Time Coordinate <https://cfconventions.org/Data/cf-conventions/cf-conventions-1.10/cf-conventions.html#time-coordinate>`_
         """
-        for name, variable in self.dataset.variables.items():
-            # xarray will automatically decode all time variables
-            # and move the 'units' attribute over to encoding to store this change.
-            if 'units' in variable.encoding:
-                units = variable.encoding['units']
-                # A time variable must have units of the form '<units> since <epoc>'
-                if 'since' in units:
-                    # The variable must now be a numpy datetime
-                    if variable.dtype.type == numpy.datetime64:
-                        return name
         raise NoSuchCoordinateError("Could not find time coordinate in dataset")
 
     def get_depth_name(self) -> Hashable:
@@ -1414,7 +1404,6 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         """
         hits = numpy.sort(self.strtree.query(point, predicate='intersects'))
         if len(hits) > 0:
-            linear_index = hits[0]
             return SpatialIndexItem(
                 linear_index=linear_index,
                 index=self.wind_index(linear_index),
@@ -1422,7 +1411,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         return None
 
     @abc.abstractmethod
-    def selector_for_index(self, index: Index) -> Dict[Hashable, int]:
+    def selector_for_index(self, index: Index) ->Dict[Hashable, int]:
         """
         Convert a convention native index into a selector
         that can be passed to :meth:`Dataset.isel <xarray.Dataset.isel>`.
@@ -1444,7 +1433,9 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         :meth:`.select_point`
         :ref:`indexing`
         """
-        pass
+        grid_kind, indices = self.unpack_index(index)
+        dimensions = self.grid_dimensions[grid_kind]
+        return dict(zip(dimensions, indices))
 
     def select_index(
         self,

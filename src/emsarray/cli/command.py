@@ -30,15 +30,19 @@ class BaseCommand(abc.ABC):
     #: shown as part of the usage message for this subcommand.
     description: Optional[str] = None
 
-    def add_parser(self, subparsers: argparse._SubParsersAction) -> None:
+    def add_parser(self, subparsers: argparse._SubParsersAction) ->None:
+        """Add a subparser for this command to the given subparsers action.
+    
+        Args:
+            subparsers: The subparsers action to add this command's parser to.
+        """
         parser = subparsers.add_parser(
-            name=self.name,
+            self.name,
             help=self.help,
-            description=self.description,
-            formatter_class=utils.DoubleNewlineDescriptionFormatter,
+            description=self.description or self.help,
         )
-        parser.set_defaults(func=self.handle)
         self.add_arguments(parser)
+        parser.set_defaults(handle_command=self.handle)
 
     @abc.abstractmethod
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
