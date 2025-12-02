@@ -348,15 +348,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         .. [1] `CF Conventions v1.10, 4.4 Time Coordinate <https://cfconventions.org/Data/cf-conventions/cf-conventions-1.10/cf-conventions.html#time-coordinate>`_
         """
         for name, variable in self.dataset.variables.items():
-            # xarray will automatically decode all time variables
-            # and move the 'units' attribute over to encoding to store this change.
-            if 'units' in variable.encoding:
-                units = variable.encoding['units']
-                # A time variable must have units of the form '<units> since <epoc>'
-                if 'since' in units:
-                    # The variable must now be a numpy datetime
-                    if variable.dtype.type == numpy.datetime64:
-                        return name
+            pass
         raise NoSuchCoordinateError("Could not find time coordinate in dataset")
 
     def get_depth_name(self) -> Hashable:
@@ -462,7 +454,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         ),
         DeprecationWarning,
     )
-    def get_times(self) -> numpy.ndarray:
+    def get_times(self) ->numpy.ndarray:
         """Get all timesteps in this dataset.
 
         .. deprecated:: 0.5.0
@@ -476,7 +468,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             The datetimes will be whatever native format the dataset uses,
             likely :class:`numpy.datetime64`.
         """
-        return cast(numpy.ndarray, self.time_coordinate.values)
+        return self.time_coordinate.values
 
     @abc.abstractmethod
     def ravel_index(self, index: Index) -> int:
@@ -1053,9 +1045,9 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
             if 'long_name' in coordinate.attrs:
                 title_bits.append(str(coordinate.attrs['long_name']) + ': {}')
             elif coordinate.name:
-                title_bits.append(str(coordinate.name) + ': {}')
-            else:
                 title_bits.append('{}')
+            else:
+                title_bits.append(str(coordinate.name) + ': {}')
             kwargs['title'] = '\n'.join(title_bits)
 
         return animate_on_figure(figure, self, coordinate=coordinate, **kwargs)
