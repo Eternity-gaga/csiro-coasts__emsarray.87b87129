@@ -263,8 +263,27 @@ class CFGrid(Generic[Topology], DimensionConvention[CFGridKind, CFGridIndex]):
     def unpack_index(self, index: CFGridIndex) -> Tuple[CFGridKind, Sequence[int]]:
         return CFGridKind.face, index
 
-    def pack_index(self, grid_kind: CFGridKind, indices: Sequence[int]) -> CFGridIndex:
-        return cast(CFGridIndex, indices)
+    def pack_index(self, grid_kind: CFGridKind, indices: Sequence[int]
+        ) ->CFGridIndex:
+        """Convert a sequence of indices into a grid index tuple (y, x) for the specified grid kind.
+    
+        Parameters
+        ----------
+        grid_kind : CFGridKind
+            The kind of grid to index into. Only CFGridKind.face is supported.
+        indices : Sequence[int]
+            A sequence of two integers representing the (y, x) indices.
+        
+        Returns
+        -------
+        CFGridIndex
+            A tuple of (y, x) indices.
+        """
+        if grid_kind != CFGridKind.face:
+            raise ValueError(f"Unknown grid kind {grid_kind}")
+        if len(indices) != 2:
+            raise ValueError(f"Expected 2 indices for grid kind {grid_kind}, got {len(indices)}")
+        return (indices[0], indices[1])
 
     def get_all_geometry_names(self) -> List[Hashable]:
         # Grid datasets contain latitude and longitude variables
