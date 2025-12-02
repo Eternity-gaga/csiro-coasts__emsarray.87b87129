@@ -74,7 +74,7 @@ class Command(BaseCommand):
 
         if options.variable is None:
             logger.info("Plotting %r", str(options.input_path))
-            data_array = None
+            data_array = dataset
         else:
             variable_name = options.variable
             if variable_name not in dataset.variables:

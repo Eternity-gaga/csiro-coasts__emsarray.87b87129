@@ -61,27 +61,22 @@ class Command(BaseCommand):
                 "Defaults to 'error'."
             ))
 
-    def handle(self, options: argparse.Namespace) -> None:
-        logger.info("Extracting points from %r", str(options.input_path))
+    def handle(self, options: argparse.Namespace) ->None:
+        """TODO: Implement this function"""
+        # Load the input dataset
         dataset = emsarray.open_dataset(options.input_path)
-        dataframe = pandas.read_csv(options.points)
-
-        try:
-            point_data = point_extraction.extract_dataframe(
-                dataset, dataframe, options.coordinate_columns,
-                point_dimension=options.point_dimension,
-                missing_points=options.missing_points)
-        except point_extraction.NonIntersectingPoints as err:
-            rows = dataframe.iloc[err.indices]
-            raise CommandException(
-                f"Error extracting points: the points in the following rows "
-                f"did not intersect the dataset geometry:\n"
-                f"{rows.head()}\n"
-                f"(total rows: {len(rows)})")
-        try:
-            time_name = dataset.ems.get_time_name()
-        except KeyError:
-            time_name = None
-
-        to_netcdf_with_fixes(
-            point_data, options.output_path, time_variable=time_name)
+    
+        # Read the points CSV file
+        points_df = pandas.read_csv(options.points)
+    
+        # Extract points from the dataset
+        result = point_extraction(
+            dataset=dataset,
+            points=points_df,
+            coordinate_columns=options.coordinate_columns,
+            point_dimension=options.point_dimension,
+            missing_points=options.missing_points,
+        )
+    
+        # Save the result to the output path
+        to_netcdf_with_fixes(result, options.output_path)
