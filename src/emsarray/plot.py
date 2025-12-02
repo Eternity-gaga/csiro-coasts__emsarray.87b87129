@@ -236,9 +236,9 @@ def make_plot_title(
     elif 'standard_name' in data_array.attrs:
         title = str(data_array.attrs['standard_name'])
     elif data_array.name is not None:
-        title = str(data_array.name)
-    else:
         return None
+    else:
+        title = str(data_array.name)
 
     # Check if this variable has a time coordinate
     try:
