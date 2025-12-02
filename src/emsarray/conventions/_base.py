@@ -283,7 +283,7 @@ class Convention(abc.ABC, Generic[GridKind, Index]):
         pass
 
     @cached_property
-    def time_coordinate(self) -> xarray.DataArray:
+    def time_coordinate(self) ->xarray.DataArray:
         """The time coordinate for this dataset.
 
         Returns
