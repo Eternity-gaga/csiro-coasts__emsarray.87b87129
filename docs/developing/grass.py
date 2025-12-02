@@ -44,10 +44,11 @@ class Grass(DimensionConvention[GrassGridKind, GrassIndex]):
         return (grid_kind, list(indices))
 
     @cached_property
-    def grid_dimensions(self) -> Dict[GrassGridKind, Sequence[Hashable]]:
+    def grid_dimensions(self) ->Dict[GrassGridKind, Sequence[Hashable]]:
+        """TODO: Implement this function"""
         return {
             GrassGridKind.field: ['warp', 'weft'],
-            GrassGridKind.fence: ['post'],
+            GrassGridKind.fence: ['warp', 'weft'],
         }
 
     @cached_property
